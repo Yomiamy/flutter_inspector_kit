@@ -271,6 +271,10 @@
          │  ├─► 異步呼叫 DiagnosticInfoSource.collect()
          │  └─► 出錯時 null-fallback 為 null (不影響導出)
          ▼
+  [Sync Environment Snapshot] (PlatformEnvironment.capture，內部 try-catch)
+         │  ├─► 經 binding 讀 platform / locales / views.firstOrNull / imageCache
+         │  └─► 任一讀取拋出 → null (四列環境列降級為 N/A，不影響導出)
+         ▼
   [Sync Report Building] (UI-free, pure Dart)
          │  ├─► 合併所有選取 entries 並按 timestamp 降序 merge-sort
          │  ├─► 將每條 entry 格式化為 Markdown 行
@@ -295,12 +299,14 @@
 
 1. **觸發與選項配置**：在 `ExportReportSheet` 中，用戶可以篩選包含的資料源（Logs, Network, Navigation, Database）、時間區間（5 分鐘、1 小時、所有時間）以及是否僅保留錯誤與警告。
 2. **異步元數據收集**：嘗試等待 `DiagnosticInfoSource.collect()` 收集裝置與應用元數據。此步驟以 `try-catch` 保護，如遇異常（如主應用的實作崩潰），則安全將 `DiagnosticInfo` 設為 `null`，以降級至 `N/A` 繼續進行，絕不中斷報告導出。
-3. **純淨的同步報告建構**：調用 `buildDiagnosticReport` 函數。該函數是純 Dart 的同步無狀態函數（UI-free, no `BuildContext`），執行以下操作：
+3. **同步環境快照**：`await` 宿主 source 之後，於產生報告的當下同步呼叫 `PlatformEnvironment.capture()`，經 binding 讀取 `defaultTargetPlatform`（web 加 ` (web)`）、系統語系、第一個 view 的尺寸與 DPR（`views.firstOrNull`，無 view 時 `screen` 為 `null`）、`imageCache` 水位。任一讀取拋出即回傳 `null`，與「未傳快照」走同一條 `N/A` 路徑，絕不中斷報告導出。
+4. **純淨的同步報告建構**：調用 `buildDiagnosticReport` 函數。該函數是純 Dart 的同步無狀態函數（UI-free, no `BuildContext`），執行以下操作：
+   - header 在既有 7 列（Generated … OS）之後追加 `Platform`／`System locales`／`Screen`／`Image cache` 四列；`environment` 為 `null` 時四列皆為 `N/A`。
    - 合併選取之領域的 `TimestampedEntry` 資料，依 `timestamp` 降序進行歸併排序。
    - 重建路由 stack（忽略時間窗口限制以求完整正確性）。
    - 對於程式碼與 Response body 內容，執行 `_fenced` 函數：動態計算內容中最大連續 backticks 數量，以此動態決定 fenced block 的外層邊界（`longest < 3 ? 3 : longest + 1`），避免內部程式碼中的 Markdown 標記導致整個報告格式毀損。
-4. **條件匯出與分享**：調用平台自適應的 `shareText(report)`。
-5. **分享容錯序列 (Fallback Sequence)**：若 `shareText` 丟出錯誤（如在某些無原生分享面板的 Native 裝置上）：
+5. **條件匯出與分享**：調用平台自適應的 `shareText(report)`。
+6. **分享容錯序列 (Fallback Sequence)**：若 `shareText` 丟出錯誤（如在某些無原生分享面板的 Native 裝置上）：
    - 首先嘗試調用 `Clipboard.setData` 將報告複製到剪貼簿。
    - 成功複製後，彈出 SnackBar 提示：「Share unavailable — copied to clipboard」。
    - 若寫入剪貼簿也失敗，則彈出 SnackBar 提示：「Export failed — please try again」，且**保持底層 Modal 開啟**不調用 `navigator.pop()`，讓用戶有機會重試或自行複製。

@@ -1332,8 +1332,18 @@ The report inherits your `redactSensitiveData` setting, and its header states
 #### Populating the device / app header (optional)
 
 This package depends on **no** device-info plugin (and imports `dart:io` only behind conditional exports, so it
-stays WASM-compatible). Without a source, the header degrades to `N/A` and the report
-is still produced in full.
+stays WASM-compatible). Without a source, `App version` / `Device` / `OS` degrade to
+`N/A` and the report is still produced in full.
+
+Every report, with or without a source, also carries four Flutter-side environment
+rows right after `OS`, read straight from the framework with no plugin:
+
+| Row | Source |
+| --- | --- |
+| `Platform` | `defaultTargetPlatform`, suffixed ` (web)` on web — there it names the browser's host OS |
+| `System locales` | The system-preferred locales, in preference order |
+| `Screen` | The first view's logical size, device pixel ratio, and physical pixels (`N/A` without a view) |
+| `Image cache` | `imageCache` entries and bytes against their limits |
 
 To fill it in, add `package_info_plus` and `device_info_plus` **to your own app**, then
 implement `DiagnosticInfoSource`:

@@ -80,6 +80,7 @@
 | [`lib/src/utils/share_text_web.dart`](../../lib/src/utils/share_text_web.dart) | - | 使用 Web Share API `navigator.share`，降級則複製到剪貼簿。 |
 | [`lib/src/utils/table_sort.dart`](../../lib/src/utils/table_sort.dart) | - | 提供虛擬資料庫表格的記憶體排序（Null 一律置於最末）與單元格預覽工具。 |
 | [`lib/src/utils/diagnostic_report.dart`](../../lib/src/utils/diagnostic_report.dart) | `buildDiagnosticReport` | **[新增]** 純粹且同步的 Markdown 報告產生器。與 UI 完全解耦，包含 fenced 區塊安全 backticks 計算。 |
+| [`lib/src/utils/platform_environment.dart`](../../lib/src/utils/platform_environment.dart) | `PlatformEnvironment` | **[新增]** 診斷報告 header 的 Flutter 端環境快照（平台、系統語系、主 view 尺寸／DPR、image cache 水位）。`capture()` 經 binding 讀取，任何讀取失敗回傳 `null`；內部型別，不從 barrel 匯出。 |
 
 ### 6. UI 表現層 (`lib/src/ui/` 底下元件與頁面)
 

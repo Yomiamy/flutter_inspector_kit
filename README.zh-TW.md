@@ -1163,7 +1163,16 @@ inspector.registerKeyValueSource(SecureStorageBrowserSource(storage));
 
 #### 填入裝置／App 標頭（可選）
 
-本套件**不**依賴任何 device-info plugin（僅在條件匯出後方匯入 `dart:io`，因此維持 WASM 相容）。沒有 source 時，標頭會降級為 `N/A`，報告仍完整產出。
+本套件**不**依賴任何 device-info plugin（僅在條件匯出後方匯入 `dart:io`，因此維持 WASM 相容）。沒有 source 時，`App version`／`Device`／`OS` 會降級為 `N/A`，報告仍完整產出。
+
+不論有沒有 source，每份報告都會在 `OS` 之後自動帶入四列 Flutter 端的環境資訊，直接讀自框架、不需任何 plugin：
+
+| 列 | 來源 |
+| --- | --- |
+| `Platform` | `defaultTargetPlatform`；在 web 上加 ` (web)` 後綴——此時它代表瀏覽器所在的 OS |
+| `System locales` | 系統偏好語系，依偏好順序 |
+| `Screen` | 第一個 view 的 logical 尺寸、device pixel ratio 與 physical 像素（沒有 view 時為 `N/A`） |
+| `Image cache` | `imageCache` 的項目數與位元組，對照各自上限 |
 
 要填入它，把 `package_info_plus` 與 `device_info_plus` 加進**你自己的 App**，然後實作 `DiagnosticInfoSource`：
 
