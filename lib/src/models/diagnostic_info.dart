@@ -40,8 +40,8 @@ class DiagnosticInfo {
 /// This package has zero dependency on `device_info_plus` / `package_info_plus`
 /// (and never touches `dart:io`, keeping the package WASM-compatible). Hosts
 /// that want a populated report header implement this and pass it to
-/// `FlutterInspector(diagnosticInfoSource: ...)`; without one, the header
-/// degrades to `N/A`.
+/// `FlutterInspector(diagnosticInfoSource: ...)`; without one, the
+/// `App version` / `Device` / `OS` rows degrade to `N/A`.
 abstract class DiagnosticInfoSource {
   /// Collects the current device and app metadata.
   Future<DiagnosticInfo> collect();
