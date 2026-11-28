@@ -323,6 +323,73 @@ void main() {
     });
   });
 
+  group('platform environment rows (§P38)', () {
+    testWidgets(
+      'without a source the environment rows are filled and the device '
+      'rows stay N/A (AC-1)',
+      (tester) async {
+        tester.view
+          ..physicalSize = const Size(1080, 2400)
+          ..devicePixelRatio = 2.625;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.localesTestValue = const [
+          Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hant',
+            countryCode: 'TW',
+          ),
+          Locale('en', 'US'),
+        ];
+        addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+        mockShareSheet(tester);
+
+        await pumpSheet(
+          tester,
+          FlutterInspector(navigatorKey: GlobalKey<NavigatorState>()),
+        );
+        await tester.tap(find.text('Share report'));
+        await tester.pumpAndSettle();
+
+        final report = shared.single;
+        expect(report, contains('| App version | N/A |'));
+        expect(report, contains('| Device | N/A |'));
+        expect(
+          report,
+          contains(
+            '| OS | N/A |\n'
+            '| Platform | iOS |\n'
+            '| System locales | zh-Hant-TW, en-US |\n'
+            '| Screen | 411.4×914.3 logical @2.625x (1080×2400 px) |\n'
+            '| Image cache | ',
+          ),
+        );
+        expect(report, contains('/${imageCache.maximumSize} images, '));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
+    testWidgets('a host source and the environment rows coexist (AC-2)', (
+      tester,
+    ) async {
+      mockShareSheet(tester);
+      await pumpSheet(
+        tester,
+        FlutterInspector(
+          navigatorKey: GlobalKey<NavigatorState>(),
+          diagnosticInfoSource: _FakeSource(),
+        ),
+      );
+      await tester.tap(find.text('Share report'));
+      await tester.pumpAndSettle();
+
+      final report = shared.single;
+      expect(report, contains('| Device | Pixel 8 |'));
+      expect(report, isNot(contains('| Platform | N/A |')));
+      expect(report, isNot(contains('| Screen | N/A |')));
+      expect(report, isNot(contains('| Image cache | N/A |')));
+    });
+  });
+
   group('DashboardModal export action (AC-19)', () {
     testWidgets('the AppBar exposes an export action that opens the sheet', (
       tester,

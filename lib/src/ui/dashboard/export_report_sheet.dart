@@ -6,6 +6,7 @@ import '../../models/diagnostic_info.dart';
 import '../../models/timestamped_entry.dart';
 import '../../observers/inspector_route_names.dart';
 import '../../utils/diagnostic_report.dart';
+import '../../utils/platform_environment.dart';
 import '../../utils/share_text.dart';
 
 /// Bottom sheet that composes a diagnostic report and hands it to the share
@@ -80,6 +81,7 @@ class _ExportReportSheetState extends State<ExportReportSheet> {
         now: DateTime.now(),
         bookmarkedEntries: inspector.bookmarkedEntries,
         info: info,
+        environment: PlatformEnvironment.capture(),
         timeRange: _ranges[_rangeIndex].$2,
         sections: _sections,
         errorsOnly: _errorsOnly,
