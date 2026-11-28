@@ -49,13 +49,42 @@ void main() {
   );
 
   /// Pump helper that enlarges the test surface to avoid overflow.
-  Future<void> pumpView(WidgetTester tester, NetworkEntry entry) async {
+  Future<void> pumpView(
+    WidgetTester tester,
+    NetworkEntry entry, {
+    bool redactSensitiveData = true,
+    FlutterInspector? inspector,
+  }) async {
     tester.view.physicalSize = const Size(1200, 4000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(MaterialApp(home: NetworkDetailView(entry: entry)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NetworkDetailView(
+          entry: entry,
+          redactSensitiveData: redactSensitiveData,
+          inspector: inspector,
+        ),
+      ),
+    );
+  }
+
+  /// Records every `Clipboard.setData` text; call the result for the latest.
+  String? Function() captureClipboard(WidgetTester tester) {
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    return () => copied;
   }
 
   // -------------------------------------------------------------------------
@@ -944,6 +973,196 @@ void main() {
         expect(button.onPressed, isNull);
       },
     );
+  });
+
+  group('NetworkDetailView — section copy (§P35)', () {
+    NetworkEntry withSecrets() => NetworkEntry(
+      method: 'POST',
+      url: 'https://api.test/users?page=2',
+      statusCode: 201,
+      requestHeaders: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer secret',
+      },
+      requestBody: '{"name":"x"}',
+      responseHeaders: {
+        'content-type': 'application/json',
+        'Set-Cookie': 'sid=abc',
+      },
+      responseBody: '{"id":1}',
+      isComplete: true,
+      timestamp: t,
+    );
+
+    Future<void> copy(WidgetTester tester, String section) async {
+      await tester.tap(find.byTooltip('Copy $section'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('only header and body sections offer a copy button', (
+      tester,
+    ) async {
+      await pumpView(tester, withSecrets());
+
+      for (final section in [
+        'Request Headers',
+        'Request Body',
+        'Response Headers',
+        'Response Body',
+      ]) {
+        expect(find.byTooltip('Copy $section'), findsOneWidget);
+      }
+      expect(find.byTooltip('Copy General'), findsNothing);
+      expect(find.byTooltip('Copy Query Parameters'), findsNothing);
+      expect(find.byIcon(Icons.copy), findsNWidgets(4));
+    });
+
+    testWidgets('headers copy masked by default while the screen shows raw', (
+      tester,
+    ) async {
+      final clipboard = captureClipboard(tester);
+      await pumpView(tester, withSecrets());
+
+      await copy(tester, 'Request Headers');
+
+      expect(
+        clipboard(),
+        'Content-Type: application/json\nAuthorization: ••••',
+      );
+      expect(find.text('Copied to clipboard'), findsOneWidget);
+      expect(find.text('Bearer secret'), findsOneWidget);
+    });
+
+    testWidgets('redactSensitiveData false copies raw headers', (tester) async {
+      final clipboard = captureClipboard(tester);
+      await pumpView(tester, withSecrets(), redactSensitiveData: false);
+
+      await copy(tester, 'Request Headers');
+
+      expect(
+        clipboard(),
+        'Content-Type: application/json\nAuthorization: Bearer secret',
+      );
+    });
+
+    testWidgets('the inspector setting wins over a stale false', (
+      tester,
+    ) async {
+      final clipboard = captureClipboard(tester);
+      await pumpView(
+        tester,
+        withSecrets(),
+        redactSensitiveData: false,
+        inspector: FlutterInspector(navigatorKey: GlobalKey<NavigatorState>()),
+      );
+
+      await copy(tester, 'Request Headers');
+
+      expect(
+        clipboard(),
+        'Content-Type: application/json\nAuthorization: ••••',
+      );
+    });
+
+    testWidgets('response Set-Cookie is masked', (tester) async {
+      final clipboard = captureClipboard(tester);
+      await pumpView(tester, withSecrets());
+
+      await copy(tester, 'Response Headers');
+
+      expect(clipboard(), 'content-type: application/json\nSet-Cookie: ••••');
+    });
+
+    testWidgets('JSON bodies copy pretty-printed', (tester) async {
+      final clipboard = captureClipboard(tester);
+      await pumpView(tester, withSecrets());
+
+      await copy(tester, 'Request Body');
+      expect(clipboard(), '{\n  "name": "x"\n}');
+
+      await copy(tester, 'Response Body');
+      expect(clipboard(), '{\n  "id": 1\n}');
+    });
+
+    // prettyJson returns non-JSON input unchanged, so this test cannot tell
+    // an always-prettyJson implementation apart; the JSON test above covers
+    // the branch that matters. Accepted.
+    testWidgets('non-JSON and truncated bodies copy verbatim', (tester) async {
+      final clipboard = captureClipboard(tester);
+      await pumpView(
+        tester,
+        NetworkEntry(
+          method: 'POST',
+          url: 'https://api.test/upload',
+          statusCode: 200,
+          requestHeaders: {'Content-Type': 'application/json'},
+          requestBody: '{"a":1$kTruncatedMarker',
+          responseHeaders: {'content-type': 'text/plain'},
+          responseBody: 'plain body',
+          isComplete: true,
+          timestamp: t,
+        ),
+      );
+
+      await copy(tester, 'Request Body');
+      expect(clipboard(), '{"a":1$kTruncatedMarker');
+
+      await copy(tester, 'Response Body');
+      expect(clipboard(), 'plain body');
+    });
+
+    testWidgets('empty headers show (none) and no copy button', (tester) async {
+      await pumpView(
+        tester,
+        NetworkEntry(
+          method: 'GET',
+          url: 'https://api.test/ping',
+          requestHeaders: {},
+          isComplete: true,
+          timestamp: t,
+        ),
+      );
+
+      expect(find.text('(none)'), findsNWidgets(2));
+      expect(find.byTooltip('Copy Request Headers'), findsNothing);
+      expect(find.byTooltip('Copy Response Headers'), findsNothing);
+    });
+
+    testWidgets('stack trace copy carries only the trace', (tester) async {
+      final clipboard = captureClipboard(tester);
+      await pumpView(
+        tester,
+        NetworkEntry(
+          method: 'GET',
+          url: 'https://api.test',
+          error: 'Boom',
+          errorStackTrace: '#0 foo\n#1 bar',
+          isComplete: true,
+          timestamp: t,
+        ),
+      );
+
+      expect(find.byTooltip('Copy Exception Details'), findsNothing);
+      await copy(tester, 'Stack Trace');
+
+      expect(clipboard(), '#0 foo\n#1 bar');
+    });
+
+    testWidgets('no stack trace, no stack trace copy button', (tester) async {
+      await pumpView(
+        tester,
+        NetworkEntry(
+          method: 'GET',
+          url: 'https://api.test',
+          error: 'Boom',
+          isComplete: true,
+          timestamp: t,
+        ),
+      );
+
+      expect(find.text('Exception Details'), findsOneWidget);
+      expect(find.byTooltip('Copy Stack Trace'), findsNothing);
+    });
   });
 }
 
