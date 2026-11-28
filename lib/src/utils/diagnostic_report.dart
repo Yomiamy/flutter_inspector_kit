@@ -12,6 +12,7 @@ import '../models/timestamped_entry.dart';
 import '../version.dart';
 import 'log_formatters.dart';
 import 'network_formatters.dart';
+import 'platform_environment.dart';
 import 'redaction.dart';
 
 /// Builds a Markdown diagnostic report for a bug report or issue tracker.
@@ -35,6 +36,10 @@ import 'redaction.dart';
 ///
 /// [redact] should be the host's `FlutterInspector.redactSensitiveData`, so the
 /// report masks exactly what a single-entry share masks — no more, no less.
+///
+/// [environment] is the Flutter-side snapshot the caller captured at report
+/// time ([PlatformEnvironment.capture]). `null` — not passed, or the capture
+/// failed — renders its four header rows as `N/A`.
 String buildDiagnosticReport({
   required LogInspector logInspector,
   required List<NetworkEntry> networkEntries,
@@ -43,6 +48,7 @@ String buildDiagnosticReport({
   required DateTime now,
   Set<TimestampedEntry> bookmarkedEntries = const {},
   DiagnosticInfo? info,
+  PlatformEnvironment? environment,
   Duration? timeRange,
   Set<TimelineSource> sections = const {
     TimelineSource.log,
@@ -70,7 +76,11 @@ String buildDiagnosticReport({
     ..writeln('| Time range | ${_formatRange(timeRange)} |')
     ..writeln('| App version | ${_orNA(info?.appVersion)} |')
     ..writeln('| Device | ${_orNA(info?.deviceModel)} |')
-    ..writeln('| OS | ${_orNA(info?.osVersion)} |');
+    ..writeln('| OS | ${_orNA(info?.osVersion)} |')
+    ..writeln('| Platform | ${_platformLabel(environment)} |')
+    ..writeln('| System locales | ${_localesLabel(environment)} |')
+    ..writeln('| Screen | ${_screenLabel(environment)} |')
+    ..writeln('| Image cache | ${_imageCacheLabel(environment)} |');
 
   // The mixed Timeline: entries from every selected source interleaved by time,
   // newest first — the cross-layer causality the four detail sections below
@@ -251,6 +261,39 @@ String _timelineLine(TimestampedEntry e, {bool isBookmarked = false}) {
 }
 
 String _orNA(String? value) => (value == null || value.isEmpty) ? 'N/A' : value;
+
+String _platformLabel(PlatformEnvironment? env) =>
+    env == null ? 'N/A' : '${env.platform.name}${env.isWeb ? ' (web)' : ''}';
+
+// An empty list joins to '' and _orNA turns that into N/A — no extra branch.
+String _localesLabel(PlatformEnvironment? env) =>
+    _orNA(env?.locales.map((l) => l.toLanguageTag()).join(', '));
+
+String _screenLabel(PlatformEnvironment? env) {
+  final screen = env?.screen;
+  if (screen == null) return 'N/A';
+  final px = screen.physicalSize;
+  final dpr = screen.devicePixelRatio;
+  return '${_dim(px.width / dpr)}×${_dim(px.height / dpr)} logical '
+      '@${_dpr(dpr)}x (${_dim(px.width)}×${_dim(px.height)} px)';
+}
+
+String _imageCacheLabel(PlatformEnvironment? env) => env == null
+    ? 'N/A'
+    : '${env.imageCount}/${env.imageCountMax} images, '
+          '${formatBytes(env.imageBytes)}/${formatBytes(env.imageBytesMax)}';
+
+/// At most one decimal with a trailing `.0` dropped: `800`, `411.4`.
+String _dim(double v) {
+  final s = v.toStringAsFixed(1);
+  return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+}
+
+/// Up to 3 decimals, trailing zeros trimmed but one kept: `3.0`, `2.625`,
+/// `2.6`. Android reports density as a float32, so 2.6 arrives here as
+/// 2.5999999046325684 and `toString()` would print all of it.
+String _dpr(double v) =>
+    v.toStringAsFixed(3).replaceFirst(RegExp(r'0{1,2}$'), '');
 
 String _routeLabel(NavigatorEntry e) {
   final name = e.routeName ?? e.widgetType?.toString() ?? '(unnamed)';
