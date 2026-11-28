@@ -191,6 +191,16 @@ String buildPlainText(NetworkEntry entry, {bool redact = true}) {
   return b.toString().trimRight();
 }
 
+/// Formats [headers] as `key: value` lines joined by `\n`, with no trailing
+/// newline, keeping the original key order and casing.
+///
+/// When [redact] is true (the secure default), sensitive headers (see
+/// [redactHeaders]) are masked first.
+String formatHeaders(Map<String, dynamic> headers, {bool redact = true}) {
+  final shown = redact ? redactHeaders(headers) : headers;
+  return shown.entries.map((h) => '${h.key}: ${h.value}').join('\n');
+}
+
 void _writeHeaders(
   StringBuffer b,
   Map<String, dynamic>? headers, {
@@ -200,6 +210,5 @@ void _writeHeaders(
     b.writeln('(none)');
     return;
   }
-  final shown = redact ? redactHeaders(headers) : headers;
-  shown.forEach((k, v) => b.writeln('$k: $v'));
+  b.writeln(formatHeaders(headers, redact: redact));
 }
