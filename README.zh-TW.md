@@ -1174,7 +1174,7 @@ inspector.registerKeyValueSource(SecureStorageBrowserSource(storage));
 | `Screen` | 第一個 view 的 logical 尺寸、device pixel ratio 與 physical 像素（沒有 view 時為 `N/A`） |
 | `Image cache` | `imageCache` 的項目數與位元組，對照各自上限 |
 
-要填入它，把 `package_info_plus` 與 `device_info_plus` 加進**你自己的 App**，然後實作 `DiagnosticInfoSource`：
+要填入這三列，把 `package_info_plus` 與 `device_info_plus` 加進**你自己的 App**，然後實作 `DiagnosticInfoSource`：
 
 ```dart
 import 'dart:io' show Platform;

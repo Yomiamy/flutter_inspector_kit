@@ -1345,7 +1345,7 @@ rows right after `OS`, read straight from the framework with no plugin:
 | `Screen` | The first view's logical size, device pixel ratio, and physical pixels (`N/A` without a view) |
 | `Image cache` | `imageCache` entries and bytes against their limits |
 
-To fill it in, add `package_info_plus` and `device_info_plus` **to your own app**, then
+To fill in those three rows, add `package_info_plus` and `device_info_plus` **to your own app**, then
 implement `DiagnosticInfoSource`:
 
 ```dart
