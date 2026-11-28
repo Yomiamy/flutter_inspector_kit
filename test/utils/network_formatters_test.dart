@@ -160,6 +160,53 @@ void main() {
     });
   });
 
+  group('buildPlainText headers block', () {
+    test('writes one line per header and (none) when empty', () {
+      final entry = NetworkEntry(
+        method: 'GET',
+        url: 'https://api.test/items',
+        requestHeaders: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer secret',
+        },
+        timestamp: fixedTime,
+      );
+      final text = buildPlainText(entry);
+      expect(
+        text,
+        contains(
+          '\n=== Request Headers ===\n'
+          'Accept: application/json\n'
+          'Authorization: ••••\n'
+          '\n=== Response Headers ===\n'
+          '(none)',
+        ),
+      );
+      expect(text, endsWith('=== Response Headers ===\n(none)'));
+    });
+  });
+
+  group('formatHeaders', () {
+    test('one key: value line per header, in order, no trailing newline', () {
+      expect(
+        formatHeaders({
+          'Content-Type': 'application/json',
+          'X-Ids': [1, 2],
+        }),
+        'Content-Type: application/json\nX-Ids: [1, 2]',
+      );
+    });
+
+    test('masks sensitive values unless redact is false', () {
+      final headers = {'Authorization': 'Bearer secret', 'Set-Cookie': 'sid=1'};
+      expect(formatHeaders(headers), 'Authorization: ••••\nSet-Cookie: ••••');
+      expect(
+        formatHeaders(headers, redact: false),
+        'Authorization: Bearer secret\nSet-Cookie: sid=1',
+      );
+    });
+  });
+
   group('buildPlainText', () {
     test('includes general, request, response and error sections', () {
       final entry = NetworkEntry(
