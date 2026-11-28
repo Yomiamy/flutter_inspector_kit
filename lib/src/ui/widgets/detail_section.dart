@@ -1,19 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../../utils/clipboard_utils.dart';
 import '../theme/theme.dart';
 
 /// A standard card container for sections in detail views.
+///
+/// The title always sits in an [Expanded], so the section needs a bounded
+/// width (a [ListView] or a finite-width [Column], as every caller has).
 class DetailSection extends StatelessWidget {
   const DetailSection({
     required this.title,
     required this.child,
     this.trailing,
+    this.copyText,
     super.key,
   });
 
   final String title;
   final Widget child;
   final Widget? trailing;
+
+  /// Produces the text the title row's copy button puts on the clipboard;
+  /// null hides the button. Read on tap only, so build never pays for it.
+  final ValueGetter<String>? copyText;
 
   @override
   Widget build(BuildContext context) {
@@ -24,25 +33,47 @@ class DetailSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (trailing != null)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
-                  trailing!,
-                ],
-              )
-            else
-              Text(title, style: Theme.of(context).textTheme.titleSmall),
+                ),
+                ?trailing,
+                if (copyText case final copy?)
+                  DetailCopyButton(title: title, copyText: copy),
+              ],
+            ),
             const SizedBox(height: ThemeSize.space8),
             child,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Copy button for a detail-view heading. Its `Copy <title>` tooltip is also
+/// the screen-reader label.
+class DetailCopyButton extends StatelessWidget {
+  const DetailCopyButton({
+    required this.title,
+    required this.copyText,
+    super.key,
+  });
+
+  final String title;
+  final ValueGetter<String> copyText;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Copy $title',
+      iconSize: ThemeSize.size18,
+      icon: const Icon(Icons.copy),
+      onPressed: () => safeCopyToClipboard(context, copyText()),
     );
   }
 }
