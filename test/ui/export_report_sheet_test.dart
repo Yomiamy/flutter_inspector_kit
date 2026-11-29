@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inspector_kit/src/core/flutter_inspector.dart';
@@ -12,6 +13,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// `share_plus_platform_interface/lib/method_channel/method_channel_share.dart`
 /// (where it is annotated `@visibleForTesting`).
 const _shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
+
+final _platformVariant = TargetPlatformVariant({
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+});
 
 void main() {
   late List<String> shared;
@@ -341,6 +347,9 @@ void main() {
           Locale('en', 'US'),
         ];
         addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+        final maxSize = imageCache.maximumSize;
+        imageCache.maximumSize = 123;
+        addTearDown(() => imageCache.maximumSize = maxSize);
         mockShareSheet(tester);
 
         await pumpSheet(
@@ -351,21 +360,22 @@ void main() {
         await tester.pumpAndSettle();
 
         final report = shared.single;
+        final platform = defaultTargetPlatform.name;
         expect(report, contains('| App version | N/A |'));
         expect(report, contains('| Device | N/A |'));
         expect(
           report,
           contains(
             '| OS | N/A |\n'
-            '| Platform | iOS |\n'
+            '| Platform | $platform${kIsWeb ? ' (web)' : ''} |\n'
             '| System locales | zh-Hant-TW, en-US |\n'
             '| Screen | 411.4×914.3 logical @2.625x (1080×2400 px) |\n'
             '| Image cache | ',
           ),
         );
-        expect(report, contains('/${imageCache.maximumSize} images, '));
+        expect(report, contains('/123 images, '));
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      variant: _platformVariant,
     );
 
     testWidgets('a host source and the environment rows coexist (AC-2)', (

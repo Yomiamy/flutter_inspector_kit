@@ -16,7 +16,14 @@ class _Data {
   ];
   static const physicalSize = Size(1080, 2400);
   static const devicePixelRatio = 2.625;
+  static const imageCountMax = 123;
+  static const imageBytesMax = 4567890;
 }
+
+final _platforms = TargetPlatformVariant({
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+});
 
 void main() {
   group('PlatformEnvironment.capture (§P38)', () {
@@ -29,21 +36,45 @@ void main() {
         addTearDown(tester.view.reset);
         tester.platformDispatcher.localesTestValue = _Data.locales;
         addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+        // Non-default limits and one cached image, so defaults can't pass.
+        final (maxSize, maxBytes) = (
+          imageCache.maximumSize,
+          imageCache.maximumSizeBytes,
+        );
+        imageCache
+          ..maximumSize = _Data.imageCountMax
+          ..maximumSizeBytes = _Data.imageBytesMax;
+        addTearDown(() {
+          imageCache
+            ..clear()
+            ..maximumSize = maxSize
+            ..maximumSizeBytes = maxBytes;
+        });
+        final image = (await tester.runAsync(
+          () => createTestImage(width: 2, height: 3),
+        ))!;
+        imageCache.putIfAbsent(
+          'k',
+          () => OneFrameImageStreamCompleter(
+            Future.value(ImageInfo(image: image)),
+          ),
+        );
+        await tester.pump();
 
         final env = PlatformEnvironment.capture();
 
         expect(env, isNotNull);
-        expect(env?.platform, TargetPlatform.iOS);
-        expect(env?.isWeb, isFalse);
+        expect(env?.platform, defaultTargetPlatform);
+        expect(env?.isWeb, kIsWeb);
         expect(env?.locales, _Data.locales);
         expect(env?.screen?.physicalSize, _Data.physicalSize);
         expect(env?.screen?.devicePixelRatio, _Data.devicePixelRatio);
-        expect(env?.imageCount, imageCache.currentSize);
-        expect(env?.imageCountMax, imageCache.maximumSize);
-        expect(env?.imageBytes, imageCache.currentSizeBytes);
-        expect(env?.imageBytesMax, imageCache.maximumSizeBytes);
+        expect(env?.imageCount, 1);
+        expect(env?.imageCountMax, _Data.imageCountMax);
+        expect(env?.imageBytes, 2 * 3 * 4);
+        expect(env?.imageBytesMax, _Data.imageBytesMax);
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      variant: _platforms,
     );
 
     testWidgets('no view (headless) leaves only the screen empty (AC-4)', (
@@ -69,6 +100,26 @@ void main() {
       );
 
       expect(env, isNull);
+    });
+
+    testWidgets('a failed read is logged, not silent', (tester) async {
+      final logs = <String?>[];
+      final original = debugPrint;
+      debugPrint = (message, {wrapWidth}) => logs.add(message);
+
+      try {
+        PlatformEnvironment.capture(
+          views: Iterable<FlutterView>.generate(
+            1,
+            (_) => throw FlutterError('Unknown platform'),
+          ),
+        );
+      } finally {
+        // Not addTearDown: the binding's invariant check runs before it.
+        debugPrint = original;
+      }
+
+      expect(logs.join('\n'), contains('Unknown platform'));
     });
   });
 }

@@ -65,12 +65,17 @@ class PlatformEnvironment {
         imageBytes: cache.currentSizeBytes,
         imageBytesMax: cache.maximumSizeBytes,
       );
-    } catch (_) {
+    } catch (e, s) {
       // Trust boundary: the report must always be produced. The real throwers
       // are Error subtypes — defaultTargetPlatform throws
       // FlutterError('Unknown platform') on an unrecognised host, and
       // PaintingBinding.instance throws before the binding exists — so
       // `on Exception` would miss exactly the cases this guard exists for.
+      // Logged so a failed read is distinguishable from an absent snapshot.
+      debugPrintStack(
+        stackTrace: s,
+        label: 'inspector platform environment capture failed: $e',
+      );
       return null;
     }
   }
