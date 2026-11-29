@@ -293,6 +293,38 @@ void main() {
       expect(args['token_type'], 'Bearer');
     });
 
+    test('masks URL-like and object values under a metadata key', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: RouteSettings(
+            name: '/login',
+            arguments: {
+              'auth_step': Uri.parse('https://x/cb?otp=111111&code=X'),
+              'auth_status': 'https://x/cb?otp=222222',
+              'auth_provider': Object(),
+              'auth_mode': 'otp',
+              'auth_required': true,
+              'token_expires_in': 3600,
+            },
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as Map;
+      expect(args['auth_step'], kRedactedValue);
+      expect(args['auth_status'], kRedactedValue);
+      expect(args['auth_provider'], kRedactedValue);
+      expect(args['auth_mode'], 'otp');
+      expect(args['auth_required'], true);
+      expect(args['token_expires_in'], 3600);
+    });
+
     test(
       'handles circular Map and List arguments without stack overflow in redact mode',
       () {

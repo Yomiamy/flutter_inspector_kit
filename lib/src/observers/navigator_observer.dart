@@ -121,7 +121,13 @@ class FlutterInspectorNavigatorObserver extends NavigatorObserver {
             }
             if (isSensitiveRoutingKey(
               keyStr,
-              strict: v is Map || v is Iterable,
+              // Exemption is for scalars; Uri, URL strings and objects can hide
+              // credentials the key check cannot see.
+              strict:
+                  !(v == null ||
+                      v is num ||
+                      v is bool ||
+                      (v is String && !v.contains('?'))),
             )) {
               return MapEntry(k, kRedactedValue);
             }

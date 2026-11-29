@@ -44,9 +44,18 @@ const Set<String> _kMetadataSuffixes = {
 /// Captures the rest of a boolean-flag key such as `is_authenticated`.
 final RegExp _kBooleanPrefix = RegExp(r'^(?:is|has|can|should)_(.*)$');
 
-/// Single-word compound credential names; a boolean prefix must not release
-/// them (`isAPIKey` normalizes to `is_apikey`, unlike `hasApiKey`).
-const Set<String> _kCompoundSecrets = {'apikey', 'privkey', 'privatekey'};
+/// A single-word rest ending in one of these (but not equal to it) is a fused
+/// credential name (`is_accesstoken`, `hasAPIToken`): the camel split cannot
+/// separate it, so it stays on the strict path.
+const Set<String> _kCredentialNouns = {
+  'token',
+  'key',
+  'secret',
+  'password',
+  'code',
+  'credential',
+  'credentials',
+};
 
 final RegExp _kCamelHump = RegExp(r'([a-z0-9])([A-Z])');
 
@@ -64,7 +73,7 @@ bool isSensitiveRoutingKey(String key, {bool strict = false}) {
   if (!strict &&
       rest != null &&
       !rest.contains('_') &&
-      !_kCompoundSecrets.contains(rest)) {
+      !_kCredentialNouns.any((n) => rest != n && rest.endsWith(n))) {
     return false;
   }
   // Raw key on purpose: normalizing erases the PIN boundary in `userPINCode`.

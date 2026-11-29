@@ -288,6 +288,20 @@ class _Data {
     'has_secret_value',
     'isAPIKey',
     'is_apikey',
+    'is_accesstoken',
+    'is_refreshtoken',
+    'is_authtoken',
+    'is_idtoken',
+    'has_sessiontoken',
+    'has_bearertoken',
+    'has_clientsecret',
+    'has_authcode',
+    'hasAPIToken',
+    'hasIDToken',
+    'isJWTToken',
+    'hasSSOToken',
+    'hasAPISecret',
+    'isACCESSTOKEN',
   ];
 
   /// §4.1 C: never redacted, unchanged.
@@ -297,5 +311,7 @@ class _Data {
     'keyword',
     'user_pwd',
     'has_db_pwd',
+    'has_zipcode',
+    'has_passkey',
   ];
 }
