@@ -58,7 +58,7 @@
 | `lib/src/observers/navigator_observer.dart:122` | 存下的 `arguments` Map 逐鍵遮蔽 |
 | `lib/src/observers/navigator_observer.dart:175` | `Uri`／字串 arguments 的 query 遮蔽 |
 
-放行只適用於**純量值**（null、num、bool、不含 `?` 的 String）。值若是 Map／List／Set、Uri、含 `?` 的字串（URL 或 query）或一般物件，呼叫端傳 `strict: true`，跳過第 1、2 步，維持放行前的行為（父 key 命中敏感詞表就整個遮蔽）。否則 `auth_step: {otp: '123456'}` 或 `auth_status: 'https://x/cb?otp=1'` 會因父 key 被放行、而 `otp` 不在敏感詞表中而外洩。傳 `strict` 的位置：`_sanitize`（query／arguments 參數）、navigator observer 的 arguments Map 與 query、Dio FormData。純量值的放行只看 key，判定不看值的內容（見 §3 排除項）。
+放行只適用於**純量值**（null、num、bool、不含 `?`／`#` 的 String）。值若是 Map／List／Set、Uri、含 `?` 或 `#` 的字串（URL、query 或 OAuth fragment）或一般物件，呼叫端傳 `strict: true`，跳過第 1、2 步，維持放行前的行為（父 key 命中敏感詞表就整個遮蔽）。否則 `auth_step: {otp: '123456'}` 或 `auth_status: 'https://x/cb?otp=1'` 會因父 key 被放行、而 `otp` 不在敏感詞表中而外洩。傳 `strict` 的位置：`_sanitize`（query／arguments 參數）、navigator observer 的 arguments Map 與 query、Dio FormData。純量值的放行只看 key，判定不看值的內容（見 §3 排除項）。
 
 ---
 
@@ -175,3 +175,4 @@
 - **旗標詞用允許清單，寧可多遮**：`has_api_key`、`has_reset_password`、`has_apikeys` 其實也可能是布林值，但 `rest` 不在允許清單內，仍會遮蔽。這裡寧可多遮，也不讓 `has_secret_token`、`has_authpin` 這類真憑證名稱漏網；少放行的代價只是多看到 `••••`。
 - **偏離 brainstorm 原文：不加 `_passwd`、`_pwd`**：brainstorm 第 2、3 步的機密後綴表列了這兩個詞，但既有規則並不涵蓋它們。加進去會讓 `user_pwd`、`has_db_pwd` 從不遮變成遮，這與 brainstorm 自己在破壞性評估寫的「僅將誤遮的布林與效期欄位解放出來」互相矛盾；而且只在第 2 步加、第 3 步不加，`has_db_pwd` 遮蔽而 `db_pwd` 不遮，前後不一致。所以本規格維持「只放行」。要擴充字詞表，請另開功能，與 §P33 的已知限制一併處理。
 - **元數據後綴可能碰巧蓋住真憑證**：如果宿主自訂了一個叫 `xxx_type` 或 `xxx_status`、裡面卻放憑證的 key，會被放行。這種命名違反慣例，實務上很少見；若真的遇到，請宿主改 key 名（關掉遮蔽反而會暴露更多）。這是依實用主義做出的取捨。
+- **放行鍵底下的純量值不看內容**：被放行的鍵（如 `token_type`）若直接放 `Bearer eyJ…` 這類裸憑證字串，不會遮蔽；判定只看 key。含 `?` 或 `#` 的值（URL、query、OAuth implicit 的 `#access_token=`）則一律走 strict。

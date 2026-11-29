@@ -223,6 +223,21 @@ void main() {
       });
     });
 
+    test('URL fragments under released keys stay masked', () {
+      expect(
+        extractArgParams(
+          arguments: {'auth_method': 'https://cb#access_token=F'},
+        ),
+        {'auth_method': kRedactedValue},
+      );
+      expect(
+        extractQueryParams(
+          routeName: '/login?auth_mode=https%3A%2F%2Fcb%23access_token%3DF',
+        ),
+        {'auth_mode': kRedactedValue},
+      );
+    });
+
     test('URL-like values under released keys stay masked', () {
       expect(
         extractArgParams(arguments: {'auth_status': 'https://x/cb?otp=1'}),

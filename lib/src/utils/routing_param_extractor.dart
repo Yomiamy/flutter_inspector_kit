@@ -53,6 +53,10 @@ final RegExp _kFlagWord = RegExp(
 
 final RegExp _kCamelHump = RegExp(r'([a-z0-9])([A-Z])');
 
+/// True if [value] may carry a query or fragment (`?`, `#`), where credentials
+/// such as `access_token=` hide. Such values never get the scalar exemption.
+bool hasUrlParts(String value) => value.contains('?') || value.contains('#');
+
 /// Returns true if [key] is recognized as containing sensitive data.
 ///
 /// Status/expiry metadata (`token_type`, `authStatus`) and single-word boolean
@@ -201,7 +205,7 @@ Map<String, String>? _sanitize(
   for (final MapEntry(:key, :value) in raw.entries) {
     if (sanitized.length >= maxEntries) break;
     sanitized[key] =
-        redact && isSensitiveRoutingKey(key, strict: value.contains('?'))
+        redact && isSensitiveRoutingKey(key, strict: hasUrlParts(value))
         ? kRedactedValue
         : value.length > maxStringLength
         ? '${value.substring(0, maxStringLength)}...'

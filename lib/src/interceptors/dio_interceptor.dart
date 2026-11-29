@@ -59,7 +59,7 @@ class FlutterInspectorDioInterceptor extends Interceptor {
   String _summarizeFormData(FormData data) {
     final redact = _inspector.redactSensitiveData;
     String masked(String key, String value) =>
-        redact && isSensitiveRoutingKey(key, strict: value.contains('?'))
+        redact && isSensitiveRoutingKey(key, strict: hasUrlParts(value))
         ? kRedactedValue
         : value;
     // Files first: the 10 KB body cap then trims field values, not files.

@@ -127,7 +127,7 @@ class FlutterInspectorNavigatorObserver extends NavigatorObserver {
                   !(v == null ||
                       v is num ||
                       v is bool ||
-                      (v is String && !v.contains('?'))),
+                      (v is String && !hasUrlParts(v))),
             )) {
               return MapEntry(k, kRedactedValue);
             }
@@ -181,10 +181,7 @@ class FlutterInspectorNavigatorObserver extends NavigatorObserver {
     Map<String, List<String>> params,
   ) {
     return params.map((k, v) {
-      final isSensitive = isSensitiveRoutingKey(
-        k,
-        strict: v.any((s) => s.contains('?')),
-      );
+      final isSensitive = isSensitiveRoutingKey(k, strict: v.any(hasUrlParts));
       return MapEntry(
         k,
         isSensitive ? v.map((_) => kRedactedValue).toList() : v,

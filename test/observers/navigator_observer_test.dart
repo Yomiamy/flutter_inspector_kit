@@ -325,6 +325,26 @@ void main() {
       expect(args['token_expires_in'], 3600);
     });
 
+    test('masks a URL fragment value under a released key', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: const RouteSettings(
+            name: '/login',
+            arguments: {'auth_method': 'https://cb#access_token=FRAG2'},
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as Map;
+      expect(args['auth_method'], kRedactedValue);
+    });
+
     test('masks a URL value inside a query under a released key', () {
       final secureInspector = FlutterInspector(
         navigatorKey: GlobalKey<NavigatorState>(),
