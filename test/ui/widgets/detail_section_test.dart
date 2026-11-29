@@ -104,5 +104,45 @@ void main() {
       // shrinking it.
       expect(tester.getSize(find.byType(IconButton)).width, 48);
     });
+
+    testWidgets('title row wraps instead of overflowing at 1.5x text scale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ListView(
+              padding: ThemePadding.paddingAll12,
+              children: [
+                DetailSection(
+                  title: 'Stack Trace',
+                  trailing: TextButton.icon(
+                    onPressed: () {},
+                    icon: const Icon(Icons.unfold_less),
+                    label: const Text('Show concise'),
+                  ),
+                  copyText: () => 'trace',
+                  child: const Text('x'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.copy), findsOneWidget);
+    });
   });
 }

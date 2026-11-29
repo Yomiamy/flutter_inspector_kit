@@ -15,5 +15,8 @@ Future<void> safeCopyToClipboard(BuildContext context, String text) async {
   } on Exception {
     message = 'Copy failed — clipboard unavailable';
   }
-  messenger?.showSnackBar(SnackBar(content: Text(message)));
+  // The messenger itself can be disposed while the clipboard call is pending.
+  if (messenger != null && messenger.mounted) {
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
 }

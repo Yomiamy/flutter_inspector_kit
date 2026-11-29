@@ -33,6 +33,12 @@ void main() {
       expect(prettyJson('not json'), 'not json');
     });
 
+    test('returns input unchanged when decoded JSON cannot be re-encoded', () {
+      // 1e401 decodes to infinity, which the plain encoder refuses.
+      const body = '{"value":1e401}';
+      expect(prettyJson(body), body);
+    });
+
     test('handles null/empty', () {
       expect(prettyJson(null), '');
       expect(prettyJson(''), '');
