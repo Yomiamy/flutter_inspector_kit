@@ -127,6 +127,8 @@ class FlutterInspectorNavigatorObserver extends NavigatorObserver {
                   !(v == null ||
                       v is num ||
                       v is bool ||
+                      v is DateTime ||
+                      v is Duration ||
                       (v is String && !hasUrlParts(v))),
             )) {
               return MapEntry(k, kRedactedValue);

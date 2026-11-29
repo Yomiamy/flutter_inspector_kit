@@ -325,6 +325,31 @@ void main() {
       expect(args['token_expires_in'], 3600);
     });
 
+    test('keeps DateTime and Duration values under expiry keys', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      final at = DateTime.utc(2026, 11, 29);
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: RouteSettings(
+            name: '/login',
+            arguments: {
+              'token_expires_at': at,
+              'token_expires_in': const Duration(minutes: 5),
+            },
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as Map;
+      expect(args['token_expires_at'], at);
+      expect(args['token_expires_in'], const Duration(minutes: 5));
+    });
+
     test('masks a URL fragment value under a released key', () {
       final secureInspector = FlutterInspector(
         navigatorKey: GlobalKey<NavigatorState>(),

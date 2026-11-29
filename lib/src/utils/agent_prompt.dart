@@ -291,7 +291,12 @@ void _writeRoutingParams(
   if (params == null || params.isEmpty) return;
   final shown = redact
       ? params.map(
-          (k, v) => MapEntry(k, isSensitiveRoutingKey(k) ? kRedactedValue : v),
+          (k, v) => MapEntry(
+            k,
+            isSensitiveRoutingKey(k, strict: hasUrlParts(v))
+                ? kRedactedValue
+                : v,
+          ),
         )
       : params;
   b.writeln('$label: $shown');

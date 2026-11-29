@@ -58,7 +58,7 @@
 | `lib/src/observers/navigator_observer.dart:122` | 存下的 `arguments` Map 逐鍵遮蔽 |
 | `lib/src/observers/navigator_observer.dart:175` | `Uri`／字串 arguments 的 query 遮蔽 |
 
-放行只適用於**純量值**（null、num、bool、不含 `?`／`#` 的 String）。值若是 Map／List／Set、Uri、含 `?` 或 `#` 的字串（URL、query 或 OAuth fragment）或一般物件，呼叫端傳 `strict: true`，跳過第 1、2 步，維持放行前的行為（父 key 命中敏感詞表就整個遮蔽）。否則 `auth_step: {otp: '123456'}` 或 `auth_status: 'https://x/cb?otp=1'` 會因父 key 被放行、而 `otp` 不在敏感詞表中而外洩。傳 `strict` 的位置：`_sanitize`（query／arguments 參數）、navigator observer 的 arguments Map 與 query、Dio FormData。純量值的放行只看 key，判定不看值的內容（見 §3 排除項）。
+放行只適用於**純量值**（null、num、bool、`DateTime`、`Duration`、不含 `?`／`#` 的 String）。值若是 Map／List／Set、Uri、含 `?` 或 `#` 的字串（URL、query 或 OAuth fragment）或一般物件，呼叫端傳 `strict: true`，跳過第 1、2 步，維持放行前的行為（父 key 命中敏感詞表就整個遮蔽）。否則 `auth_step: {otp: '123456'}` 或 `auth_status: 'https://x/cb?otp=1'` 會因父 key 被放行、而 `otp` 不在敏感詞表中而外洩。傳 `strict` 的位置：`_sanitize`（query／arguments 參數）、navigator observer 的 arguments Map 與 query、Dio FormData。純量值的放行只看 key，判定不看值的內容（見 §3 排除項）。
 
 ---
 
