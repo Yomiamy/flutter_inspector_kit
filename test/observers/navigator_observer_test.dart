@@ -325,6 +325,27 @@ void main() {
       expect(args['token_expires_in'], 3600);
     });
 
+    test('masks a URL value inside a query under a released key', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: const RouteSettings(
+            name: '/login',
+            arguments: '/cb?auth_step=%2Fv%3Fotp%3D888888&auth_mode=otp',
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as String;
+      expect(args, isNot(contains('888888')));
+      expect(args, contains('auth_mode=otp'));
+    });
+
     test(
       'handles circular Map and List arguments without stack overflow in redact mode',
       () {

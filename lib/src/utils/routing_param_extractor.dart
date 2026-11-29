@@ -44,18 +44,12 @@ const Set<String> _kMetadataSuffixes = {
 /// Captures the rest of a boolean-flag key such as `is_authenticated`.
 final RegExp _kBooleanPrefix = RegExp(r'^(?:is|has|can|should)_(.*)$');
 
-/// A single-word rest ending in one of these (but not equal to it) is a fused
-/// credential name (`is_accesstoken`, `hasAPIToken`): the camel split cannot
-/// separate it, so it stays on the strict path.
-const Set<String> _kCredentialNouns = {
-  'token',
-  'key',
-  'secret',
-  'password',
-  'code',
-  'credential',
-  'credentials',
-};
+/// The only words a boolean prefix releases (`is_authenticated`, `hasPassword`,
+/// `canAuth`). An allowlist: anything fused or multi-word (`has_authpin`,
+/// `has_apikeys`, `has_secret_token`) stays on the strict path.
+final RegExp _kFlagWord = RegExp(
+  r'^(?:(?:re|un)?auth(?:enticated|orized)?|password|token|secret|pin|key|credentials?)$',
+);
 
 final RegExp _kCamelHump = RegExp(r'([a-z0-9])([A-Z])');
 
@@ -63,19 +57,14 @@ final RegExp _kCamelHump = RegExp(r'([a-z0-9])([A-Z])');
 ///
 /// Status/expiry metadata (`token_type`, `authStatus`) and single-word boolean
 /// flags (`is_authenticated`, `hasPassword`) are let through first, unless
-/// [strict]. Pass `strict: true` when the value is a container: the exemption
-/// assumes a scalar, and recursion cannot see unlisted child keys like `otp`.
+/// [strict]. Pass `strict: true` when the value is not a plain scalar (a
+/// container, Uri, or string with `?`): the exemption assumes a scalar, and
+/// the value can carry unlisted child keys like `otp`.
 bool isSensitiveRoutingKey(String key, {bool strict = false}) {
   final normalized = _normalizeKey(key);
   if (!strict && _kMetadataSuffixes.any(normalized.endsWith)) return false;
   final rest = _kBooleanPrefix.firstMatch(normalized)?[1];
-  // A multi-word rest (`auth_code`) names something; only a single word flags.
-  if (!strict &&
-      rest != null &&
-      !rest.contains('_') &&
-      !_kCredentialNouns.any((n) => rest != n && rest.endsWith(n))) {
-    return false;
-  }
+  if (!strict && rest != null && _kFlagWord.hasMatch(rest)) return false;
   // Raw key on purpose: normalizing erases the PIN boundary in `userPINCode`.
   final lower = key.toLowerCase();
   for (final pattern in _kSensitiveSubstrings) {
@@ -211,7 +200,8 @@ Map<String, String>? _sanitize(
   final sanitized = <String, String>{};
   for (final MapEntry(:key, :value) in raw.entries) {
     if (sanitized.length >= maxEntries) break;
-    sanitized[key] = redact && isSensitiveRoutingKey(key)
+    sanitized[key] =
+        redact && isSensitiveRoutingKey(key, strict: value.contains('?'))
         ? kRedactedValue
         : value.length > maxStringLength
         ? '${value.substring(0, maxStringLength)}...'

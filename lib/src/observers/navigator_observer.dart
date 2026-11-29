@@ -181,7 +181,10 @@ class FlutterInspectorNavigatorObserver extends NavigatorObserver {
     Map<String, List<String>> params,
   ) {
     return params.map((k, v) {
-      final isSensitive = isSensitiveRoutingKey(k);
+      final isSensitive = isSensitiveRoutingKey(
+        k,
+        strict: v.any((s) => s.contains('?')),
+      );
       return MapEntry(
         k,
         isSensitive ? v.map((_) => kRedactedValue).toList() : v,

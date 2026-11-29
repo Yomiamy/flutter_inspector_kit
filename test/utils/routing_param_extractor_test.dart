@@ -222,6 +222,16 @@ void main() {
         'auth_token': kRedactedValue,
       });
     });
+
+    test('URL-like values under released keys stay masked', () {
+      expect(
+        extractArgParams(arguments: {'auth_status': 'https://x/cb?otp=1'}),
+        {'auth_status': kRedactedValue},
+      );
+      expect(extractQueryParams(routeName: '/login?auth_step=%2Fv%3Fotp%3D9'), {
+        'auth_step': kRedactedValue,
+      });
+    });
   });
 }
 
@@ -302,6 +312,20 @@ class _Data {
     'hasSSOToken',
     'hasAPISecret',
     'isACCESSTOKEN',
+    'has_authpin',
+    'has_authheader',
+    'has_authcookie',
+    'has_authsession',
+    'has_authjwt',
+    'has_passwordhash',
+    'has_tokenvalue',
+    'has_secretvalue',
+    'has_credentialsjson',
+    'has_apikeys',
+    'isAPIKeys',
+    'hasAPITokens',
+    'has_accesstokens',
+    'has_clientsecrets',
   ];
 
   /// §4.1 C: never redacted, unchanged.

@@ -35,8 +35,8 @@
 
 1. **元數據後綴放行**：正規化形式若以 `_type`、`_expires_in`、`_expires_at`、`_expired`、`_expiry`、`_mode`、`_method`、`_provider`、`_step`、`_status`、`_required`、`_enabled` 結尾 → **不遮蔽**。
 2. **布林前綴放行**：正規化形式若以 `is_`、`has_`、`can_`、`should_` 開頭，先去掉前綴，剩下的部分稱為 `rest`：
-   - `rest` 含 `_`（多個詞，例如 `auth_code`、`secret_token`、`secret_value`），或是單詞但以機密名詞 `token`／`key`／`secret`／`password`／`code`／`credential`／`credentials` 結尾、且不等於該名詞本身（黏成一個詞的複合名，如 `is_accesstoken`、`isAPIKey`→`is_apikey`、`hasAPIToken`）→ 不放行，交給第 3 步，由既有規則判定。
-   - 其餘情況（`rest` 只有一個詞，例如 `password`、`authenticated`）→ **不遮蔽**。
+   - `rest` **完全等於**旗標詞才放行（允許清單）：`auth`／`reauth`／`unauth`／`authenticated`／`authorized`（含 `re`、`un` 前綴變體）、`password`、`token`、`secret`、`pin`、`key`、`credential(s)`。
+   - 其餘一律不放行，交給第 3 步由既有規則判定：多詞（`auth_code`、`secret_token`）、黏成一個詞的複合名（`is_accesstoken`、`has_authpin`、`has_passwordhash`）、複數（`has_apikeys`）。不用禁止清單，因為黏詞與複數列不完。
    - 注意：必須先去掉前綴再檢查 `rest`。若直接檢查整串是否以 `_password` 結尾，`has_password` 裡 `has_` 的底線會被當成後綴的一部分，`has_password` 就會被誤判成機密。
 3. **既有規則兜底**：沒有被第 1、2 步放行的 key，交給**現行**的 `_kSensitiveSubstrings` / `_kSensitiveWords` / camelCase 邊界規則判定。這一步拿**原始 key** 比對，判定邏輯與今天完全相同。
 
@@ -44,11 +44,11 @@
 
 - **正規化形式只用在第 1、2 步的放行判定**，第 3 步一律用原始 key。原因是正規化會把縮寫攤平：`userPINCode` 正規化後是 `user_pincode`，若改拿它跑既有規則，`PIN` 的 camelCase 邊界就消失了，結果從遮蔽變成放行，屬於行為回歸。
 - **只放行、不新增遮蔽**：新規則只會讓原本遮蔽的 key 改成不遮蔽，不會讓任何原本不遮蔽的 key 變成遮蔽。所以第 2 步的機密後綴表只收既有規則本來就涵蓋的詞，**不加入** brainstorm 原文列出的 `_passwd`、`_pwd`（理由見 §5）。
-- **公開 API 不變**：`isSensitiveRoutingKey(String key)` 的簽章不變，仍是純函式，不新增任何設定項。
+- **公開 API 不變**：`isSensitiveRoutingKey` 仍是純函式，不新增設定項；僅多一個選用具名參數 `strict`（預設 false，舊呼叫行為不變），見 §2.3。
 
 ### 2.3 一併受益的呼叫端
 
-`isSensitiveRoutingKey` 在 `lib/` 裡只定義一次，以下 5 個呼叫點會一起換成新行為，**呼叫端不必修改**：
+`isSensitiveRoutingKey` 在 `lib/` 裡只定義一次，以下 5 個呼叫點會一起換成新行為；需要時由呼叫端傳 `strict`（見下）：
 
 | 呼叫點 | 受益場景 |
 |:---|:---|
@@ -58,7 +58,7 @@
 | `lib/src/observers/navigator_observer.dart:122` | 存下的 `arguments` Map 逐鍵遮蔽 |
 | `lib/src/observers/navigator_observer.dart:175` | `Uri`／字串 arguments 的 query 遮蔽 |
 
-放行只適用於**純量值**。navigator arguments 路徑上，若值不是純量（純量指 null、num、bool、不含 `?` 的 String；Map／List／Set、Uri、含 `?` 的 URL 字串與一般物件都算非純量），`isSensitiveRoutingKey(key, strict: true)` 會跳過第 1、2 步，維持放行前的行為（父 key 命中敏感詞表就整個遮蔽）。否則 `auth_step: {otp: '123456'}` 會因父 key 被放行、而 `otp` 不在敏感詞表中而外洩。純量值的放行則是只看 key，判定不看值的內容（見 §3 排除項）。
+放行只適用於**純量值**（null、num、bool、不含 `?` 的 String）。值若是 Map／List／Set、Uri、含 `?` 的字串（URL 或 query）或一般物件，呼叫端傳 `strict: true`，跳過第 1、2 步，維持放行前的行為（父 key 命中敏感詞表就整個遮蔽）。否則 `auth_step: {otp: '123456'}` 或 `auth_status: 'https://x/cb?otp=1'` 會因父 key 被放行、而 `otp` 不在敏感詞表中而外洩。傳 `strict` 的位置：`_sanitize`（query／arguments 參數）、navigator observer 的 arguments Map 與 query、Dio FormData。純量值的放行只看 key，判定不看值的內容（見 §3 排除項）。
 
 ---
 
@@ -75,7 +75,7 @@
 |:---|:---|
 | `kSensitiveHeaderKeys` / `redactHeaders`（HTTP header 遮蔽） | 那是另一套規則，與路由鍵無關 |
 | 新增 opt-out 設定或可自訂的白名單 | 沒有人提出這個需求；要全部關掉，已有 `redactSensitiveData: false` |
-| 修改 5 個呼叫端 | 只改共用函式，呼叫端自然受益 |
+| 為新行為修改呼叫端 | 只改共用函式，呼叫端自然受益；唯一例外是依值是否為純量傳 `strict` |
 | 擴充敏感字詞表（`pwd`、`passwd`、`otp`、`cvv` 等） | 會新增遮蔽，與本功能「只放行」的方向相反；FormData 規格（§P33）已列為已知限制，要做請另開 |
 | 依值的內容判斷是否機密 | 判定只看 key，維持純函式 |
 | 為每個呼叫端各補整合測試 | 5 處共用同一個函式，函式層的測試就涵蓋了；呼叫端既有測試全綠即可 |
@@ -165,13 +165,13 @@
 |:---:|:---|:---|
 | 1 | `extractArgParams(arguments: {'is_authenticated': false, 'token_type': 'Bearer', 'auth_token': 'xyz'})` 回傳 `is_authenticated` = `'false'`、`token_type` = `'Bearer'`，`auth_token` = `kRedactedValue` | 單元測試 |
 | 2 | 既有 `routing_param_extractor_test.dart` 全部 case 不修改即通過，包含 `redacts sensitive keys when redact is true`（`password`、`authToken`、`api_key`、`secret`、`access_token`、`userPin`、`pinCode`、`keyCode`、`key`、`apiKey` 遮蔽；`username`、`shipping`、`spinner`、`keyboard` 不遮）與 `userPIN`／`userKEY`／`userPINCode`／`userKEYAuth` 遮蔽、`shippingAddress`／`donkey` 不遮 | 單元測試 |
-| 3 | `isSensitiveRoutingKey` 的簽章不變，5 個呼叫端沒有任何改動 | `git diff` 檢查 |
+| 3 | `isSensitiveRoutingKey` 只多選用參數 `strict`，預設行為不變；傳 `strict` 的呼叫端只有 `_sanitize`、navigator observer 的 arguments／query、Dio FormData | `git diff` 檢查 |
 | 4 | 全套測試通過（`flutter test`），`flutter analyze lib/ test/` 不超過既有 7 個 info | 指令執行 |
 
 ---
 
 ## 5. 已知取捨
 
-- **「`rest` 是否多詞」是保守的經驗法則**：`has_api_key`、`has_reset_password` 其實也是布林值，但因為 `rest` 是多詞且以機密詞結尾，仍會遮蔽；`has_apikey`、`is_accesstoken` 這類黏成一個詞、且以機密名詞（`token`／`key`／`secret`／`password`／`code`／`credential`／`credentials`）結尾的名稱，同樣不放行（`has_token`、`has_password` 本身等於該名詞，仍放行）。這裡寧可多遮，也不讓 `has_secret_token` 這類真憑證名稱漏網，這是 brainstorm 原本的設計選擇。
+- **旗標詞用允許清單，寧可多遮**：`has_api_key`、`has_reset_password`、`has_apikeys` 其實也可能是布林值，但 `rest` 不在允許清單內，仍會遮蔽。這裡寧可多遮，也不讓 `has_secret_token`、`has_authpin` 這類真憑證名稱漏網；少放行的代價只是多看到 `••••`。
 - **偏離 brainstorm 原文：不加 `_passwd`、`_pwd`**：brainstorm 第 2、3 步的機密後綴表列了這兩個詞，但既有規則並不涵蓋它們。加進去會讓 `user_pwd`、`has_db_pwd` 從不遮變成遮，這與 brainstorm 自己在破壞性評估寫的「僅將誤遮的布林與效期欄位解放出來」互相矛盾；而且只在第 2 步加、第 3 步不加，`has_db_pwd` 遮蔽而 `db_pwd` 不遮，前後不一致。所以本規格維持「只放行」。要擴充字詞表，請另開功能，與 §P33 的已知限制一併處理。
 - **元數據後綴可能碰巧蓋住真憑證**：如果宿主自訂了一個叫 `xxx_type` 或 `xxx_status`、裡面卻放憑證的 key，會被放行。這種命名違反慣例，實務上很少見；若真的遇到，請宿主改 key 名（關掉遮蔽反而會暴露更多）。這是依實用主義做出的取捨。
