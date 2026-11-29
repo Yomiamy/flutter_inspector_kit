@@ -44,29 +44,29 @@ const Set<String> _kMetadataSuffixes = {
 /// Captures the rest of a boolean-flag key such as `is_authenticated`.
 final RegExp _kBooleanPrefix = RegExp(r'^(?:is|has|can|should)_(.*)$');
 
-/// A boolean-flag rest ending in one of these is a multi-word credential name
-/// (e.g. `has_secret_token`), so it stays on the strict path.
-const Set<String> _kSecretNameSuffixes = {
-  '_token',
-  '_password',
-  '_secret',
-  '_key',
-  '_apikey',
-  '_credential',
-  '_pin',
-};
+/// Single-word compound credential names; a boolean prefix must not release
+/// them (`isAPIKey` normalizes to `is_apikey`, unlike `hasApiKey`).
+const Set<String> _kCompoundSecrets = {'apikey', 'privkey', 'privatekey'};
 
 final RegExp _kCamelHump = RegExp(r'([a-z0-9])([A-Z])');
 
 /// Returns true if [key] is recognized as containing sensitive data.
 ///
 /// Status/expiry metadata (`token_type`, `authStatus`) and single-word boolean
-/// flags (`is_authenticated`, `hasPassword`) are let through first.
-bool isSensitiveRoutingKey(String key) {
+/// flags (`is_authenticated`, `hasPassword`) are let through first, unless
+/// [strict]. Pass `strict: true` when the value is a container: the exemption
+/// assumes a scalar, and recursion cannot see unlisted child keys like `otp`.
+bool isSensitiveRoutingKey(String key, {bool strict = false}) {
   final normalized = _normalizeKey(key);
-  if (_kMetadataSuffixes.any(normalized.endsWith)) return false;
+  if (!strict && _kMetadataSuffixes.any(normalized.endsWith)) return false;
   final rest = _kBooleanPrefix.firstMatch(normalized)?[1];
-  if (rest != null && !_kSecretNameSuffixes.any(rest.endsWith)) return false;
+  // A multi-word rest (`auth_code`) names something; only a single word flags.
+  if (!strict &&
+      rest != null &&
+      !rest.contains('_') &&
+      !_kCompoundSecrets.contains(rest)) {
+    return false;
+  }
   // Raw key on purpose: normalizing erases the PIN boundary in `userPINCode`.
   final lower = key.toLowerCase();
   for (final pattern in _kSensitiveSubstrings) {

@@ -3,6 +3,7 @@ import 'package:flutter_inspector_kit/src/core/flutter_inspector.dart';
 import 'package:flutter_inspector_kit/src/models/navigator_action.dart';
 import 'package:flutter_inspector_kit/src/observers/inspector_route_names.dart';
 import 'package:flutter_inspector_kit/src/observers/navigator_observer.dart';
+import 'package:flutter_inspector_kit/src/utils/redaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -266,6 +267,30 @@ void main() {
       );
       final badEntry = secureInspector.navigatorInspector.entries.first;
       expect(badEntry.arguments as String, '/auth');
+    });
+
+    test('masks a container under a metadata key instead of recursing', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: const RouteSettings(
+            name: '/login',
+            arguments: {
+              'auth_step': {'otp': '123456'},
+              'token_type': 'Bearer',
+            },
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as Map;
+      expect(args['auth_step'], kRedactedValue);
+      expect(args['token_type'], 'Bearer');
     });
 
     test(

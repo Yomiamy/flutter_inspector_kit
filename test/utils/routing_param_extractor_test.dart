@@ -283,6 +283,11 @@ class _Data {
     'userPINCode',
     'userKEYAuth',
     'token_file',
+    // Multi-word or compound rests behind a boolean prefix stay credentials.
+    'has_auth_code',
+    'has_secret_value',
+    'isAPIKey',
+    'is_apikey',
   ];
 
   /// §4.1 C: never redacted, unchanged.

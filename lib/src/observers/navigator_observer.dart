@@ -119,7 +119,10 @@ class FlutterInspectorNavigatorObserver extends NavigatorObserver {
               // Unclassifiable key: drop both key and value, never break recording.
               return const MapEntry(kRedactedValue, kRedactedValue);
             }
-            if (isSensitiveRoutingKey(keyStr)) {
+            if (isSensitiveRoutingKey(
+              keyStr,
+              strict: v is Map || v is Iterable,
+            )) {
               return MapEntry(k, kRedactedValue);
             }
             return MapEntry(k, _redactArgument(v, activeVisited, depth + 1));

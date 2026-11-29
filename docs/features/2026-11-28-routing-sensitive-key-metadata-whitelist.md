@@ -35,7 +35,7 @@
 
 1. **元數據後綴放行**：正規化形式若以 `_type`、`_expires_in`、`_expires_at`、`_expired`、`_expiry`、`_mode`、`_method`、`_provider`、`_step`、`_status`、`_required`、`_enabled` 結尾 → **不遮蔽**。
 2. **布林前綴放行**：正規化形式若以 `is_`、`has_`、`can_`、`should_` 開頭，先去掉前綴，剩下的部分稱為 `rest`：
-   - `rest` 以 `_token`、`_password`、`_secret`、`_key`、`_apikey`、`_credential`、`_pin` 結尾（代表 `rest` 是多個詞組成、最後一個詞是機密詞的名稱，例如 `secret_token`、`password_key`）→ 不放行，交給第 3 步，結果必定是遮蔽。
+   - `rest` 含 `_`（多個詞，例如 `auth_code`、`secret_token`、`secret_value`），或是 `apikey`／`privkey`／`privatekey` 這類單詞複合機密名（`isAPIKey` 正規化後是 `is_apikey`）→ 不放行，交給第 3 步，由既有規則判定。
    - 其餘情況（`rest` 只有一個詞，例如 `password`、`authenticated`）→ **不遮蔽**。
    - 注意：必須先去掉前綴再檢查 `rest`。若直接檢查整串是否以 `_password` 結尾，`has_password` 裡 `has_` 的底線會被當成後綴的一部分，`has_password` 就會被誤判成機密。
 3. **既有規則兜底**：沒有被第 1、2 步放行的 key，交給**現行**的 `_kSensitiveSubstrings` / `_kSensitiveWords` / camelCase 邊界規則判定。這一步拿**原始 key** 比對，判定邏輯與今天完全相同。
@@ -58,7 +58,7 @@
 | `lib/src/observers/navigator_observer.dart:122` | 存下的 `arguments` Map 逐鍵遮蔽 |
 | `lib/src/observers/navigator_observer.dart:175` | `Uri`／字串 arguments 的 query 遮蔽 |
 
-放行後安全性不變：在 navigator arguments 這條路徑上，key 被放行只代表不再整個替換成 `••••`，它的值若是 Map／List，仍會照舊遞迴遮蔽裡面的敏感 key。
+放行只適用於**純量值**。navigator arguments 路徑上，若值是 Map／List／Set，`isSensitiveRoutingKey(key, strict: true)` 會跳過第 1、2 步，維持放行前的行為（父 key 命中敏感詞表就整個遮蔽）。否則 `auth_step: {otp: '123456'}` 會因父 key 被放行、而 `otp` 不在敏感詞表中而外洩。純量值的放行則是只看 key，判定不看值的內容（見 §3 排除項）。
 
 ---
 
