@@ -5,8 +5,10 @@ import '../theme/theme.dart';
 
 /// A standard card container for sections in detail views.
 ///
-/// The title always sits in an [Expanded], so the section needs a bounded
-/// width (a [ListView] or a finite-width [Column], as every caller has).
+/// The title row is a [Wrap]: when [trailing] and the copy button do not fit
+/// beside the title (narrow width, large text scale) they drop to the next
+/// line instead of overflowing. It needs a bounded width (a [ListView] or a
+/// finite-width [Column], as every caller has).
 class DetailSection extends StatelessWidget {
   const DetailSection({
     required this.title,
@@ -33,17 +35,20 @@ class DetailSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleSmall,
+                Text(title, style: Theme.of(context).textTheme.titleSmall),
+                if (trailing != null || copyText != null)
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ?trailing,
+                      if (copyText case final copy?)
+                        DetailCopyButton(title: title, copyText: copy),
+                    ],
                   ),
-                ),
-                ?trailing,
-                if (copyText case final copy?)
-                  DetailCopyButton(title: title, copyText: copy),
               ],
             ),
             const SizedBox(height: ThemeSize.space8),

@@ -66,6 +66,9 @@ String prettyJson(String? body) {
     return const JsonEncoder.withIndent('  ').convert(decoded);
   } on FormatException {
     return body;
+  } on JsonUnsupportedObjectError {
+    // Valid JSON the encoder refuses (e.g. 1e401 decodes to infinity).
+    return body;
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inspector_kit/src/utils/clipboard_utils.dart';
@@ -68,6 +70,31 @@ void main() {
         expect(find.text('Copied to clipboard'), findsNothing);
       },
     );
+
+    testWidgets('a messenger disposed while the copy is pending is skipped', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      String? copied;
+      mockPlatform(tester, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          await gate.future;
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+
+      await tester.pumpWidget(copyButton('late'));
+      await tester.tap(find.text('copy'));
+      await tester.pump();
+      // Unmounts the ScaffoldMessenger that safeCopyToClipboard captured.
+      await tester.pumpWidget(const SizedBox());
+      gate.complete();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(copied, 'late');
+    });
 
     testWidgets('without a ScaffoldMessenger it still copies, silently', (
       tester,
