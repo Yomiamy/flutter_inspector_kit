@@ -35,21 +35,25 @@ class DetailSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(title, style: Theme.of(context).textTheme.titleSmall),
-                if (trailing != null || copyText != null)
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      ?trailing,
-                      if (copyText case final copy?)
-                        DetailCopyButton(title: title, copyText: copy),
-                    ],
-                  ),
-              ],
+            SizedBox(
+              // Full width, so spaceBetween pins the controls to the right edge.
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.titleSmall),
+                  if (trailing != null || copyText != null)
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ?trailing,
+                        if (copyText case final copy?)
+                          DetailCopyButton(title: title, copyText: copy),
+                      ],
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: ThemeSize.space8),
             child,

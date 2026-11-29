@@ -5,8 +5,7 @@ import 'package:flutter_inspector_kit/src/ui/widgets/detail_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Widget host(DetailSection section) =>
-      MaterialApp(home: Scaffold(body: section));
+  Widget host(Widget section) => MaterialApp(home: Scaffold(body: section));
 
   group('DetailSection copy button', () {
     testWidgets('no copyText means no copy button', (tester) async {
@@ -143,6 +142,34 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byIcon(Icons.copy), findsOneWidget);
+    });
+
+    testWidgets('copy button stays at the far right of a wide card', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        host(
+          ListView(
+            children: [
+              DetailSection(
+                title: 'Body',
+                copyText: () => 'x',
+                child: const Text('x'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final card = tester.getRect(find.byType(Card));
+      final button = tester.getRect(find.byType(IconButton));
+      // Card inner padding is 12 dp (ThemePadding.paddingAll12).
+      expect(button.right, closeTo(card.right - 12, 0.5));
     });
   });
 }
