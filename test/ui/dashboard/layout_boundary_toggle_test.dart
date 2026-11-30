@@ -22,9 +22,7 @@ void main() {
 
     setUp(() {
       debugPaintSizeEnabled = false;
-      inspector = FlutterInspector(
-        navigatorKey: GlobalKey<NavigatorState>(),
-      );
+      inspector = FlutterInspector(navigatorKey: GlobalKey<NavigatorState>());
     });
 
     tearDown(() {
@@ -85,9 +83,7 @@ void main() {
         debugPaintSizeEnabled = true;
 
         await tester.pumpWidget(
-          MaterialApp(
-            home: DashboardModal(inspector: inspector),
-          ),
+          MaterialApp(home: DashboardModal(inspector: inspector)),
         );
 
         expect(find.byTooltip('Disable layout boundaries'), findsOneWidget);
