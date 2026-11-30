@@ -39,7 +39,7 @@ Android：
 
 iOS：
 □ IPA 取得（App Store / ipatool / Apple Configurator）
-□ 解密 App Store 二進位檔: frida-ios-dump / Clutch
+□ 解密 App Store 二進位檔: frida-ios-dump / Clutch（裝置在線）；fairplay-decrypt（離線，需帳號憑據）
 □ Info.plist 分析: ATS 設定、URL Scheme、Queries Schemes
 □ class-dump: 匯出 ObjC 類別結構
 □ 加固檢測: 是否使用 Swift/ObjC 混淆
@@ -178,7 +178,8 @@ Interceptor.attach(Module.findExportByName("libcommonCrypto.dylib", "CCCrypt"), 
 | Objection | A+I | Frida REPL 增強 |
 | MobSF | A+I | 自動化 SAST+DAST |
 | class-dump | I | ObjC 類別匯出 |
-| frida-ios-dump | I | IPA 解密 |
+| frida-ios-dump | I | IPA 解密（裝置在線） |
+| fairplay-decrypt | I | IPA 離線解密（16B 帳號憑據，見 references/ios-reverse-guide.md） |
 | jtool2 | I | Mach-O 分析 |
 | Burp Suite | A+I | HTTP 攔截 |
 | mitmproxy | A+I | 腳本化代理 |

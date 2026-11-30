@@ -24,6 +24,40 @@ Clutch -d 1  # 解密第 1 個
 DYLD_INSERT_LIBRARIES=dumpdecrypted.dylib /path/to/App
 ```
 
+### 離線解密：fairplay-decrypt（16 位元組帳號憑據）
+
+來源 <https://github.com/EthanArbuckle/fairplay-decrypt>，建議安裝到 `~/Developer/fairplay-decrypt`（換機後需重新建置並自檢）。
+
+與 frida-ios-dump / Clutch 的區別：那兩個**必須在越獄裝置上跑、必須在裝置上載入目標 App**；fairplay-decrypt 是**離線解包**，只要拿到該 App Store 帳號的 16 位元組 FairPlay 憑據，就能在 macOS/Linux 上直接解一個加密 IPA，不需要裝置在場，也不用載入目標 App。
+
+```bash
+cd ~/Developer/fairplay-decrypt
+
+# 一次性準備（換機才需要）
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+make transform                     # 只編 C 變換器；make all 在只有 CommandLineTools 的機器上會失敗（見下）
+
+# 解密
+.venv/bin/python decrypt.py /path/to/encrypted.ipa /path/to/decrypted.ipa \
+  --credential /path/to/credential.bin
+```
+
+要點：
+
+- `credential.bin` 恰好 16 位元組，對應**擁有該 App 的帳號**，一個帳號一份，可跨 App 複用。
+- 輸出路徑必須不存在，工具拒絕覆寫；輸入輸出不能是同一個檔案。
+- 支援 SUPF v3/v5、SINF `priv` 448 位元組與 440 位元組（440 必須末 8 位元組全零）、加密 arm64 slice。
+- `decrypt.py` 靠同目錄的 `transform`（C 變換器）+ `transform_const_data.bin` 跑頁密鑰派生，**這兩個必須在專案根**，缺了會報 `build transform executable and keep constant-data file`。
+- 能解的是加密段（`cryptid` 非 0）的 arm64 頁；已經是 cryptid=0 的二進位會被跳過，全部跳過時報 `no encrypted arm64 binaries`。
+
+憑據取得（`credential-retrieval/`）需要**一台已配對、可 root SSH 的越獄裝置**，外加 `idevice_id`、`iproxy`：
+
+```bash
+python3 credential-retrieval/retrieve.py --output-dir /path/to/new-dir   # 產出 credential.bin
+```
+
+該子模組要用 `xcrun --sdk iphoneos` 編 iOS 目標，**必須裝完整 Xcode + `ldid`**（只有 CommandLineTools 時會報 `CommonCrypto/CommonCryptor.h not found`，導致 `make all` 失敗、但 `make transform` 正常）。所以：**解密隨時可用，取憑據要有完整 Xcode + 越獄裝置**。憑據在別處拿到的，直接餵 `--credential` 即可。
+
 ## Mach-O 分析
 
 ```bash
