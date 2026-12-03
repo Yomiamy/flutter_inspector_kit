@@ -26,7 +26,7 @@ class _Data {
       '| Platform | iOS |\n'
       '| System locales | zh-Hant-TW, en-US |\n'
       '| Screen | 411.4×914.3 logical @2.625x (1080×2400 px) |\n'
-      '| Image cache | 12/1000 images, 5.0 MB/100.0 MB |\n';
+      '| Flutter image cache | 12/1000 images, 5.0 MB/100.0 MB |\n';
 }
 
 PlatformEnvironment _env({
@@ -74,7 +74,7 @@ void main() {
           '| Platform | N/A |\n'
           '| System locales | N/A |\n'
           '| Screen | N/A |\n'
-          '| Image cache | N/A |\n',
+          '| Flutter image cache | N/A |\n',
         ),
       );
     });
@@ -85,7 +85,7 @@ void main() {
       expect(report, contains('| Screen | N/A |'));
       expect(report, contains('| Platform | iOS |'));
       expect(report, contains('| System locales | zh-Hant-TW, en-US |'));
-      expect(report, contains('| Image cache | 12/1000 images, '));
+      expect(report, contains('| Flutter image cache | 12/1000 images, '));
     });
 
     test('host info and environment rows coexist (AC-2)', () {

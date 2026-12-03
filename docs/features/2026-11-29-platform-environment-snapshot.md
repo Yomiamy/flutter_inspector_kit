@@ -44,7 +44,7 @@
    | `Platform` | `defaultTargetPlatform` |
    | `System locales` | `PlatformDispatcher.instance.locales`（系統偏好語系，依偏好順序） |
    | `Screen` | 主 view 的 `physicalSize` 與 `devicePixelRatio`，並推得 logical size |
-   | `Image cache` | `imageCache.currentSize`／`maximumSize`、`currentSizeBytes`／`maximumSizeBytes` |
+   | `Flutter image cache` | `imageCache.currentSize`／`maximumSize`、`currentSizeBytes`／`maximumSizeBytes` |
 2. 環境快照在呼叫端（`ExportReportSheet._export()`）於產生報告當下同步收集，以值的形式傳進 builder。
 3. 文件同步：
    - `README.md` 的 「Populating the device / app header (optional)」段落說明：未配置 source 時 `App version`／`Device`／`OS` 仍為 `N/A`，但平台環境四列會自動帶入。
@@ -80,7 +80,7 @@
 
 ## 5. 輸出格式
 
-在 flutter_test 預設 view（physical 2400×1800、DPR 3.0）、未配置 source 的情況下，header 預期如下（前 4 列省略；`Image cache` 數值僅為示意）：
+在 flutter_test 預設 view（physical 2400×1800、DPR 3.0）、未配置 source 的情況下，header 預期如下（前 4 列省略；`Flutter image cache` 數值僅為示意）：
 
 ```
 | App version | N/A |
@@ -89,19 +89,19 @@
 | Platform | android |
 | System locales | en-US |
 | Screen | 800×600 logical @3.0x (2400×1800 px) |
-| Image cache | 12/1000 images, 3.4 MB/100.0 MB |
+| Flutter image cache | 12/1000 images, 3.4 MB/100.0 MB |
 ```
 
 - `Platform`：直接輸出 `TargetPlatform.name`（`android`、`iOS`、`macOS`、`linux`、`windows`、`fuchsia`），不另建對照表。
 - `System locales`：各 locale 的 `toLanguageTag()` 依偏好順序以 `, ` 串接；清單為空時顯示 `N/A`，與既有 `_orNA` 的「空字串視為 N/A」規則一致。
 - `Screen`：logical size = physical size ÷ DPR。小數精度由實作計畫決定，原則是好讀、不出現冗長浮點；無 view 時整列值為 `N/A`。
-- `Image cache`：`<currentSize>/<maximumSize> images, <formatBytes(currentSizeBytes)>/<formatBytes(maximumSizeBytes)>`。
+- `Flutter image cache`：`<currentSize>/<maximumSize> images, <formatBytes(currentSizeBytes)>/<formatBytes(maximumSizeBytes)>`。
 
 ---
 
 ## 6. 驗收條件
 
-- **AC-1（未配置 source 也有環境資訊）**：未配置 `DiagnosticInfoSource` 時，在一般有 view 的環境匯出報告，header 含 `Platform`、`System locales`、`Screen`、`Image cache` 四列，且值都不是 `N/A`；`App version`／`Device`／`OS` 仍為 `N/A`。
+- **AC-1（未配置 source 也有環境資訊）**：未配置 `DiagnosticInfoSource` 時，在一般有 view 的環境匯出報告，header 含 `Platform`、`System locales`、`Screen`、`Flutter image cache` 四列，且值都不是 `N/A`；`App version`／`Device`／`OS` 仍為 `N/A`。
 - **AC-2（與宿主資訊並存）**：已配置 source 時，`App version`／`Device`／`OS` 顯示宿主提供的值，四列環境列同時出現，雙方互不覆蓋。
 - **AC-3（既有列零破壞）**：既有 7 列的文字與順序不變，四列新列緊接在 `| OS | ... |` 之後。`test/utils/diagnostic_report_test.dart` 的 header group、`test/ui/export_report_sheet_test.dart` 對 `| Device | ... |` 的既有斷言，**不修改**即通過。
 - **AC-4（無 view／headless）**：當主 view 不存在（`PlatformDispatcher.instance.views` 為空），報告照常產出，`Screen` 值為 `N/A`，其餘三列照常顯示，過程不拋例外。builder 層以純資料測試驗證（傳入 view 缺值的快照）。

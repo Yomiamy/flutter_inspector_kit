@@ -370,7 +370,7 @@ void main() {
             '| Platform | $platform${kIsWeb ? ' (web)' : ''} |\n'
             '| System locales | zh-Hant-TW, en-US |\n'
             '| Screen | 411.4×914.3 logical @2.625x (1080×2400 px) |\n'
-            '| Image cache | ',
+            '| Flutter image cache | ',
           ),
         );
         expect(report, contains('/123 images, '));
@@ -396,7 +396,7 @@ void main() {
       expect(report, contains('| Device | Pixel 8 |'));
       expect(report, isNot(contains('| Platform | N/A |')));
       expect(report, isNot(contains('| Screen | N/A |')));
-      expect(report, isNot(contains('| Image cache | N/A |')));
+      expect(report, isNot(contains('| Flutter image cache | N/A |')));
     });
   });
 

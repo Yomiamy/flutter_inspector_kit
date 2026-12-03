@@ -1172,7 +1172,7 @@ inspector.registerKeyValueSource(SecureStorageBrowserSource(storage));
 | `Platform` | `defaultTargetPlatform`；在 web 上加 ` (web)` 後綴——此時它代表瀏覽器所在的 OS |
 | `System locales` | 系統偏好語系，依偏好順序 |
 | `Screen` | 第一個 view 的 logical 尺寸、device pixel ratio 與 physical 像素（沒有 view 時為 `N/A`） |
-| `Image cache` | `imageCache` 的項目數與位元組，對照各自上限 |
+| `Flutter image cache` | Flutter `imageCache` 的項目數與位元組，對照各自上限。只統計 Flutter `ImageCache` 內已解碼的圖片，不含磁碟快取（如 `flutter_cache_manager`）、不經 `ImageProvider` 繪製的圖片，以及原生端或 WebView 的圖片 |
 
 要填入這三列，把 `package_info_plus` 與 `device_info_plus` 加進**你自己的 App**，然後實作 `DiagnosticInfoSource`：
 

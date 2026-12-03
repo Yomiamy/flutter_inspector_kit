@@ -80,7 +80,7 @@ String buildDiagnosticReport({
     ..writeln('| Platform | ${_platformLabel(environment)} |')
     ..writeln('| System locales | ${_localesLabel(environment)} |')
     ..writeln('| Screen | ${_screenLabel(environment)} |')
-    ..writeln('| Image cache | ${_imageCacheLabel(environment)} |');
+    ..writeln('| Flutter image cache | ${_imageCacheLabel(environment)} |');
 
   // The mixed Timeline: entries from every selected source interleaved by time,
   // newest first — the cross-layer causality the four detail sections below

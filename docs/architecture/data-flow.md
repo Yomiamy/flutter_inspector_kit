@@ -301,7 +301,7 @@
 2. **異步元數據收集**：嘗試等待 `DiagnosticInfoSource.collect()` 收集裝置與應用元數據。此步驟以 `try-catch` 保護，如遇異常（如主應用的實作崩潰），則安全將 `DiagnosticInfo` 設為 `null`，以降級至 `N/A` 繼續進行，絕不中斷報告導出。
 3. **同步環境快照**：`await` 宿主 source 之後，於產生報告的當下同步呼叫 `PlatformEnvironment.capture()`，經 binding 讀取 `defaultTargetPlatform`（web 加 ` (web)`）、系統語系、第一個 view 的尺寸與 DPR（`views.firstOrNull`，無 view 時 `screen` 為 `null`）、`imageCache` 水位。任一讀取拋出即回傳 `null`，與「未傳快照」走同一條 `N/A` 路徑，絕不中斷報告導出。
 4. **純淨的同步報告建構**：調用 `buildDiagnosticReport` 函數。該函數是純 Dart 的同步無狀態函數（UI-free, no `BuildContext`），執行以下操作：
-   - header 在既有 7 列（Generated … OS）之後追加 `Platform`／`System locales`／`Screen`／`Image cache` 四列；`environment` 為 `null` 時四列皆為 `N/A`。
+   - header 在既有 7 列（Generated … OS）之後追加 `Platform`／`System locales`／`Screen`／`Flutter image cache` 四列；`environment` 為 `null` 時四列皆為 `N/A`。
    - 合併選取之領域的 `TimestampedEntry` 資料，依 `timestamp` 降序進行歸併排序。
    - 重建路由 stack（忽略時間窗口限制以求完整正確性）。
    - 對於程式碼與 Response body 內容，執行 `_fenced` 函數：動態計算內容中最大連續 backticks 數量，以此動態決定 fenced block 的外層邊界（`longest < 3 ? 3 : longest + 1`），避免內部程式碼中的 Markdown 標記導致整個報告格式毀損。

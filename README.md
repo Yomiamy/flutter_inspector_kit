@@ -1343,7 +1343,7 @@ rows right after `OS`, read straight from the framework with no plugin:
 | `Platform` | `defaultTargetPlatform`, suffixed ` (web)` on web — there it names the browser's host OS |
 | `System locales` | The system-preferred locales, in preference order |
 | `Screen` | The first view's logical size, device pixel ratio, and physical pixels (`N/A` without a view) |
-| `Image cache` | `imageCache` entries and bytes against their limits |
+| `Flutter image cache` | Flutter `imageCache` entries and bytes against their limits. Counts only decoded images held by Flutter's `ImageCache`: disk caches (e.g. `flutter_cache_manager`), images drawn without an `ImageProvider`, and native or WebView images are not included |
 
 To fill in those three rows, add `package_info_plus` and `device_info_plus` **to your own app**, then
 implement `DiagnosticInfoSource`:
