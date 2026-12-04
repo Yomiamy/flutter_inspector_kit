@@ -919,7 +919,7 @@ T1 → T2 → T3 有編譯相依（型別 → 參數 → 呼叫端），不存�
 | `win32` | 13.x：`^6.0.x`；≤12.4.0：`^5.x` | 10.x：`^6.0.x`；≤9.0.1：`^5.5.3` | 全部 `^6.0.x` |
 | 最舊版本的 env | 13.0.0：Flutter ≥3.41.0、Dart ≥3.11.0 | 10.0.0：同左 | 13.0.0：同左 |
 | 13.1.0／10.1.0 起的 env | Flutter ≥3.38.1、Dart ≥3.10.0 | 同左 | 13.1.0 起同左；`flutter_local_notifications ^22` 也是 3.38.1／3.10 |
-| 原生下限（README Requirements） | iOS 13、macOS 10.15、Java 17、Kotlin 2.2.0、AGP ≥8.12.1；Android `minSdk 21` | 同左；Android `minSdk 19` | **完全相同**（iOS 13、macOS 10.15、Java 17、Kotlin 2.2.0、AGP ≥8.12.1） |
+| 原生下限（README Requirements） | iOS 13、macOS 10.15、Java 17、Kotlin 2.2.0、AGP ≥8.12.1；Android `minSdk 21` | 同左；Android `minSdk 19` | **完全相同**（iOS 13、macOS 10.15、Java 17、Kotlin 2.2.0、AGP ≥8.12.1） 〔已由第 17 節更正：`device_info_plus` 另需 Xcode ≥ 26.1.1〕 |
 | privacy manifest | iOS／macOS 皆內附 `PrivacyInfo.xcprivacy`（隨 plugin 打包，宿主不需處理） | 同左 | — |
 | pub.dev `is:wasm-ready` tag | 無 | 無 | 無（但本套件 3.1.0 有） |
 
@@ -927,7 +927,7 @@ T1 → T2 → T3 有編譯相依（型別 → 參數 → 呼叫端），不存�
 
 1. **最大相容範圍就是 `^13.0.0`／`^10.0.0`**。兩者更早的 Dart 3 版本（`device_info_plus` 9.0.0 起、`package_info_plus` 4.0.0 起）全部依賴 `win32` ≤5，和 `share_plus ^13` 要求的 `win32 ^6` 不可能同時解析。反過來說，**任何今天能解析本套件 3.1.0、又同時用了這兩個 plugin 的宿主，必然已經在 13.x／10.x**。所以規格 10.6-1 擔心的版本衝突，對現有宿主不會發生；剩下的風險只在未來（例如 plugin 出 14.x／11.x 而宿主先升級）。
 2. **實際有效的 SDK 下限不變**。規格 10.2 寫 `share_plus` 要求 Flutter ≥3.41、Dart ≥3.11，那是 13.0.0 的要求；13.1.0 起已降到 3.38.1／3.10。兩個新依賴的 13.1.0+／10.1.0+ 要求相同，因此在 Flutter 3.38.1 上仍解析得到。`environment` 區段不動（AC-19）。
-3. **原生下限不變**（規格 10.6-4）：兩個 plugin 的要求和既有的 `share_plus` 13 一模一樣，宿主不會因此被迫調高部署目標或 AGP。
+3. **原生下限不變**（規格 10.6-4）：兩個 plugin 的要求和既有的 `share_plus` 13 一模一樣，宿主不會因此被迫調高部署目標或 AGP。 〔已由第 17 節更正：`device_info_plus` 另需 Xcode ≥ 26.1.1〕
 4. **計畫用到的欄位在 13.0.0 與 13.3.0 型別一致**（已 diff）：`AndroidDeviceInfo.manufacturer`／`model`（`String`）、`version.release`（`String`）、`version.sdkInt`（`int`）、`IosDeviceInfo.systemName`／`systemVersion`（`String`）、`utsname.machine`（`String`）、`MacOsDeviceInfo.model`（`String`）與 `majorVersion`／`minorVersion`／`patchVersion`（`int`）、`WindowsDeviceInfo.majorVersion`／`minorVersion`／`buildNumber`（`int`）、`LinuxDeviceInfo.prettyName`（`String`）。`macos_device_info.dart`、`windows_device_info.dart`、`linux_device_info.dart` 三個檔案在兩版完全相同。`DeviceInfoPlugin` 整個檔案在 13.0.0 與 13.3.0 相同，`IosDeviceInfo.fromMap` 相同；`AndroidDeviceInfo.fromMap` 只多了 `time`（13.3.0，non-null `int`）。`PackageInfo.version`／`buildNumber`（`String`）與 `PackageInfo.setMockInitialValues` 的簽章在 10.0.0 與 10.2.2 相同。13.x／10.x 之內沒有標記為 BREAKING 的變更。
 5. **WASM**：`device_info_plus` 主 library 無條件 import `dart:io`（11.0.0 的 CHANGELOG 寫「fixed webasm compliance」）。pub.dev tag 無法作為判斷依據（`share_plus` 也沒有 tag，但本套件有）。以實際建置為準：probe app 的 `flutter build web --wasm` 成功，`flutter build web` 的 Wasm dry run 只回報既有的 `share_text_web.dart:15`（也就是 7 個既有 info 之一），沒有新的發現。結論：本套件仍可編譯到 WASM，README 可以保留 WASM 相容的說法，但要拿掉「不依賴任何 device-info plugin」。pub.dev 的 `is:wasm-ready` tag 要等發版後由 pana 判定，列入風險。
 6. **`example/` 無法驗證 web**：`flutter build web --wasm` 在 example 失敗，原因是 `objectbox` 使用 `dart:ffi`（錯誤全部出自 `objectbox-5.3.2`），與本功能無關；`objectbox_demo.dart` 的 `kIsWeb` 是執行期判斷，擋不住編譯。因此 T12 的 web／WASM 驗證改用 scratchpad 的 probe app。
@@ -2059,13 +2059,26 @@ T14 與 T15 是兩個彼此獨立的非微任務，**🟢 可並行**。
   1. 規格 10.6-5／AC-16 括號「未 mock 會拋 `MissingPluginException`」不成立（8.1）。實作改成開啟 sheet 時預讀（8.2）；AC-17 仍成立，但成立的原因不同。規格 10.6-5 已補上更正。
   2. AC-14 的 `OS` 用 `systemName`：iPhone 輸出 `iOS 17.4`，與 AC 範例相同；iPad 輸出 `iPadOS 17.4`（OQ-4）。
   3. 規格 10.2「`share_plus` 要求 Flutter ≥3.41／Dart ≥3.11」只對 13.0.0 成立；有效下限其實是 3.38.1／3.10（第 10 節第 2 點），本功能不改變它。
-  4. 規格 10.6-4 擔心的原生下限：與既有 `share_plus` 13 相同，不是新增的下限。
+  4. 規格 10.6-4 擔心的原生下限：與既有 `share_plus` 13 相同，不是新增的下限。 〔已由第 17 節更正：`device_info_plus` 另需 Xcode ≥ 26.1.1〕
   5. AC-19／AC-21 的 web 建置不用 `example/`（`objectbox` 既有問題），改用 probe app。
   6. `dev_dependencies` 多了 `device_info_plus_platform_interface`（2026-12-04 修訂）：AC-19 約束的是 `dependencies`，執行期仍只多兩個依賴，宿主不會拿到這個 dev 依賴；理由見第 10 節第 7 點、第 11.1 節。
 - **搶按風險**：預讀完成前就分享，三列會是 `N/A`（8.2）。實務上不會發生，因此不處理。
 - **宿主的 widget test 可能卡住**：沒有配置 source 的宿主，在 widget test 裡開啟匯出 sheet 時，內建預讀會送出兩個 channel 訊息，而在 FakeAsync 下它們永遠不會回應（8.1）。宿主測試若等待所有 platform 訊息完成（例如 `await tester.binding.defaultBinaryMessenger.platformMessagesFinished`），可能因此卡住。本 repo 沒有這種寫法；宿主遇到時，mock 這兩個 channel 或傳入自己的 source 即可解除。README 不特別寫，等真的有人回報再補。
 - **桌面實機未驗證**：Windows／Linux 分支只有 T10 的替身測試覆蓋（本機是 macOS，建置不了這兩個平台）；macOS 分支有 channel 測試，T12 Step 6 可選做手動確認。Linux 若連 `/usr/lib/os-release` 都沒有，`OS` 會是 plugin 預設的 `Linux`，不會誤導。
-- **pub.dev `is:wasm-ready` tag**：本套件 3.1.0 有這個 tag；新增依賴後由 pana 重新判定，結果要發版後才知道。實際的 `--wasm` 建置已經通過，若要在發版前確認，可跑 `dart pub global run pana`。
+- **pub.dev `is:wasm-ready` tag**：本套件 3.1.0 有這個 tag；新增依賴後由 pana 重新判定，結果要發版後才知道。實際的 `--wasm` 建置已經通過，若要在發版前確認，可跑 `dart pub global run pana`。 〔已由第 17 節更正：發版前以本機 pana 確認，條件匯出後維持 `is:wasm-ready`〕
 - **未來的版本衝突**：plugin 出新 major（14.x／11.x）而宿主先升級時會解析失敗，需要跟進放寬範圍。這是規格 10.6-1 已接受的取捨。
 - **下次發版（不在本次範圍）**：CHANGELOG 要寫明新增的兩個依賴與版本範圍，以及 `diagnosticInfoSource: null` 的語意從「三列 `N/A`」變成「使用內建」；並列出它們帶進來的間接依賴：宿主的 lock 會新增 `device_info_plus_platform_interface`、`package_info_plus_platform_interface` 與 `win32_registry` 3.x，`package_info_plus` 10.x 另對既有的 `http` 加上 `^1.6.0` 下限（第 10 節第 8 點，以 dry-run 比對的 lock 為準）。dev-only 的那一行不影響宿主，不必寫。版號依 CLAUDE.md §4 四處同步。CHANGELOG 第 212 行屬於舊版本的發布紀錄（「stays free of any device-info plugin」），保留原文不改。
 - **未做**：iOS 機型代號與 macOS `model` 轉商品名、Windows／Linux 的 `Device`（`device_info_plus` 沒有不含個人資料的硬體型號，要靠其他套件或平台 API 才拿得到）、來源標示（OQ-6）、example 的覆寫示範（OQ-7）、Windows／Linux 建置驗證（macOS 主機無法建置）。
+
+## 17. STAGE 3 退回修正（2026-12-05）
+
+審查裁決 `FAIL`，程式行為正確，但兩項相容性揭露不實。修正如下：
+
+- **I-2 WASM 判定**：`device_info_plus.dart` 無條件 import `dart:io`，`package_info_plus` 也經 `_linux.dart` 帶入；兩者經 barrel → `flutter_inspector.dart` → `dashboard_modal.dart` → `export_report_sheet.dart` 進入 import 圖，pana 會拿掉 `is:wasm-ready`、Platform support 20 → 10（0.2.1 曾修好同一件事）。**使用者裁決**：改用條件匯出保住標籤。
+  - `default_diagnostic_info_source.dart` 改為只做 `export '…_io.dart' if (dart.library.js_interop) '…_web.dart'`，比照 `share_text`；兩側簽章一致（不變式 4）。
+  - `_io` 承接原實作，移除已成死碼的 `kIsWeb` 守門；`_web` 回傳 `const DiagnosticInfo()`，不 import 任何 plugin。
+  - **推翻 OQ-4／AC-18 中「web 填 App version」的裁決**：web 上三列皆 `N/A`。
+  - 以本機 pana 對照修正前後分數驗證。
+- **I-1 Xcode 下限**：`device_info_plus` 13.x 要求 Xcode ≥ 26.1.1（iOS 26.1 SDK 的 `isiOSAppOnVision`），`^13.0.0` 內每個版本皆然，無法以版本範圍避開。第 10 節表格與第 16 節「原生下限不變」的敘述**更正**為「除 Xcode 外與 `share_plus` 13 相同」；README 與 PR 描述同步揭露。
+- **M-1**：`FlutterInspector.diagnosticInfoSource` dartdoc 的「Windows and Linux leave `Device` empty」改為 `N/A`。
+- **m-1（重新審查）**：web 測試已改名，第 T10 Step 8 與 T21 的 chrome 指令改用 `--plain-name 'device_info is never asked'`（舊片語 `web never asks device_info` 已不存在，會變成 No tests ran）。

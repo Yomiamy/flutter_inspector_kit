@@ -262,3 +262,5 @@ AC-10（品質基準）同樣適用於本增補。
 - **OQ-5（讀取失敗是否記錄）**：是否比照 `PlatformEnvironment.capture()` 失敗時以 `debugPrintStack` 記錄；需權衡 flutter_test 中每次匯出都失敗所產生的輸出雜訊。
 - **OQ-6（報告是否標示三列來源）**：是否讓收報告的人看得出三列來自宿主還是內建。不逐欄合併下三列必然同源；目前沒有需求，傾向不做。
 - **OQ-7（`example/` 改動範圍）**：只處理新依賴帶來的建置與原生設定調整（零接線即生效本身就是示範），還是另外示範覆寫或停用。
+
+> **更正（2026-12-05，STAGE 3 審查）**：web 上 `App version` 也改為 `N/A`（AC-18 中 web 填 App version 的部分作廢）。兩個 plugin 會把 `dart:io` 帶進 web／WASM 的 import 圖，使 pub.dev 失去 `is:wasm-ready`；內建來源因此改用條件匯出，web 端不 import 任何 plugin。另：`device_info_plus` 13.x 要求 Xcode ≥ 26.1.1，10.6 的「原生下限不變」更正為「除 Xcode 外不變」。詳見計畫第 17 節。
