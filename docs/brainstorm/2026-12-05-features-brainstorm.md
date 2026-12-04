@@ -3,6 +3,7 @@
 > **建立日期**：2026-06-25（原始檔名）
 >
 > **📝 更新紀錄 (Changelog)**：
+> * **2026-12-05**：同步 PR #268（Issue #267）——§P38 純 Dart 環境快照已合併落地：報告 Header 新增 Platform／System locales／Screen／Flutter image cache 四列，並擴大範圍加入內建 `DefaultDiagnosticInfoSource`（`device_info_plus`／`package_info_plus`，條件匯出、Web 回傳空值）自動填 App version／Device／OS。Tier 4 表、§P38 標題與優先序清單標為完成。檔名日期前綴由 `2026-11-18` 更新至 `2026-12-05`。
 > * **2026-11-28**：**修訂 §Z1-16 與 §Z5「會彈出的 UI 一律走 route」**——裁決 `LayoutInspectOverlay` 開啟時返回鍵照常交給宿主（除錯工具不改寫宿主系統事件，並保留日後「邊監控邊操作」的空間），撤回原「route 化、返回鍵 pop 探測層」提案；§Z1-16 改為修正「宿主換頁後 `LayoutLevel` 快照過期、框線殘留」。§Z5 該條補上 FAB／`LayoutInspectOverlay` 屬「不搶返回鍵的常駐浮層」例外，消除與批評對方裸 `OverlayEntry` 的矛盾。
 > * **2026-11-18**：同步 PR #252（Issue #251）——Inspect layout 結算點（點擊／拖曳放開）實際顯示像素取色已合併落地。新增 `sampleColorAt`（讓所有 `LayoutProbeShield` 停繪一幀後對 root `TransformLayer` 以 `toImageSync` 擷取 1×1 實體像素，偵測 `PlatformViewLayer`／`TextureLayer` 與非完全不透明像素時靜默回傳 `null`）與 `formatColor`（大寫 `#RRGGBB`），資訊卡新增色塊與 `color: #RRGGBB` 列，複製／分享匯出追加單行色碼；色碼存於 overlay state、不改 `LayoutLevel`（延續 `§P31` 與 `2026-10-31-layout-inspect-touch-loupe.md` 延後清單，未另編 §P 號）。檔名日期前綴由 `2026-11-15` 更新至 `2026-11-18`。
 > * **2026-11-15**：同步 PR #249（Issue #248，v3.0.0）——opt-in `dart:io` `HttpClient` 流量擷取與圖片預覽已合併落地。`captureHttpClient`（預設關閉，Web 為 no-op）安裝時串接既有 `HttpOverrides.current` 而非取代，涵蓋 `Image.network`、`package:http` 與未掛 interceptor 的 Dio；圖片回應受 5 MB 單張 / 50 MB 總量預算限制並限制解碼尺寸；`NetworkEntry` 新增 `requestBodyLength` / `responseBodyLength` 顯示實際 payload 大小。第八部分「不碰 `HttpOverrides`」的事實描述改為「預設不碰」，既有否決論證保留為決策紀錄。檔名日期前綴由 `2026-11-11` 更新至 `2026-11-15`。
@@ -1873,7 +1874,7 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 | **§P35** 細節區塊獨立一鍵複製 | Headers / Body 標題列獨立複製按鈕，引入 `safeCopyToClipboard` 安全防護（源自 §Z4 單區塊複製） | trivial~low | ⬜ |
 | ~~**§P36** 雙元件間距標尺與像素測距~~ | 【UI 探測】1D 區間投影距離算法計算兩元件相對間距與四周 padding，雙單位 (dp + px) 標尺與文字導出 — ✅ 已完成（PR #233 / Issue #232） | low~med | ✅ |
 | ~~**§P37** 高精準度觸控取樣放大鏡~~ | 【UI 探測】Flutter 原生 `RawMagnifier` + `IgnorePointer` 局部放大，Web 條件降級 — ✅ 已完成（PR #231 / Issue #230） | low | ✅ |
-| **§P38** 純 Dart 系統環境自動快照 | 【系統環境】`PlatformDispatcher.instance.views.firstOrNull` 空安全防禦，榨乾純 Dart 元數據補齊報告 | low | ⬜ |
+| ~~**§P38** 純 Dart 系統環境自動快照~~ | 【系統環境】`PlatformDispatcher.instance.views.firstOrNull` 空安全防禦，榨乾純 Dart 元數據補齊報告 — ✅ 已完成（PR #268 / Issue #267；報告 Header 新增 Platform／System locales／Screen／Flutter image cache 四列，另以內建預設 source 自動填 App version／Device／OS） | low | ✅ |
 | ~~**§P39** Dio 攔截器 Fail-Safe 雙重防禦~~ | 【網路防禦】`on Object catch` 防止 Error 逃逸 + boolean guard 確保 `handler.next()` 單次保證執行 — ✅ 已完成（PR #237 / Issue #236；實作為 `handler.next` 移至 try-catch 後的單一出口，未用 boolean guard） | trivial | ✅ |
 | **§P40** 呼叫堆疊框架智慧折疊 | 【日誌排查】主體（Concise/Raw 切換 + 框架折疊）已由 §P19 完成（PR #149，`log_formatters.dart:95` `normalizeStackTrace`）；剩餘缺口僅「折疊後 0 行時退回 raw」，縮為對既有函式的小修補 | trivial | 🟡 |
 | ~~**§P41** 篩選標籤動態數量徽章~~ | 【控制台互動】ConsoleTab FilterChip 動態統計事件計數徽章（純無狀態投影） — ✅ 已完成（PR #239 / Issue #238；計數隨 ConsoleTab 重建更新，不另監聽 `revision`） | trivial | ✅ |
@@ -2161,7 +2162,7 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 * **寫入路徑**：`lib/src/ui/layout_inspect/layout_inspect_overlay.dart`。
 * **Effort**：Low ｜ **排查價值**：⭐⭐⭐⭐
 
-### §P38 【系統環境】純 Dart 環境與設備元數據自動快照 (PlatformDispatcher Snapshot) — 待辦
+### §P38 【系統環境】純 Dart 環境與設備元數據自動快照 (PlatformDispatcher Snapshot) — ✅ 已完成（PR #268 / Issue #267）
 > **痛點**：匯出報告依賴宿主手動提供 `DiagnosticInfoSource`。若宿主未配置，報告 Header 只能顯示 `N/A`。
 
 * **來源**：開源生態調研（第九部分 · §P38）。
@@ -2176,6 +2177,8 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
   - **實用性**：中高。診斷報告環境資訊開箱即用。
 * **寫入路徑**：`lib/src/utils/diagnostic_report.dart`。
 * **Effort**：Low ｜ **排查價值**：⭐⭐⭐
+
+**✅ 實作現況（2026-12-05 · PR #268）**：四列環境列由 `PlatformEnvironment.capture()`（`lib/src/utils/platform_environment.dart`）於匯出當下讀取，經 binding 而非 `PlatformDispatcher.instance`，無 View 時 Screen 列為 `N/A`、任何讀取拋錯整組退回 `N/A`；資料保留平台型別，格式化集中在 `diagnostic_report.dart`。與提案的落差：(1) 不是「宿主未配置時才填」，四列一律輸出、與宿主 `DiagnosticInfoSource` 無關；(2) 範圍擴大——新增內建 `DefaultDiagnosticInfoSource`（條件匯出 `_io`／`_web`），宿主未傳 source 時經 `device_info_plus`／`package_info_plus` 填 App version／Device／OS，匯出 sheet 開啟時預讀、分享不等待 plugin；Web 三列一律 `N/A` 以保住 `is:wasm-ready`。宿主傳入 source 時整組以宿主為準，不回退內建值。
 
 ### §P39 【網路防禦】Dio 攔截器全生命週期 Fail-Safe 雙重防禦 — ✅ 已完成（PR #237 / Issue #236）
 > **痛點**：攔截器內部的任何非預期例外（如自訂資料模型之 `toString()` 拋出 `StateError`、或二進位解碼格式錯誤）會中斷宿主的網路連線管線；若僅寫 `on Exception catch`，Dart `Error` 逃逸會導致 `handler.next()` 未執行，業務請求**永久掛死（Hang）**。
@@ -2635,5 +2638,5 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 
 本次生態調研與 zero_inspector_kit v2.3.0 / 39 個第三方套件深入對齊所提煉出的 14 項具體借鏡與打磨提案（§P32 ~ §P45），已全數登錄於本文件之「Tier 4 · 打磨清單」與規格章節中：
 - **第一優先（即刻落地 · Trivial~Low / High ROI / 穩定性與發版基石）**：§P32 (ANSI 跳脫碼濾除)、~~§P33 (FormData 摘要化)~~（✅ PR #243 已完成）、~~§P34 (串流安全佔位)~~（✅ PR #245 已完成）、**§P42 (Overlay 根層解析與 NavigatorKey 自動退回，修復根組件掛載靜默失敗)**、**§P43 (診斷報告與 Agent Prompt 匯出管道單一真相對齊，修復 DB 脫敏遺漏與導航參數/標籤漂移)**、**§P44 (`.pubignore` 發版 Tarball 瘦身與本機產物洩漏防護)**、**§P45 (路由參數敏感鍵遮蔽 `isSensitiveRoutingKey` 排除布林與效期元數據誤殺)**、~~§P39 (Dio 攔截器 Fail-Safe 防護)~~（✅ PR #237 已完成）
-- **第二優先（近期排程 · Low / High UX）**：§P35 (細節區塊一鍵複製)、§P38 (純 Dart 環境快照)、§P40 (呼叫堆疊智慧折疊；🟡 主體已由 §P19 完成，僅剩 0 行 fallback)、~~§P41 (篩選標籤動態數量徽章)~~（✅ PR #239 已完成）
+- **第二優先（近期排程 · Low / High UX）**：§P35 (細節區塊一鍵複製)、~~§P38 (純 Dart 環境快照)~~（✅ PR #268 已完成）、§P40 (呼叫堆疊智慧折疊；🟡 主體已由 §P19 完成，僅剩 0 行 fallback)、~~§P41 (篩選標籤動態數量徽章)~~（✅ PR #239 已完成）
 - **第三優先（次版規劃 · Medium / Advanced UI）**：~~§P36 (雙元件間距標尺與像素測距)~~（✅ PR #233 已完成）、~~§P37 (高精準度觸控放大鏡)~~（✅ PR #231 已完成）
