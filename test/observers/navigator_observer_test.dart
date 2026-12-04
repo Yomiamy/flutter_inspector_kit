@@ -3,6 +3,7 @@ import 'package:flutter_inspector_kit/src/core/flutter_inspector.dart';
 import 'package:flutter_inspector_kit/src/models/navigator_action.dart';
 import 'package:flutter_inspector_kit/src/observers/inspector_route_names.dart';
 import 'package:flutter_inspector_kit/src/observers/navigator_observer.dart';
+import 'package:flutter_inspector_kit/src/utils/redaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -266,6 +267,128 @@ void main() {
       );
       final badEntry = secureInspector.navigatorInspector.entries.first;
       expect(badEntry.arguments as String, '/auth');
+    });
+
+    test('masks a container under a metadata key instead of recursing', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: const RouteSettings(
+            name: '/login',
+            arguments: {
+              'auth_step': {'otp': '123456'},
+              'token_type': 'Bearer',
+            },
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as Map;
+      expect(args['auth_step'], kRedactedValue);
+      expect(args['token_type'], 'Bearer');
+    });
+
+    test('masks URL-like and object values under a metadata key', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: RouteSettings(
+            name: '/login',
+            arguments: {
+              'auth_step': Uri.parse('https://x/cb?otp=111111&code=X'),
+              'auth_status': 'https://x/cb?otp=222222',
+              'auth_provider': Object(),
+              'auth_mode': 'otp',
+              'auth_required': true,
+              'token_expires_in': 3600,
+            },
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as Map;
+      expect(args['auth_step'], kRedactedValue);
+      expect(args['auth_status'], kRedactedValue);
+      expect(args['auth_provider'], kRedactedValue);
+      expect(args['auth_mode'], 'otp');
+      expect(args['auth_required'], true);
+      expect(args['token_expires_in'], 3600);
+    });
+
+    test('keeps DateTime and Duration values under expiry keys', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      final at = DateTime.utc(2026, 11, 29);
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: RouteSettings(
+            name: '/login',
+            arguments: {
+              'token_expires_at': at,
+              'token_expires_in': const Duration(minutes: 5),
+            },
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as Map;
+      expect(args['token_expires_at'], at);
+      expect(args['token_expires_in'], const Duration(minutes: 5));
+    });
+
+    test('masks a URL fragment value under a released key', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: const RouteSettings(
+            name: '/login',
+            arguments: {'auth_method': 'https://cb#access_token=FRAG2'},
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as Map;
+      expect(args['auth_method'], kRedactedValue);
+    });
+
+    test('masks a URL value inside a query under a released key', () {
+      final secureInspector = FlutterInspector(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        redactSensitiveData: true,
+      );
+      secureInspector.navigatorObserver.didPush(
+        MaterialPageRoute(
+          settings: const RouteSettings(
+            name: '/login',
+            arguments: '/cb?auth_step=%2Fv%3Fotp%3D888888&auth_mode=otp',
+          ),
+          builder: (_) => const SizedBox(),
+        ),
+        null,
+      );
+      final args =
+          secureInspector.navigatorInspector.entries.first.arguments as String;
+      expect(args, isNot(contains('888888')));
+      expect(args, contains('auth_mode=otp'));
     });
 
     test(

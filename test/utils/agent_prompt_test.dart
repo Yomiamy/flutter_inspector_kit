@@ -162,6 +162,23 @@ void main() {
       expect(prompt, isNot(contains('9876')));
     });
 
+    test('masks URL values under released keys when redact is true', () {
+      final nav = NavigatorEntry(
+        action: NavigatorAction.push,
+        routeName: '/login',
+        timestamp: _Data.at(1),
+        argParams: {
+          'auth_method': 'https://cb#access_token=FRAG',
+          'auth_status': 'https://x/cb?otp=222222',
+          'auth_mode': 'otp',
+        },
+      );
+      final prompt = buildAgentPrompt(nav, timeline: const [], redact: true);
+      expect(prompt, isNot(contains('FRAG')));
+      expect(prompt, isNot(contains('222222')));
+      expect(prompt, contains('auth_mode: otp'));
+    });
+
     test('preserves query params in NavigatorEntry when redact is false', () {
       final nav = NavigatorEntry(
         action: NavigatorAction.push,

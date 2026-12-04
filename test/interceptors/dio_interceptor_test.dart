@@ -1265,6 +1265,36 @@ void main() {
         },
       );
 
+      test('a URL value under a released key stays masked', () {
+        final options = RequestOptions(
+          path: 'http://example.com/upload',
+          method: 'POST',
+          data: FormData.fromMap({
+            'auth_status': 'https://x/cb?otp=222222',
+            'auth_mode': 'otp',
+          }),
+        );
+        interceptor.onRequest(options, RequestInterceptorHandler());
+
+        final body = inspector.registry.network.entries.first.requestBody!;
+        expect(body, isNot(contains('222222')));
+        expect(body, contains('auth_mode=otp'));
+      });
+
+      test('a URL fragment value under a released key stays masked', () {
+        final options = RequestOptions(
+          path: 'http://example.com/upload',
+          method: 'POST',
+          data: FormData.fromMap({
+            'auth_step': 'https://cb#access_token=FRAG3',
+          }),
+        );
+        interceptor.onRequest(options, RequestInterceptorHandler());
+
+        final body = inspector.registry.network.entries.first.requestBody!;
+        expect(body, isNot(contains('FRAG3')));
+      });
+
       test('empty FormData renders the empty placeholder', () {
         final options = RequestOptions(
           path: 'http://example.com/upload',

@@ -25,8 +25,51 @@ const Set<String> _kSensitiveWords = {'pin', 'key'};
 
 final RegExp _kSensitiveCamelBoundary = RegExp(r'[a-z](Pin|PIN|Key|KEY)[A-Z]');
 
+/// Normalized-key suffixes naming status or expiry metadata, not a credential.
+const Set<String> _kMetadataSuffixes = {
+  '_type',
+  '_expires_in',
+  '_expires_at',
+  '_expired',
+  '_expiry',
+  '_mode',
+  '_method',
+  '_provider',
+  '_step',
+  '_status',
+  '_required',
+  '_enabled',
+};
+
+/// Captures the rest of a boolean-flag key such as `is_authenticated`.
+final RegExp _kBooleanPrefix = RegExp(r'^(?:is|has|can|should)_(.*)$');
+
+/// The only words a boolean prefix releases (`is_authenticated`, `hasPassword`,
+/// `canAuth`). An allowlist: anything fused or multi-word (`has_authpin`,
+/// `has_apikeys`, `has_secret_token`) stays on the strict path.
+final RegExp _kFlagWord = RegExp(
+  r'^(?:(?:re|un)?auth(?:enticated|orized)?|password|token|secret|pin|key|credentials?)$',
+);
+
+final RegExp _kCamelHump = RegExp(r'([a-z0-9])([A-Z])');
+
+/// True if [value] may carry a query or fragment (`?`, `#`), where credentials
+/// such as `access_token=` hide. Such values never get the scalar exemption.
+bool hasUrlParts(String value) => value.contains('?') || value.contains('#');
+
 /// Returns true if [key] is recognized as containing sensitive data.
-bool isSensitiveRoutingKey(String key) {
+///
+/// Status/expiry metadata (`token_type`, `authStatus`) and single-word boolean
+/// flags (`is_authenticated`, `hasPassword`) are let through first, unless
+/// [strict]. Pass `strict: true` when the value is not a plain scalar (a
+/// container, Uri, or string with `?`): the exemption assumes a scalar, and
+/// the value can carry unlisted child keys like `otp`.
+bool isSensitiveRoutingKey(String key, {bool strict = false}) {
+  final normalized = _normalizeKey(key);
+  if (!strict && _kMetadataSuffixes.any(normalized.endsWith)) return false;
+  final rest = _kBooleanPrefix.firstMatch(normalized)?[1];
+  if (!strict && rest != null && _kFlagWord.hasMatch(rest)) return false;
+  // Raw key on purpose: normalizing erases the PIN boundary in `userPINCode`.
   final lower = key.toLowerCase();
   for (final pattern in _kSensitiveSubstrings) {
     if (lower.contains(pattern)) return true;
@@ -59,6 +102,12 @@ bool isSensitiveRoutingKey(String key) {
   }
   return false;
 }
+
+/// `tokenExpiresIn` / `token-expires-in` → `token_expires_in`.
+String _normalizeKey(String key) => key
+    .replaceAllMapped(_kCamelHump, (m) => '${m[1]}_${m[2]}')
+    .replaceAll('-', '_')
+    .toLowerCase();
 
 bool _isAsciiUpper(String ch) {
   final code = ch.codeUnitAt(0);
@@ -155,7 +204,8 @@ Map<String, String>? _sanitize(
   final sanitized = <String, String>{};
   for (final MapEntry(:key, :value) in raw.entries) {
     if (sanitized.length >= maxEntries) break;
-    sanitized[key] = redact && isSensitiveRoutingKey(key)
+    sanitized[key] =
+        redact && isSensitiveRoutingKey(key, strict: hasUrlParts(value))
         ? kRedactedValue
         : value.length > maxStringLength
         ? '${value.substring(0, maxStringLength)}...'

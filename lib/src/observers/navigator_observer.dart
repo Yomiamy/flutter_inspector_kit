@@ -119,7 +119,18 @@ class FlutterInspectorNavigatorObserver extends NavigatorObserver {
               // Unclassifiable key: drop both key and value, never break recording.
               return const MapEntry(kRedactedValue, kRedactedValue);
             }
-            if (isSensitiveRoutingKey(keyStr)) {
+            if (isSensitiveRoutingKey(
+              keyStr,
+              // Exemption is for scalars; Uri, URL strings and objects can hide
+              // credentials the key check cannot see.
+              strict:
+                  !(v == null ||
+                      v is num ||
+                      v is bool ||
+                      v is DateTime ||
+                      v is Duration ||
+                      (v is String && !hasUrlParts(v))),
+            )) {
               return MapEntry(k, kRedactedValue);
             }
             return MapEntry(k, _redactArgument(v, activeVisited, depth + 1));
@@ -172,7 +183,7 @@ class FlutterInspectorNavigatorObserver extends NavigatorObserver {
     Map<String, List<String>> params,
   ) {
     return params.map((k, v) {
-      final isSensitive = isSensitiveRoutingKey(k);
+      final isSensitive = isSensitiveRoutingKey(k, strict: v.any(hasUrlParts));
       return MapEntry(
         k,
         isSensitive ? v.map((_) => kRedactedValue).toList() : v,
