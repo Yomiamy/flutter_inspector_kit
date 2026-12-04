@@ -1352,7 +1352,7 @@ is filled only where the platform reports a hardware model that does not identif
 On web, all three rows stay `N/A`: the browser's host OS is not the app's (see `Platform` below),
 and the web build reads neither plugin. A read that fails turns only its own rows into `N/A`, and
 the report is always produced. The values are read when the export sheet opens, so sharing never
-waits on a plugin.
+waits on a plugin; if you share before that read has finished, these three rows are `N/A`.
 
 Two consequences of these dependencies:
 
@@ -1377,7 +1377,8 @@ rows right after `OS`, read straight from the framework with no plugin:
 | `Screen` | The first view's logical size, device pixel ratio, and physical pixels (`N/A` without a view) |
 | `Flutter image cache` | Flutter `imageCache` entries and bytes against their limits. Counts only decoded images held by Flutter's `ImageCache`: disk caches (e.g. `flutter_cache_manager`), images drawn without an `ImageProvider`, and native or WebView images are not included |
 
-To supply your own values instead, pass a `DiagnosticInfoSource`. It replaces the built-in reader
+To supply your own values instead, pass a `DiagnosticInfoSource`. It only supplies the `App version`,
+`Device` and `OS` rows and leaves the four environment rows above unchanged. It replaces the built-in reader
 **as a whole**: fields you leave `null` print `N/A` rather than falling back to the built-in
 values, and a source that throws prints `N/A` for all three rows. Returning an empty
 `DiagnosticInfo` is how you turn the built-in reads off:

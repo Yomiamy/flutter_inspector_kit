@@ -1178,7 +1178,7 @@ inspector.registerKeyValueSource(SecureStorageBrowserSource(storage));
 | `Device` | `Mac14,2`：原始機型代號 | `N/A`：只拿得到電腦名稱與使用者名稱 | `N/A`：沒有硬體型號 |
 | `OS` | `macOS 14.4.1` | `Windows 10.0.22631`：與 `ver` 指令相同的版本號，因為 Windows 11 的產品名稱仍寫著「Windows 10」 | `Ubuntu 24.04.1 LTS`：`/etc/os-release` 的 `PRETTY_NAME` |
 
-web 上三列都維持 `N/A`：瀏覽器所在的 OS 不等於 App 的 OS（見下方的 `Platform` 列），web 端也不讀取這兩個 plugin。任一讀取失敗只會讓它負責的列變成 `N/A`，報告一定會產出。這些值在匯出 sheet 開啟時就讀取，分享時不必等待 plugin。
+web 上三列都維持 `N/A`：瀏覽器所在的 OS 不等於 App 的 OS（見下方的 `Platform` 列），web 端也不讀取這兩個 plugin。任一讀取失敗只會讓它負責的列變成 `N/A`，報告一定會產出。這些值在匯出 sheet 開啟時就讀取，分享時不必等待 plugin；若在預讀完成前就分享，這三列為 `N/A`。
 
 新增這兩個依賴帶來兩個影響：
 
@@ -1196,7 +1196,7 @@ web 上三列都維持 `N/A`：瀏覽器所在的 OS 不等於 App 的 OS（見�
 | `Screen` | 第一個 view 的 logical 尺寸、device pixel ratio 與 physical 像素（沒有 view 時為 `N/A`） |
 | `Flutter image cache` | Flutter `imageCache` 的項目數與位元組，對照各自上限。只統計 Flutter `ImageCache` 內已解碼的圖片，不含磁碟快取（如 `flutter_cache_manager`）、不經 `ImageProvider` 繪製的圖片，以及原生端或 WebView 的圖片 |
 
-若要自行提供這些值，傳入一個 `DiagnosticInfoSource`。它會**整體取代**內建讀取：留成 `null` 的欄位顯示 `N/A`，不會拿內建值補上；source 拋錯時三列都是 `N/A`。回傳空的 `DiagnosticInfo` 就是關閉內建讀取的方式：
+若要自行提供這些值，傳入一個 `DiagnosticInfoSource`。它只提供 `App version`／`Device`／`OS` 三列，不影響上述四列環境資訊。它會**整體取代**內建讀取：留成 `null` 的欄位顯示 `N/A`，不會拿內建值補上；source 拋錯時三列都是 `N/A`。回傳空的 `DiagnosticInfo` 就是關閉內建讀取的方式：
 
 ```dart
 class NoDiagnosticInfo implements DiagnosticInfoSource {
