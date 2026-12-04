@@ -54,7 +54,7 @@
 - 具體實體包括：`LogEntry`、`NetworkEntry`、`NavigatorEntry` 與 `DatabaseEntry`。
 - **`NetworkOrigin`**：網路請求的來源列舉（`dio` / `httpClient` / `webview`）。`NetworkEntry` 以第一級欄位 `origin`（預設 `dio`）、`pageUrl`（WebView 請求的 `location.href`）與 `responseImageBytes`（圖片預覽位元組，排除於 `==` 與匯出外）標記 provenance 與預覽資料——顯式欄位而非依賴 `sourceDio == null` 推斷，因為 `WeakReference<Dio>` 被 GC 後無法區分來源。
 - **`DiagnosticInfo`**：裝置與應用程式的元數據模型（如應用版本、裝置型號、系統版本等）。為了確保平台自適應與 WASM 相容性，其所有欄位皆為 nullable，並在報告中安全地以 `N/A` 降級顯示，避免 host 無法提供資訊時導致流程中斷。
-- **`DiagnosticInfoSource`**：Host 提供裝置與 App 元數據的抽象資料源介面。Host 實作此介面後，經由建構子注入 `FlutterInspector` 中。
+- **`DiagnosticInfoSource`**：Host 提供裝置與 App 元數據的抽象資料源介面，經由建構子注入 `FlutterInspector`。未注入時由內建的 `DefaultDiagnosticInfoSource`（`lib/src/sources/`，不從 barrel 匯出）經 `package_info_plus`／`device_info_plus` 讀取；有注入時整體取代內建，不逐欄合併。
 
 ### 3. 數據擷取層 (Collectors / Interceptors)
 - **`DioInterceptor`** (`FlutterInspectorDioInterceptor`)：攔截 Dio 請求與響應，處理 pending 狀態更新，並支持安全請求重發（Replay）。開啟 `captureHttpClient` 且 `sourceDio?.httpClientAdapter is IOHttpClientAdapter` 時透過逐請求 `WeakReference` 標記（`liveDioMarkers`）與 `HttpClient` 層去重。

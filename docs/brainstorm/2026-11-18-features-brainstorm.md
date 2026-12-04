@@ -890,6 +890,7 @@ ENTRIES: [NavigatorAction.push/NetworkDetailView, NavigatorAction.push/SizedBox]
 * **重用**：`DatabaseBrowserSource` 的 host-injection 架構模式、`DatabaseTab` 的 source dropdown + `DropdownButton` UI、`_SearchBar` 元件、`KeyValueTable`（已能渲染 Map）、`inspector.log()` 記錄操作。
 * **品味守則**：
   - **零新相依**：套件不引入 `shared_preferences` 或 `flutter_secure_storage`，消費端自行注入——與 `DatabaseBrowserSource`（不引入 `sqflite`）、`DiagnosticInfoSource`（不引入 `device_info_plus`）、`WebViewBridgeAdapter`（不引入 webview 套件）完全一致。
+  > **2026-12-03 例外**：`DiagnosticInfoSource` 已不再是零相依的例子：套件改為直接依賴 `device_info_plus`／`package_info_plus`，在宿主未注入時提供內建預設 source。理由與取捨見 `docs/features/2026-11-29-platform-environment-snapshot.md` §10.6；`DatabaseBrowserSource`、`KeyValueBrowserSource`、`WebViewBridgeAdapter` 等其他注入介面仍維持零相依。
   - **不加第五個 Tab**：KV 檢視器歸入 Database Tab（或重新命名為 Storage Tab），不膨脹底部導航——tab 數量已經在臨界值，再加就得做 scrollable tab bar，偏離「簡潔」原則。
   - **寫入操作加 log 追蹤**——debug 工具自己改了本地狀態卻不留痕跡，那就是 observer effect 的反面教材。
 * **Effort**：medium（新介面 + 新 UI section + README 範例）｜ **排查價值**：⭐⭐⭐⭐⭐（QA 排查「狀態卡住」問題的最高 ROI 工具，是目前排查鏈唯一缺少的「本地狀態可視化 + 可操作」能力）
@@ -2166,6 +2167,7 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 * **來源**：開源生態調研（第九部分 · §P38）。
 * **好品味設計（核心洞察）**：
   > 不引入原生 `device_info_plus`，而是直接榨乾 Flutter 核心與 `dart:ui` 內建的純 Dart 元數據：`defaultTargetPlatform`、`locales`、`PlatformDispatcher.instance.views.firstOrNull`（**嚴禁使用 `.views.first`**，防守 Headless/無 View 環境下拋 `StateError: Bad state: No element`）、`physicalSize`、`devicePixelRatio`、`imageCache` 水位。宿主未配置時自動填充，消滅空值。
+  > **2026-12-03 增補**：上述「不引入原生 `device_info_plus`」只適用於 §P38 的四列環境列；`App version`／`Device`／`OS` 三列後來改由內建預設 source 經 `device_info_plus`／`package_info_plus` 讀取，見規格 §10。
 * **Linus 模式五層評估**：
   - **資料結構**：純字串 Map 填充。
   - **特殊情況**：空安全防守 `.views.firstOrNull`，多 View 環境安全取主 View。
