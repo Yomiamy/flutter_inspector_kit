@@ -67,10 +67,7 @@ void main() {
 
       // 5. Database entry
       inspector.registry.database.add(
-        DatabaseEntry(
-          operation: DatabaseOperation.insert,
-          tableName: 'users',
-        ),
+        DatabaseEntry(operation: DatabaseOperation.insert, tableName: 'users'),
       );
 
       // Bookmark 1 entry

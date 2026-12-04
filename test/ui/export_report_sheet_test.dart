@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inspector_kit/src/core/flutter_inspector.dart';
@@ -8,10 +9,17 @@ import 'package:flutter_inspector_kit/src/ui/dashboard/dashboard_modal.dart';
 import 'package:flutter_inspector_kit/src/ui/dashboard/export_report_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../mock/mock_plugins.dart';
+
 /// The channel share_plus 13.x talks to, read straight out of
 /// `share_plus_platform_interface/lib/method_channel/method_channel_share.dart`
 /// (where it is annotated `@visibleForTesting`).
 const _shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
+
+final _platformVariant = TargetPlatformVariant({
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+});
 
 void main() {
   late List<String> shared;
@@ -323,6 +331,147 @@ void main() {
     });
   });
 
+  group('platform environment rows (§P38)', () {
+    testWidgets(
+      'without a source the environment rows are filled and the device '
+      'rows stay N/A (AC-1)',
+      (tester) async {
+        tester.view
+          ..physicalSize = const Size(1080, 2400)
+          ..devicePixelRatio = 2.625;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.localesTestValue = const [
+          Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hant',
+            countryCode: 'TW',
+          ),
+          Locale('en', 'US'),
+        ];
+        addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+        final maxSize = imageCache.maximumSize;
+        imageCache.maximumSize = 123;
+        addTearDown(() => imageCache.maximumSize = maxSize);
+        mockShareSheet(tester);
+
+        await pumpSheet(
+          tester,
+          FlutterInspector(navigatorKey: GlobalKey<NavigatorState>()),
+        );
+        await tester.tap(find.text('Share report'));
+        await tester.pumpAndSettle();
+
+        final report = shared.single;
+        final platform = defaultTargetPlatform.name;
+        expect(report, contains('| App version | N/A |'));
+        expect(report, contains('| Device | N/A |'));
+        expect(
+          report,
+          contains(
+            '| OS | N/A |\n'
+            '| Platform | $platform${kIsWeb ? ' (web)' : ''} |\n'
+            '| System locales | zh-Hant-TW, en-US |\n'
+            '| Screen | 411.4×914.3 logical @2.625x (1080×2400 px) |\n'
+            '| Flutter image cache | ',
+          ),
+        );
+        expect(report, contains('/123 images, '));
+      },
+      variant: _platformVariant,
+    );
+
+    testWidgets('a host source and the environment rows coexist (AC-2)', (
+      tester,
+    ) async {
+      mockShareSheet(tester);
+      await pumpSheet(
+        tester,
+        FlutterInspector(
+          navigatorKey: GlobalKey<NavigatorState>(),
+          diagnosticInfoSource: _FakeSource(),
+        ),
+      );
+      await tester.tap(find.text('Share report'));
+      await tester.pumpAndSettle();
+
+      final report = shared.single;
+      expect(report, contains('| Device | Pixel 8 |'));
+      expect(report, isNot(contains('| Platform | N/A |')));
+      expect(report, isNot(contains('| Screen | N/A |')));
+      expect(report, isNot(contains('| Flutter image cache | N/A |')));
+    });
+  });
+
+  // Tests outside this group mock no channel, so the built-in preload never
+  // completes under fake async and their rows stay N/A (AC-17). Inside it,
+  // mock package_info only to fail: PackageInfo caches a success statically
+  // and would leak it into every later test in this file.
+  group('built-in diagnostic info source (§10)', () {
+    testWidgets(
+      'without a host source the built-in fills Device / OS, and a failed '
+      'app read stays N/A on its own (AC-13, AC-16)',
+      (tester) async {
+        mockPlugin(
+          tester,
+          channel: deviceInfoChannel,
+          reply: androidDeviceData,
+        );
+        mockPlugin(tester, channel: packageInfoChannel);
+        mockShareSheet(tester);
+
+        await pumpSheet(
+          tester,
+          FlutterInspector(navigatorKey: GlobalKey<NavigatorState>()),
+        );
+        await tester.tap(find.text('Share report'));
+        await tester.pumpAndSettle();
+
+        expect(
+          shared.single,
+          contains(
+            '| App version | N/A |\n'
+            '| Device | Google Pixel 7 |\n'
+            '| OS | Android 14 (SDK 34) |\n'
+            '| Platform | android |\n',
+          ),
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+
+    for (final (label, source, device)
+        in <(String, DiagnosticInfoSource, String)>[
+          ('a host source', _FakeSource(), 'Pixel 8'),
+          ('a throwing host source', _BrokenSource(), 'N/A'),
+          ('an opt-out host source', _EmptySource(), 'N/A'),
+        ]) {
+      testWidgets('$label wins outright: no built-in read, no merge (AC-15)', (
+        tester,
+      ) async {
+        final deviceCalls = mockPlugin(
+          tester,
+          channel: deviceInfoChannel,
+          reply: androidDeviceData,
+        );
+        final appCalls = mockPlugin(tester, channel: packageInfoChannel);
+        mockShareSheet(tester);
+
+        await pumpSheet(
+          tester,
+          FlutterInspector(
+            navigatorKey: GlobalKey<NavigatorState>(),
+            diagnosticInfoSource: source,
+          ),
+        );
+        await tester.tap(find.text('Share report'));
+        await tester.pumpAndSettle();
+
+        expect(shared.single, contains('| Device | $device |\n| OS | N/A |\n'));
+        expect([...deviceCalls, ...appCalls], isEmpty);
+      });
+    }
+  });
+
   group('DashboardModal export action (AC-19)', () {
     testWidgets('the AppBar exposes an export action that opens the sheet', (
       tester,
@@ -358,4 +507,10 @@ class _FakeSource implements DiagnosticInfoSource {
 class _BrokenSource implements DiagnosticInfoSource {
   @override
   Future<DiagnosticInfo> collect() async => throw StateError('host blew up');
+}
+
+/// The documented opt-out: a host source with nothing to report.
+class _EmptySource implements DiagnosticInfoSource {
+  @override
+  Future<DiagnosticInfo> collect() async => const DiagnosticInfo();
 }

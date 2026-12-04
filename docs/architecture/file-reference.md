@@ -33,7 +33,7 @@
 | [`lib/src/models/database_operation.dart`](../../lib/src/models/database_operation.dart) | `DatabaseOperation` (enum) | 資料庫操作類型（`insert`、`update`、`delete`、`query`）。 |
 | [`lib/src/models/database_entry.dart`](../../lib/src/models/database_entry.dart) | `DatabaseEntry` | SQL 日誌資料模型。實作 `TimestampedEntry`。含寫入時記錄的 `activeRoute` 錨點。 |
 | [`lib/src/models/database_browser_source.dart`](../../lib/src/models/database_browser_source.dart) | `DatabaseBrowserSource`<br>`DatabaseTableInfo`<br>`DatabaseTablePage` | 定義自訂資料庫結構與資料的分頁讀取契約，用於資料庫瀏覽器 Tab。 |
-| [`lib/src/models/diagnostic_info.dart`](../../lib/src/models/diagnostic_info.dart) | `DiagnosticInfo`<br>`DiagnosticInfoSource` | **[新增]** 元數據模型與其 Host 收集介面。欄位皆為 nullable，在 Web 載入或 Host 獲取失敗時會安全降級為 `N/A`。 |
+| [`lib/src/models/diagnostic_info.dart`](../../lib/src/models/diagnostic_info.dart) | `DiagnosticInfo`<br>`DiagnosticInfoSource` | **[新增]** 元數據模型與其 Host 收集介面。欄位皆為 nullable，在 Web 載入或 Host 獲取失敗時會安全降級為 `N/A`。未注入 source 時改由內建 `DefaultDiagnosticInfoSource` 提供。 |
 
 ### 3. 控制與收集器層 (`lib/src/inspectors/`、`lib/src/interceptors/`、`lib/src/observers/` 等)
 
@@ -51,6 +51,9 @@
 | [`lib/src/interceptors/http_client_capture_web.dart`](../../lib/src/interceptors/http_client_capture_web.dart) | `installHttpClientCapture()`<br>`shouldTagDioRequest()`<br>`resetHttpClientCaptureForTesting()` | Web 端 no-op 實作（`captureHttpClient` 在 Web 上忽略、永遠回傳 `false`），阻斷 `dart:io` 並與 `_io.dart` 維持雙向簽章一致。 |
 | [`lib/src/observers/navigator_observer.dart`](../../lib/src/observers/navigator_observer.dart) | `FlutterInspectorNavigatorObserver` | 導航觀察者，實作 Adapter 模式，將路由變更進行 Widget 類型解析後發送給 Core。 |
 | [`lib/src/sources/operation_log_source.dart`](../../lib/src/sources/operation_log_source.dart) | `OperationLogSource` | 將資料庫 SQL 日誌包裝成虛擬 `DatabaseBrowserSource`，以便在資料庫 Tab 顯示。 |
+| [`lib/src/sources/default_diagnostic_info_source.dart`](../../lib/src/sources/default_diagnostic_info_source.dart) | - | **[新增]** 內建診斷資訊來源的平台導出分流器（Conditional Exports）：Native 載入 `_io.dart`、Web 載入 `_web.dart`。內部型別，不從 barrel 匯出。 |
+| [`lib/src/sources/default_diagnostic_info_source_io.dart`](../../lib/src/sources/default_diagnostic_info_source_io.dart) | `DefaultDiagnosticInfoSource` (Native) | **[新增]** 宿主未注入 `DiagnosticInfoSource` 時的內建來源：`package_info_plus` 讀 App version、`device_info_plus` 讀 Device／OS（Android／iOS／macOS 填 Device 與 OS，Windows／Linux 只填 OS）。兩組讀取各自失敗、各自降級為 `N/A`；由 `ExportReportSheet` 在開啟時預讀。 |
+| [`lib/src/sources/default_diagnostic_info_source_web.dart`](../../lib/src/sources/default_diagnostic_info_source_web.dart) | `DefaultDiagnosticInfoSource` (Web) | **[新增]** Web 端空實作：`collect()` 回傳 `const DiagnosticInfo()`（三列皆 `N/A`，瀏覽器所在 OS 不是 App 的 OS），不 import 任何 plugin，阻斷 `dart:io` 防止破壞 WASM 編譯。須與 io 側維持雙向簽章一致，否則 Web build 崩潰且單元測試無法捕捉。 |
 | [`lib/src/webview/webview_bridge_js.dart`](../../lib/src/webview/webview_bridge_js.dart) | `kWebViewBridgeChannelName`<br>`inspectorWebViewBridgeJs` | **[新增]** 可注入 WebView 的 JS bridge payload（常數字串）。Hook `console.*`、`window.onerror`、`unhandledrejection`、`fetch`、`XHR`，JS 端截斷大 payload 後以統一 JSON envelope postMessage 給 native；單一 payload 同時支援 webview_flutter 與 flutter_inappwebview 的傳輸層。 |
 | [`lib/src/webview/webview_bridge_adapter.dart`](../../lib/src/webview/webview_bridge_adapter.dart) | `WebViewBridgeAdapter` | **[新增]** WebView 訊息翻譯器，形狀鏡像 Dio interceptor。decode bridge JSON → 建 `LogEntry` / `NetworkEntry`（含 webview provenance）→ 經公開 API 推入 Core。`handleMessage` 永不拋出，並以 256KB 上限擋下繞過注入腳本的敵意超大訊息。 |
 
@@ -80,6 +83,7 @@
 | [`lib/src/utils/share_text_web.dart`](../../lib/src/utils/share_text_web.dart) | - | 使用 Web Share API `navigator.share`，降級則複製到剪貼簿。 |
 | [`lib/src/utils/table_sort.dart`](../../lib/src/utils/table_sort.dart) | - | 提供虛擬資料庫表格的記憶體排序（Null 一律置於最末）與單元格預覽工具。 |
 | [`lib/src/utils/diagnostic_report.dart`](../../lib/src/utils/diagnostic_report.dart) | `buildDiagnosticReport` | **[新增]** 純粹且同步的 Markdown 報告產生器。與 UI 完全解耦，包含 fenced 區塊安全 backticks 計算。 |
+| [`lib/src/utils/platform_environment.dart`](../../lib/src/utils/platform_environment.dart) | `PlatformEnvironment` | **[新增]** 診斷報告 header 的 Flutter 端環境快照（平台、系統語系、主 view 尺寸／DPR、image cache 水位）。`capture()` 經 binding 讀取，任何讀取失敗回傳 `null`；內部型別，不從 barrel 匯出。 |
 
 ### 6. UI 表現層 (`lib/src/ui/` 底下元件與頁面)
 

@@ -32,7 +32,8 @@ App 內除錯檢視工具（Flutter Package）：把 log / network / navigator /
    - `OperationLogSource` 為唯一特例：將緩衝型 `DatabaseInspector` 包裝為 `DatabaseBrowserSource`。
 
 4. **條件匯出（Conditional Export）雙向簽章一致性**
-   - `network_notifier.dart`、`share_text.dart` 與 `http_client_capture.dart` 透過條件匯出切換 `_io.dart` 與 `_web.dart`。
+   - `network_notifier.dart`、`share_text.dart`、`http_client_capture.dart` 與 `default_diagnostic_info_source.dart` 透過條件匯出切換 `_io.dart` 與 `_web.dart`。
+   - 會無條件 import `dart:io` 的 plugin（如 `device_info_plus`、`package_info_plus`）只能放在 `_io` 側，否則 pub.dev 會失去 `is:wasm-ready`（可用本機 `dart pub global run pana` 驗證）。
    - **修改任一側公開介面時，必須同步修改另一側的函式簽章**，否則 Web build 會崩潰且單元測試無法捕捉。
 
 5. **Flutter Package 純淨性與依賴限制**

@@ -54,7 +54,7 @@
 - 具體實體包括：`LogEntry`、`NetworkEntry`、`NavigatorEntry` 與 `DatabaseEntry`。
 - **`NetworkOrigin`**：網路請求的來源列舉（`dio` / `httpClient` / `webview`）。`NetworkEntry` 以第一級欄位 `origin`（預設 `dio`）、`pageUrl`（WebView 請求的 `location.href`）與 `responseImageBytes`（圖片預覽位元組，排除於 `==` 與匯出外）標記 provenance 與預覽資料——顯式欄位而非依賴 `sourceDio == null` 推斷，因為 `WeakReference<Dio>` 被 GC 後無法區分來源。
 - **`DiagnosticInfo`**：裝置與應用程式的元數據模型（如應用版本、裝置型號、系統版本等）。為了確保平台自適應與 WASM 相容性，其所有欄位皆為 nullable，並在報告中安全地以 `N/A` 降級顯示，避免 host 無法提供資訊時導致流程中斷。
-- **`DiagnosticInfoSource`**：Host 提供裝置與 App 元數據的抽象資料源介面。Host 實作此介面後，經由建構子注入 `FlutterInspector` 中。
+- **`DiagnosticInfoSource`**：Host 提供裝置與 App 元數據的抽象資料源介面，經由建構子注入 `FlutterInspector`。未注入時由內建的 `DefaultDiagnosticInfoSource`（`lib/src/sources/`，不從 barrel 匯出）經 `package_info_plus`／`device_info_plus` 讀取（web 端為條件匯出的空實作，三列皆 `N/A`）；有注入時整體取代內建，不逐欄合併。
 
 ### 3. 數據擷取層 (Collectors / Interceptors)
 - **`DioInterceptor`** (`FlutterInspectorDioInterceptor`)：攔截 Dio 請求與響應，處理 pending 狀態更新，並支持安全請求重發（Replay）。開啟 `captureHttpClient` 且 `sourceDio?.httpClientAdapter is IOHttpClientAdapter` 時透過逐請求 `WeakReference` 標記（`liveDioMarkers`）與 `HttpClient` 層去重。
@@ -85,11 +85,11 @@
 ## 🛠️ 架構設計原則與「好品味」
 
 ### 1. 平台自適應與 WASM 相容性 (Conditional Exports)
-在網路通知 (`NetworkNotifier`)、`HttpClient` 流量擷取 (`http_client_capture`) 與文字分享 (`ShareText`) 模組中，為了解決 Native（依賴 `dart:io` 與三方套件）與 Web（WASM 相容）之間的平台差異：
+在網路通知 (`NetworkNotifier`)、`HttpClient` 流量擷取 (`http_client_capture`)、文字分享 (`ShareText`) 與內建診斷資訊來源 (`DefaultDiagnosticInfoSource`) 模組中，為了解決 Native（依賴 `dart:io` 與三方套件）與 Web（WASM 相容）之間的平台差異：
 - 採用 **條件匯出 (Conditional Exports)** 技術：
-  - Web 端自動切換為 no-op stub（如 `http_client_capture_web.dart` 直接忽略開關），或直接調用 Web 原生的 API（例如 Web Share API）。
-  - Native 端則載入對應實作（例如 `http_client_capture_io.dart` 串接 `HttpOverrides`，以及 `flutter_local_notifications`、`share_plus`）。
-- **結果**：完全阻斷 `dart:io` 傳遞式匯入進入 Web 編譯鏈，保持 Flutter 網頁端 WASM 構建的乾淨相容。
+  - Web 端自動切換為 no-op stub（如 `http_client_capture_web.dart` 直接忽略開關、`default_diagnostic_info_source_web.dart` 回傳空的 `DiagnosticInfo`），或直接調用 Web 原生的 API（例如 Web Share API）。
+  - Native 端則載入對應實作（例如 `http_client_capture_io.dart` 串接 `HttpOverrides`，以及 `flutter_local_notifications`、`share_plus`、`device_info_plus`、`package_info_plus`）。
+- **結果**：完全阻斷 `dart:io` 傳遞式匯入進入 Web 編譯鏈，保持 Flutter 網頁端 WASM 構建的乾淨相容。`device_info_plus` 無條件 import `dart:io`、`package_info_plus` 經 `_linux.dart` 帶入 `dart:io`，所以兩者只能出現在 `_io` 側，不能由 web 可達的檔案（如 `ExportReportSheet`）直接 import。
 
 ### 2. 弱引用與防洩漏設計 (WeakReference)
 在 `NetworkEntry` 中，重發（Replay）功能需要調用發起請求的 `Dio` 實例：

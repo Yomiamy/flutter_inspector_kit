@@ -17,12 +17,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  device_info_plus: ^13.0.0
   dio: ^5.2.0
   share_plus: ^13.0.0
   flutter_local_notifications: ^22.0.0
+  package_info_plus: ^10.0.0
   web: ^1.1.0
 
 dev_dependencies:
+  device_info_plus_platform_interface: ^8.0.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

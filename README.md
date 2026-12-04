@@ -1331,56 +1331,67 @@ The report inherits your `redactSensitiveData` setting, and its header states
 
 #### Populating the device / app header (optional)
 
-This package depends on **no** device-info plugin (and imports `dart:io` only behind conditional exports, so it
-stays WASM-compatible). Without a source, the header degrades to `N/A` and the report
-is still produced in full.
+With no `diagnosticInfoSource` (omitted or `null`), the `App version` / `Device` / `OS` rows
+fill themselves: the report reads them through `package_info_plus` and `device_info_plus`,
+which this package depends on. On Android and iOS:
 
-To fill it in, add `package_info_plus` and `device_info_plus` **to your own app**, then
-implement `DiagnosticInfoSource`:
+| Row | Android | iOS |
+| --- | --- | --- |
+| `App version` | `2.3.1+45`: `version+buildNumber`, or the bare version without a build number | Same |
+| `Device` | `Google Pixel 7`: manufacturer and model | `iPhone15,2`: the raw `utsname.machine` identifier, not a marketing name |
+| `OS` | `Android 14 (SDK 34)` | `iOS 17.4`: the system's own name, so iPads read `iPadOS 17.4` |
+
+Desktop fills `App version` the same way. `OS` is filled wherever it can be read, while `Device`
+is filled only where the platform reports a hardware model that does not identify a person:
+
+| Row | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| `Device` | `Mac14,2`: the raw model identifier | `N/A`: only the computer and user names are available | `N/A`: no hardware model |
+| `OS` | `macOS 14.4.1` | `Windows 10.0.22631`: the version numbers `ver` prints, since the product name still says "Windows 10" on Windows 11 | `Ubuntu 24.04.1 LTS`: `PRETTY_NAME` from `/etc/os-release` |
+
+On web, all three rows stay `N/A`: the browser's host OS is not the app's (see `Platform` below),
+and the web build reads neither plugin. A read that fails turns only its own rows into `N/A`, and
+the report is always produced. The values are read when the export sheet opens, so sharing never
+waits on a plugin; if you share before that read has finished, these three rows are `N/A`.
+
+Two consequences of these dependencies:
+
+- **Version ranges**: `device_info_plus: ^13.0.0` and `package_info_plus: ^10.0.0`. These are the
+  only majors built on `win32` 6, which `share_plus` 13 (already a dependency) also requires, so
+  an app that resolves this package today and uses either plugin is already on them.
+- **Release builds carry them**: Flutter registers plugins from `pubspec`, so their native code
+  ships even if you enable the inspector only in debug. Apart from Xcode, their platform minimums
+  (iOS 13, macOS 10.15, Android Gradle Plugin 8.12.1, Kotlin 2.2.0) match those of `share_plus` 13;
+  `device_info_plus` additionally requires Xcode 26.1.1 or later.
+
+The package itself still imports `dart:io` only behind conditional exports, and builds for web
+and WASM: on web the built-in reader imports neither plugin.
+
+Every report, with or without a source, also carries four Flutter-side environment
+rows right after `OS`, read straight from the framework with no plugin:
+
+| Row | Source |
+| --- | --- |
+| `Platform` | `defaultTargetPlatform`, suffixed ` (web)` on web — there it names the browser's host OS |
+| `System locales` | The system-preferred locales, in preference order |
+| `Screen` | The first view's logical size, device pixel ratio, and physical pixels (`N/A` without a view) |
+| `Flutter image cache` | Flutter `imageCache` entries and bytes against their limits. Counts only decoded images held by Flutter's `ImageCache`: disk caches (e.g. `flutter_cache_manager`), images drawn without an `ImageProvider`, and native or WebView images are not included |
+
+To supply your own values instead, pass a `DiagnosticInfoSource`. It only supplies the `App version`,
+`Device` and `OS` rows and leaves the four environment rows above unchanged. It replaces the built-in reader
+**as a whole**: fields you leave `null` print `N/A` rather than falling back to the built-in
+values, and a source that throws prints `N/A` for all three rows. Returning an empty
+`DiagnosticInfo` is how you turn the built-in reads off:
 
 ```dart
-import 'dart:io' show Platform;
-
-import 'package:device_info_plus/device_info_plus.dart';
-import 'package:flutter_inspector_kit/flutter_inspector_kit.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-
-// Note: This example is mobile-only due to its dart:io Platform usage.
-// It will not compile on Web/WASM.
-class AppDiagnosticInfoSource implements DiagnosticInfoSource {
+class NoDiagnosticInfo implements DiagnosticInfoSource {
   @override
-  Future<DiagnosticInfo> collect() async {
-    final pkg = await PackageInfo.fromPlatform();
-    final deviceInfo = DeviceInfoPlugin();
-
-    String? deviceModel;
-    String? osVersion;
-
-    if (Platform.isIOS) {
-      final ios = await deviceInfo.iosInfo;
-      deviceModel = ios.utsname.machine;
-      osVersion = 'iOS ${ios.systemVersion}';
-    } else if (Platform.isAndroid) {
-      final android = await deviceInfo.androidInfo;
-      deviceModel = '${android.manufacturer} ${android.model}';
-      osVersion = 'Android ${android.version.release}';
-    }
-
-    return DiagnosticInfo(
-      appVersion: '${pkg.version}+${pkg.buildNumber}',
-      deviceModel: deviceModel,
-      osVersion: osVersion,
-    );
-  }
+  Future<DiagnosticInfo> collect() async => const DiagnosticInfo();
 }
-```
 
-Then pass it in:
-
-```dart
 final inspector = FlutterInspector(
   navigatorKey: navigatorKey,
-  diagnosticInfoSource: AppDiagnosticInfoSource(),
+  diagnosticInfoSource: NoDiagnosticInfo(),
 );
 ```
 
