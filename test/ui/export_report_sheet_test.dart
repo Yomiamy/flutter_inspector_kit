@@ -9,6 +9,8 @@ import 'package:flutter_inspector_kit/src/ui/dashboard/dashboard_modal.dart';
 import 'package:flutter_inspector_kit/src/ui/dashboard/export_report_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../mock/mock_plugins.dart';
+
 /// The channel share_plus 13.x talks to, read straight out of
 /// `share_plus_platform_interface/lib/method_channel/method_channel_share.dart`
 /// (where it is annotated `@visibleForTesting`).
@@ -400,6 +402,76 @@ void main() {
     });
   });
 
+  // Tests outside this group mock no channel, so the built-in preload never
+  // completes under fake async and their rows stay N/A (AC-17). Inside it,
+  // mock package_info only to fail: PackageInfo caches a success statically
+  // and would leak it into every later test in this file.
+  group('built-in diagnostic info source (§10)', () {
+    testWidgets(
+      'without a host source the built-in fills Device / OS, and a failed '
+      'app read stays N/A on its own (AC-13, AC-16)',
+      (tester) async {
+        mockPlugin(
+          tester,
+          channel: deviceInfoChannel,
+          reply: androidDeviceData,
+        );
+        mockPlugin(tester, channel: packageInfoChannel);
+        mockShareSheet(tester);
+
+        await pumpSheet(
+          tester,
+          FlutterInspector(navigatorKey: GlobalKey<NavigatorState>()),
+        );
+        await tester.tap(find.text('Share report'));
+        await tester.pumpAndSettle();
+
+        expect(
+          shared.single,
+          contains(
+            '| App version | N/A |\n'
+            '| Device | Google Pixel 7 |\n'
+            '| OS | Android 14 (SDK 34) |\n'
+            '| Platform | android |\n',
+          ),
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+
+    for (final (label, source, device)
+        in <(String, DiagnosticInfoSource, String)>[
+          ('a host source', _FakeSource(), 'Pixel 8'),
+          ('a throwing host source', _BrokenSource(), 'N/A'),
+          ('an opt-out host source', _EmptySource(), 'N/A'),
+        ]) {
+      testWidgets('$label wins outright: no built-in read, no merge (AC-15)', (
+        tester,
+      ) async {
+        final deviceCalls = mockPlugin(
+          tester,
+          channel: deviceInfoChannel,
+          reply: androidDeviceData,
+        );
+        final appCalls = mockPlugin(tester, channel: packageInfoChannel);
+        mockShareSheet(tester);
+
+        await pumpSheet(
+          tester,
+          FlutterInspector(
+            navigatorKey: GlobalKey<NavigatorState>(),
+            diagnosticInfoSource: source,
+          ),
+        );
+        await tester.tap(find.text('Share report'));
+        await tester.pumpAndSettle();
+
+        expect(shared.single, contains('| Device | $device |\n| OS | N/A |\n'));
+        expect([...deviceCalls, ...appCalls], isEmpty);
+      });
+    }
+  });
+
   group('DashboardModal export action (AC-19)', () {
     testWidgets('the AppBar exposes an export action that opens the sheet', (
       tester,
@@ -435,4 +507,10 @@ class _FakeSource implements DiagnosticInfoSource {
 class _BrokenSource implements DiagnosticInfoSource {
   @override
   Future<DiagnosticInfo> collect() async => throw StateError('host blew up');
+}
+
+/// The documented opt-out: a host source with nothing to report.
+class _EmptySource implements DiagnosticInfoSource {
+  @override
+  Future<DiagnosticInfo> collect() async => const DiagnosticInfo();
 }

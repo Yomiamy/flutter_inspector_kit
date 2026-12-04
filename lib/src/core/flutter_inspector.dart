@@ -150,11 +150,11 @@ class FlutterInspector {
 
   /// Supplies device and app metadata for the diagnostic report header.
   ///
-  /// Defaults to `null`, in which case the `App version` / `Device` / `OS`
-  /// header rows degrade to `N/A`. This package depends on no device-info
-  /// plugin, and imports `dart:io` only behind conditional exports, so web
-  /// builds stay free of it; hosts that want a populated header implement
-  /// [DiagnosticInfoSource] themselves.
+  /// Defaults to `null`, in which case the report reads `App version` /
+  /// `Device` / `OS` itself through `package_info_plus` / `device_info_plus`
+  /// (web fills only `App version`; Windows and Linux leave `Device` empty),
+  /// and a read that fails prints `N/A`. A source passed here replaces that
+  /// reader as a whole; see [DiagnosticInfoSource].
   final DiagnosticInfoSource? diagnosticInfoSource;
 
   /// The duration threshold for considering a network request as "slow".

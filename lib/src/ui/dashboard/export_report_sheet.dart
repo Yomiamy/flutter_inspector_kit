@@ -5,6 +5,7 @@ import '../../core/flutter_inspector.dart';
 import '../../models/diagnostic_info.dart';
 import '../../models/timestamped_entry.dart';
 import '../../observers/inspector_route_names.dart';
+import '../../sources/default_diagnostic_info_source.dart';
 import '../../utils/diagnostic_report.dart';
 import '../../utils/platform_environment.dart';
 import '../../utils/share_text.dart';
@@ -54,6 +55,22 @@ class _ExportReportSheetState extends State<ExportReportSheet> {
   bool _errorsOnly = false;
   bool _busy = false;
 
+  /// The built-in source's result, read once when the sheet opens so sharing
+  /// never waits on a plugin (an unmocked one never answers in a widget test).
+  /// It stays `null` whenever the host has a source, which is what keeps
+  /// `info ?? _builtIn` below from ever mixing the two.
+  DiagnosticInfo? _builtIn;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.inspector.diagnosticInfoSource == null) _readBuiltIn();
+  }
+
+  Future<void> _readBuiltIn() async {
+    _builtIn = await const DefaultDiagnosticInfoSource().collect();
+  }
+
   Future<void> _export() async {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
@@ -80,7 +97,7 @@ class _ExportReportSheetState extends State<ExportReportSheet> {
         databaseEntries: inspector.databaseEntries,
         now: DateTime.now(),
         bookmarkedEntries: inspector.bookmarkedEntries,
-        info: info,
+        info: info ?? _builtIn,
         environment: PlatformEnvironment.capture(),
         timeRange: _ranges[_rangeIndex].$2,
         sections: _sections,
