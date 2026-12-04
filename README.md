@@ -1349,10 +1349,10 @@ is filled only where the platform reports a hardware model that does not identif
 | `Device` | `Mac14,2`: the raw model identifier | `N/A`: only the computer and user names are available | `N/A`: no hardware model |
 | `OS` | `macOS 14.4.1` | `Windows 10.0.22631`: the version numbers `ver` prints, since the product name still says "Windows 10" on Windows 11 | `Ubuntu 24.04.1 LTS`: `PRETTY_NAME` from `/etc/os-release` |
 
-On web, `App version` is filled where the platform reports it, while `Device` / `OS` stay `N/A`:
-the browser's host OS is not the app's (see `Platform` below). A read that fails turns only its
-own rows into `N/A`, and the report is always produced. The values are read when the export
-sheet opens, so sharing never waits on a plugin.
+On web, all three rows stay `N/A`: the browser's host OS is not the app's (see `Platform` below),
+and the web build reads neither plugin. A read that fails turns only its own rows into `N/A`, and
+the report is always produced. The values are read when the export sheet opens, so sharing never
+waits on a plugin.
 
 Two consequences of these dependencies:
 
@@ -1360,11 +1360,12 @@ Two consequences of these dependencies:
   only majors built on `win32` 6, which `share_plus` 13 (already a dependency) also requires, so
   an app that resolves this package today and uses either plugin is already on them.
 - **Release builds carry them**: Flutter registers plugins from `pubspec`, so their native code
-  ships even if you enable the inspector only in debug. Their platform minimums (iOS 13,
-  macOS 10.15, Android Gradle Plugin 8.12.1, Kotlin 2.2.0) match those of `share_plus` 13.
+  ships even if you enable the inspector only in debug. Apart from Xcode, their platform minimums
+  (iOS 13, macOS 10.15, Android Gradle Plugin 8.12.1, Kotlin 2.2.0) match those of `share_plus` 13;
+  `device_info_plus` additionally requires Xcode 26.1.1 or later.
 
 The package itself still imports `dart:io` only behind conditional exports, and builds for web
-and WASM.
+and WASM: on web the built-in reader imports neither plugin.
 
 Every report, with or without a source, also carries four Flutter-side environment
 rows right after `OS`, read straight from the framework with no plugin:

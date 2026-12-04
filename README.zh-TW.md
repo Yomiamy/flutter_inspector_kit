@@ -1178,14 +1178,14 @@ inspector.registerKeyValueSource(SecureStorageBrowserSource(storage));
 | `Device` | `Mac14,2`：原始機型代號 | `N/A`：只拿得到電腦名稱與使用者名稱 | `N/A`：沒有硬體型號 |
 | `OS` | `macOS 14.4.1` | `Windows 10.0.22631`：與 `ver` 指令相同的版本號，因為 Windows 11 的產品名稱仍寫著「Windows 10」 | `Ubuntu 24.04.1 LTS`：`/etc/os-release` 的 `PRETTY_NAME` |
 
-web 上，平台有提供時會填入 `App version`，`Device`／`OS` 則維持 `N/A`：瀏覽器所在的 OS 不等於 App 的 OS（見下方的 `Platform` 列）。任一讀取失敗只會讓它負責的列變成 `N/A`，報告一定會產出。這些值在匯出 sheet 開啟時就讀取，分享時不必等待 plugin。
+web 上三列都維持 `N/A`：瀏覽器所在的 OS 不等於 App 的 OS（見下方的 `Platform` 列），web 端也不讀取這兩個 plugin。任一讀取失敗只會讓它負責的列變成 `N/A`，報告一定會產出。這些值在匯出 sheet 開啟時就讀取，分享時不必等待 plugin。
 
 新增這兩個依賴帶來兩個影響：
 
 - **版本範圍**：`device_info_plus: ^13.0.0`、`package_info_plus: ^10.0.0`。只有這兩個 major 使用 `win32` 6，而既有依賴 `share_plus` 13 也要求 `win32` 6，所以今天能解析本套件、又用了其中任一 plugin 的 App，本來就已經在這兩個 major 上。
-- **release build 會帶上它們**：Flutter 依 `pubspec` 註冊 plugin，即使只在 debug 啟用 inspector，release 產物也會包含它們的原生程式碼。它們的平台下限（iOS 13、macOS 10.15、Android Gradle Plugin 8.12.1、Kotlin 2.2.0）與 `share_plus` 13 相同。
+- **release build 會帶上它們**：Flutter 依 `pubspec` 註冊 plugin，即使只在 debug 啟用 inspector，release 產物也會包含它們的原生程式碼。除 Xcode 外，它們的平台下限（iOS 13、macOS 10.15、Android Gradle Plugin 8.12.1、Kotlin 2.2.0）與 `share_plus` 13 相同；`device_info_plus` 另外要求 Xcode 26.1.1 以上。
 
-本套件本身仍只在條件匯出後方 import `dart:io`，可建置到 web 與 WASM。
+本套件本身仍只在條件匯出後方 import `dart:io`，可建置到 web 與 WASM：web 端的內建讀取器不 import 這兩個 plugin。
 
 不論有沒有 source，每份報告都會在 `OS` 之後自動帶入四列 Flutter 端的環境資訊，直接讀自框架、不需任何 plugin：
 
