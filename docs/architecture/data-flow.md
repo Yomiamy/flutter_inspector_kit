@@ -299,7 +299,7 @@
 ```
 
 1. **觸發與選項配置**：在 `ExportReportSheet` 中，用戶可以篩選包含的資料源（Logs, Network, Navigation, Database）、時間區間（5 分鐘、1 小時、所有時間）以及是否僅保留錯誤與警告。
-2. **元數據收集**：宿主有注入 `DiagnosticInfoSource` 時，`await` 其 `collect()`，以 `try-catch` 保護；異常時設為 `null`，降級為 `N/A`，絕不中斷報告導出，也不退回內建。未注入（省略或 `null`）時，使用 sheet 在 `initState` 預讀的內建 `DefaultDiagnosticInfoSource` 結果（`package_info_plus` 讀 App version；`device_info_plus` 讀 Device／OS：Android／iOS／macOS 兩列都填，Windows／Linux 只填 OS，web 不讀；兩組讀取並行、各自失敗、各自降級）。匯出不等待預讀；若尚未完成，三列為 `N/A`。
+2. **元數據收集**：宿主有注入 `DiagnosticInfoSource` 時，`await` 其 `collect()`，以 `try-catch` 保護；異常時設為 `null`，降級為 `N/A`，絕不中斷報告導出，也不退回內建。未注入（省略或 `null`）時，使用 sheet 在 `initState` 預讀的內建 `DefaultDiagnosticInfoSource` 結果（`package_info_plus` 讀 App version；`device_info_plus` 讀 Device／OS：Android／iOS／macOS 兩列都填，Windows／Linux 只填 OS；兩組讀取並行、各自失敗、各自降級。web 端為條件匯出的空實作，不 import 任何 plugin，三列皆 `N/A`）。匯出不等待預讀；若尚未完成，三列為 `N/A`。
 3. **同步環境快照**：`await` 宿主 source 之後，於產生報告的當下同步呼叫 `PlatformEnvironment.capture()`，經 binding 讀取 `defaultTargetPlatform`（web 加 ` (web)`）、系統語系、第一個 view 的尺寸與 DPR（`views.firstOrNull`，無 view 時 `screen` 為 `null`）、`imageCache` 水位。任一讀取拋出即回傳 `null`，與「未傳快照」走同一條 `N/A` 路徑，絕不中斷報告導出。
 4. **純淨的同步報告建構**：調用 `buildDiagnosticReport` 函數。該函數是純 Dart 的同步無狀態函數（UI-free, no `BuildContext`），執行以下操作：
    - header 在既有 7 列（Generated … OS）之後追加 `Platform`／`System locales`／`Screen`／`Flutter image cache` 四列；`environment` 為 `null` 時四列皆為 `N/A`。
