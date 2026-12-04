@@ -977,7 +977,7 @@ T1 → T2 → T3 有編譯相依（型別 → 參數 → 呼叫端），不存�
 | T16 | `docs/architecture/data-flow.md` | 修改 | 約 +4 / -3 |
 | T17 | `docs/architecture/overview.md` | 修改 | +1 / -1 |
 | T18 | `docs/architecture/file-reference.md` | 修改 | +2 / -1 |
-| T19 | `docs/brainstorm/2026-11-18-features-brainstorm.md` | 修改（只加註） | +2 |
+| T19 | `docs/brainstorm/2026-12-05-features-brainstorm.md` | 修改（只加註） | +2 |
 | T20 | 無 repo 寫入；外部：PR #268、Issue #267 | — | — |
 | T21 | 無寫入 | — | — |
 
@@ -1947,7 +1947,7 @@ flutter build macos --debug
 
 ### T19 `[微任務]`：brainstorm 例外加註（AC-20）
 
-**寫入**：`docs/brainstorm/2026-11-18-features-brainstorm.md`，原文一字不刪，只新增兩行。
+**寫入**：`docs/brainstorm/2026-12-05-features-brainstorm.md`，原文一字不刪，只新增兩行。
 1. 第 892 行（`  - **零新相依**：套件不引入 \`shared_preferences\`…完全一致。`）之後加：
    ```markdown
     > **2026-12-03 例外**：`DiagnosticInfoSource` 已不再是零相依的例子：套件改為直接依賴 `device_info_plus`／`package_info_plus`，在宿主未注入時提供內建預設 source。理由與取捨見 `docs/features/2026-11-29-platform-environment-snapshot.md` §10.6；`DatabaseBrowserSource`、`KeyValueBrowserSource`、`WebViewBridgeAdapter` 等其他注入介面仍維持零相依。
@@ -2011,7 +2011,7 @@ M  README.zh-TW.md
 M  docs/architecture/data-flow.md
 M  docs/architecture/file-reference.md
 M  docs/architecture/overview.md
-M  docs/brainstorm/2026-11-18-features-brainstorm.md
+M  docs/brainstorm/2026-12-05-features-brainstorm.md
 M  lib/src/core/flutter_inspector.dart
 M  lib/src/models/diagnostic_info.dart
 A  lib/src/sources/default_diagnostic_info_source.dart
