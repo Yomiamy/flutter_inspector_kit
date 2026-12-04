@@ -1163,7 +1163,29 @@ inspector.registerKeyValueSource(SecureStorageBrowserSource(storage));
 
 #### 填入裝置／App 標頭（可選）
 
-本套件**不**依賴任何 device-info plugin（僅在條件匯出後方匯入 `dart:io`，因此維持 WASM 相容）。沒有 source 時，`App version`／`Device`／`OS` 會降級為 `N/A`，報告仍完整產出。
+沒有傳 `diagnosticInfoSource`（省略或傳 `null`）時，`App version`／`Device`／`OS` 三列會自動填入：報告透過本套件依賴的 `package_info_plus` 與 `device_info_plus` 讀取。Android 與 iOS 上：
+
+| 列 | Android | iOS |
+| --- | --- | --- |
+| `App version` | `2.3.1+45`：`version+buildNumber`，沒有 build number 時只顯示 version | 同左 |
+| `Device` | `Google Pixel 7`：製造商與型號 | `iPhone15,2`：`utsname.machine` 原始代號，不轉成商品名 |
+| `OS` | `Android 14 (SDK 34)` | `iOS 17.4`：採系統回報的名稱，iPad 上會是 `iPadOS 17.4` |
+
+桌面同樣會填入 `App version`。`OS` 讀得到就填；`Device` 只在平台回報的硬體型號不會識別出個人時才填：
+
+| 列 | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| `Device` | `Mac14,2`：原始機型代號 | `N/A`：只拿得到電腦名稱與使用者名稱 | `N/A`：沒有硬體型號 |
+| `OS` | `macOS 14.4.1` | `Windows 10.0.22631`：與 `ver` 指令相同的版本號，因為 Windows 11 的產品名稱仍寫著「Windows 10」 | `Ubuntu 24.04.1 LTS`：`/etc/os-release` 的 `PRETTY_NAME` |
+
+web 上，平台有提供時會填入 `App version`，`Device`／`OS` 則維持 `N/A`：瀏覽器所在的 OS 不等於 App 的 OS（見下方的 `Platform` 列）。任一讀取失敗只會讓它負責的列變成 `N/A`，報告一定會產出。這些值在匯出 sheet 開啟時就讀取，分享時不必等待 plugin。
+
+新增這兩個依賴帶來兩個影響：
+
+- **版本範圍**：`device_info_plus: ^13.0.0`、`package_info_plus: ^10.0.0`。只有這兩個 major 使用 `win32` 6，而既有依賴 `share_plus` 13 也要求 `win32` 6，所以今天能解析本套件、又用了其中任一 plugin 的 App，本來就已經在這兩個 major 上。
+- **release build 會帶上它們**：Flutter 依 `pubspec` 註冊 plugin，即使只在 debug 啟用 inspector，release 產物也會包含它們的原生程式碼。它們的平台下限（iOS 13、macOS 10.15、Android Gradle Plugin 8.12.1、Kotlin 2.2.0）與 `share_plus` 13 相同。
+
+本套件本身仍只在條件匯出後方 import `dart:io`，可建置到 web 與 WASM。
 
 不論有沒有 source，每份報告都會在 `OS` 之後自動帶入四列 Flutter 端的環境資訊，直接讀自框架、不需任何 plugin：
 
@@ -1174,51 +1196,17 @@ inspector.registerKeyValueSource(SecureStorageBrowserSource(storage));
 | `Screen` | 第一個 view 的 logical 尺寸、device pixel ratio 與 physical 像素（沒有 view 時為 `N/A`） |
 | `Flutter image cache` | Flutter `imageCache` 的項目數與位元組，對照各自上限。只統計 Flutter `ImageCache` 內已解碼的圖片，不含磁碟快取（如 `flutter_cache_manager`）、不經 `ImageProvider` 繪製的圖片，以及原生端或 WebView 的圖片 |
 
-要填入這三列，把 `package_info_plus` 與 `device_info_plus` 加進**你自己的 App**，然後實作 `DiagnosticInfoSource`：
+若要自行提供這些值，傳入一個 `DiagnosticInfoSource`。它會**整體取代**內建讀取：留成 `null` 的欄位顯示 `N/A`，不會拿內建值補上；source 拋錯時三列都是 `N/A`。回傳空的 `DiagnosticInfo` 就是關閉內建讀取的方式：
 
 ```dart
-import 'dart:io' show Platform;
-
-import 'package:device_info_plus/device_info_plus.dart';
-import 'package:flutter_inspector_kit/flutter_inspector_kit.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-
-// 注意：本範例因使用 dart:io Platform 而僅支援行動平台。
-// 在 Web/WASM 上無法編譯。
-class AppDiagnosticInfoSource implements DiagnosticInfoSource {
+class NoDiagnosticInfo implements DiagnosticInfoSource {
   @override
-  Future<DiagnosticInfo> collect() async {
-    final pkg = await PackageInfo.fromPlatform();
-    final deviceInfo = DeviceInfoPlugin();
-
-    String? deviceModel;
-    String? osVersion;
-
-    if (Platform.isIOS) {
-      final ios = await deviceInfo.iosInfo;
-      deviceModel = ios.utsname.machine;
-      osVersion = 'iOS ${ios.systemVersion}';
-    } else if (Platform.isAndroid) {
-      final android = await deviceInfo.androidInfo;
-      deviceModel = '${android.manufacturer} ${android.model}';
-      osVersion = 'Android ${android.version.release}';
-    }
-
-    return DiagnosticInfo(
-      appVersion: '${pkg.version}+${pkg.buildNumber}',
-      deviceModel: deviceModel,
-      osVersion: osVersion,
-    );
-  }
+  Future<DiagnosticInfo> collect() async => const DiagnosticInfo();
 }
-```
 
-接著把它傳入：
-
-```dart
 final inspector = FlutterInspector(
   navigatorKey: navigatorKey,
-  diagnosticInfoSource: AppDiagnosticInfoSource(),
+  diagnosticInfoSource: NoDiagnosticInfo(),
 );
 ```
 
