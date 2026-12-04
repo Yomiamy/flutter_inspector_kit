@@ -38,7 +38,8 @@ class DiagnosticInfo {
 /// Supplies device and app metadata for diagnostic reports.
 ///
 /// Optional: without one, the report reads these rows itself through
-/// `package_info_plus` / `device_info_plus`. Pass one to
+/// `package_info_plus` / `device_info_plus` (on web it reads nothing, so all
+/// three rows print `N/A`). Pass one to
 /// `FlutterInspector(diagnosticInfoSource: ...)` to replace that reader as a
 /// whole: `null` fields print `N/A` instead of falling back to the built-in
 /// values, a throwing `collect()` prints `N/A` for all three rows, and

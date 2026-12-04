@@ -119,22 +119,22 @@ void main() {
     });
 
     testWidgets(
-      'web never asks device_info, even on an Android browser (AC-18)',
+      'web: all three rows stay N/A and device_info is never asked, even on '
+      'an Android browser (AC-18)',
       (tester) async {
-        final calls = mockPlugin(
+        final deviceCalls = mockPlugin(
           tester,
           channel: deviceInfoChannel,
           reply: androidDeviceData,
         );
 
-        expect(
-          await source.collect(),
-          const DiagnosticInfo(appVersion: '2.3.1+45'),
-        );
-        expect(calls, isEmpty);
+        // setUp's PackageInfo mock would answer without a channel, so the
+        // empty result itself is what proves package_info went unread.
+        expect(await source.collect(), const DiagnosticInfo());
+        expect(deviceCalls, isEmpty);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.android),
-      // kIsWeb is a compile-time constant: run with `--platform chrome`.
+      // The web source is picked at compile time: run with `--platform chrome`.
       skip: !kIsWeb,
     );
   });
