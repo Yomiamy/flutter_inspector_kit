@@ -57,8 +57,8 @@ class _ExportReportSheetState extends State<ExportReportSheet> {
 
   /// The built-in source's result, read once when the sheet opens so sharing
   /// never waits on a plugin (an unmocked one never answers in a widget test).
-  /// It stays `null` whenever the host has a source, which is what keeps
-  /// `info ?? _builtIn` below from ever mixing the two.
+  /// It is only read when the host has no source; `_export` picks between the
+  /// two by the current source, so a host source never falls back to this.
   DiagnosticInfo? _builtIn;
 
   @override
@@ -97,7 +97,7 @@ class _ExportReportSheetState extends State<ExportReportSheet> {
         databaseEntries: inspector.databaseEntries,
         now: DateTime.now(),
         bookmarkedEntries: inspector.bookmarkedEntries,
-        info: info ?? _builtIn,
+        info: inspector.diagnosticInfoSource == null ? _builtIn : info,
         environment: PlatformEnvironment.capture(),
         timeRange: _ranges[_rangeIndex].$2,
         sections: _sections,
