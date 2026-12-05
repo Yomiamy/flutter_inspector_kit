@@ -1,6 +1,7 @@
 # gen-dev-workflow 全階段分析報告
 
 > **📝 更新紀錄 (Changelog)**：
+> * **2026-12-06**：同步 PR #258（Issue #257）——「Hook 強制層」新增 `wf-dev-log.sh`（`PostToolUse` / `PostToolUseFailure` / `Bash`，fail-open，僅側錄帶 `agent_id` 且位於 linked worktree 的 subagent 指令至 `<worktree>/.claude/workflow-state/dev-log.jsonl`）；「STAGE 2」補上 verifier 派發附帶 `DEV_LOG`、`SINCE` 與 implementer 完整回報（區分 `（自行執行）`／`（委派端回報）`），先以 canary 驗證側錄運作再逐條對照（不符判 `FAIL: CODE`、側錄失效判 `FAIL: INFRA`；`workflow-parallel.md` 隔離 worktree 路徑未接線）。檔名日期前綴由 `2026-11-25` 更新至 `2026-12-06`。
 > * **2026-11-25**：同步 PR #260（Issue #259）——「Hook 強制層」新增兩個主對話護欄：`wf-guard-worktree-freeze.py`（`PreToolUse` / `Edit|Write`，fail-closed）與 `guard-dangerous-bash.py`（`PreToolUse` / `Bash`，fail-open）；並更正掛載位置——guard hook 早已改註冊於進版控的 `.claude/settings.json`，僅 `cbm-reindex-on-pr.sh` 仍在本機 `settings.local.json`。STAGE 3 多 angle 審查補上 lens 缺席時的 `MISSING COVERAGE` 處理。檔名日期前綴由 `2026-11-23` 更新至 `2026-11-25`。
 > * **2026-11-23**：同步 PR #256（Issue #255）——STAGE 3 改為三值裁決 `PASS`／`CONCERNS`／`FAIL`（reviewer 報告首行 `REVIEW: <V>`，寫入 state 的 `review_verdict`，`CONCERNS` 須附 `review_concerns`），`3→2` 退回須附 `--reason` 並記入 `rework_history`，第 3 次起退回不論 `pause_level` 都停下問人。更新「STAGE 3：審查」一節與優點表「退回機制」列。檔名日期前綴由 `2026-11-09` 更新至 `2026-11-23`。
 > * **2026-11-09**：同步 PR #246——(1) `wf-state.sh` 轉移表新增 `done→5`、`done→6`，讓 STAGE 4 收尾標為 `done` 的 `sequence` 流程可重入 STAGE 5／6；(2) 全模式（sequence／jump／quick／batch）統一由 `brancher` 建立 Issue、`publisher` 建立 PR，建立當下自動指派 `--assignee @me`（並補跑 `edit --add-assignee @me`）與設定 GitHub Project Status 為 `In Progress`（先以 `gh auth status --active --hostname github.com --json hosts` 檢查 `project` scope，缺 scope、檢查失敗或未加入 Project 皆不阻擋流程、不另開暫停詢問）；(3) `publisher` 建立 PR 前一律先執行 `git push -u origin <branch>`（不單靠 `git ls-remote` 判斷），`git push` 權責明確歸屬當下負責該 stage 的 agent（STAGE 4 為 `publisher`、STAGE 5 為 `responder`）。檔名日期前綴由 `2026-08-12` 更新至 `2026-11-09`。
@@ -148,7 +149,7 @@ Model 別名**綁在各 agent 檔 frontmatter**（`.claude/agents/*.md`，用 `o
 **執行工作：**
 1. 解析實作計畫，判斷並行/序列模式
 2. 逐任務（或並行批次）透過 MCP 分派
-3. 委派 verifier agent（最強推論）做兩階段驗收：spec compliance → code quality
+3. 委派 verifier agent（最強推論）做兩階段驗收：spec compliance → code quality（派發附 implementer 完整回報、`DEV_LOG` 與 `SINCE`，先以 canary 確認 `wf-dev-log.sh` 側錄正常再逐條對照 `（自行執行）` 宣稱；不符判 `FAIL: CODE`，側錄失效判 `FAIL: INFRA`；`workflow-parallel.md` 的 `isolation: 'worktree'` 路徑未接線）
 4. 每個任務完成後暫停展示結果
 5. 失敗時進入 retry 迴圈（最多 2 次重派）
 
@@ -377,6 +378,7 @@ graph LR
 | `wf-guard-delegate-cwd.sh post` | `PostToolUse` / `mcp__gemini-cli__ask-gemini` | 讀 pre 端快照做 before/after 差集，偵測目標 worktree 以外的實際寫入與新增 commit | 🟡 **只告警**（動作已完成，回捲無意義） |
 | `wf-guard-worktree-freeze.py` | `PreToolUse` / `Edit\|Write` | 主對話位於已綁定 workflow 的 worktree 時，擋下寫入主 checkout 或其他已綁定 worktree 的 Edit/Write（詞法與 realpath 各判一次）；Bash 寫檔不在範圍 | 🔴 **exit 2 阻擋**（fail-closed，`onFailure: block`） |
 | `guard-dangerous-bash.py` | `PreToolUse` / `Bash` | 常駐：`rm -rf` 目標為 `/`、`~`、`$HOME` 與 force push 到 `main` → deny；`git reset --hard`、`git checkout .`／`git restore .`、`git clean -f` → ask | 🔴 **deny／ask**（fail-open，`onFailure: continue`，作為 freeze 壞掉時的自救通道） |
+| `wf-dev-log.sh` | `PostToolUse` + `PostToolUseFailure` / `Bash` | 僅側錄帶 `agent_id` 且 `cwd` 位於 linked worktree 的 subagent `Bash` 至 `<worktree>/.claude/workflow-state/dev-log.jsonl`（單次 `syswrite` 追加、>30KB 輸出由 `persistedOutputPath` 補尾段、失敗事件僅採信 `Exit code N`），供 STAGE 2 verifier 對照 | — （fail-open 不阻擋；僅寫入失敗時 stderr 告警並 `exit 1`，絕不 `exit 2`） |
 | `cbm-reindex-on-pr.sh` | `PostToolUse` / `Bash` | 以 shlex tokenize 判斷是否為 `gh pr create` / `git push` / `git pull`，是則背景重建 codebase-memory 索引 | — （不阻擋） |
 
 **設計要點：**
