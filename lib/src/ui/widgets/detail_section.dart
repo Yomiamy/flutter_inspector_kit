@@ -1,19 +1,30 @@
 import 'package:flutter/material.dart';
 
+import '../../utils/clipboard_utils.dart';
 import '../theme/theme.dart';
 
 /// A standard card container for sections in detail views.
+///
+/// The title row is a [Wrap]: when [trailing] and the copy button do not fit
+/// beside the title (narrow width, large text scale) they drop to the next
+/// line instead of overflowing. It needs a bounded width (a [ListView] or a
+/// finite-width [Column], as every caller has).
 class DetailSection extends StatelessWidget {
   const DetailSection({
     required this.title,
     required this.child,
     this.trailing,
+    this.copyText,
     super.key,
   });
 
   final String title;
   final Widget child;
   final Widget? trailing;
+
+  /// Produces the text the title row's copy button puts on the clipboard;
+  /// null hides the button. Read on tap only, so build never pays for it.
+  final ValueGetter<String>? copyText;
 
   @override
   Widget build(BuildContext context) {
@@ -24,25 +35,54 @@ class DetailSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (trailing != null)
-              Row(
+            SizedBox(
+              // Full width, so spaceBetween pins the controls to the right edge.
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleSmall,
+                  Text(title, style: Theme.of(context).textTheme.titleSmall),
+                  if (trailing != null || copyText != null)
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ?trailing,
+                        if (copyText case final copy?)
+                          DetailCopyButton(title: title, copyText: copy),
+                      ],
                     ),
-                  ),
-                  trailing!,
                 ],
-              )
-            else
-              Text(title, style: Theme.of(context).textTheme.titleSmall),
+              ),
+            ),
             const SizedBox(height: ThemeSize.space8),
             child,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Copy button for a detail-view heading. Its `Copy <title>` tooltip is also
+/// the screen-reader label.
+class DetailCopyButton extends StatelessWidget {
+  const DetailCopyButton({
+    required this.title,
+    required this.copyText,
+    super.key,
+  });
+
+  final String title;
+  final ValueGetter<String> copyText;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Copy $title',
+      iconSize: ThemeSize.size18,
+      icon: const Icon(Icons.copy),
+      onPressed: () => safeCopyToClipboard(context, copyText()),
     );
   }
 }

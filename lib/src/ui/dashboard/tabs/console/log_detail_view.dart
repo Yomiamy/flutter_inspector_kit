@@ -139,6 +139,7 @@ class _LogDetailViewState extends State<LogDetailView> {
         icon: Icon(_isConcise ? Icons.unfold_more : Icons.unfold_less),
         label: Text(_isConcise ? 'Show raw' : 'Show concise'),
       ),
+      copyText: () => displayedStackTrace,
       child: Container(
         width: double.infinity,
         padding: ThemePadding.paddingAll8,
@@ -155,9 +156,12 @@ class _LogDetailViewState extends State<LogDetailView> {
   }
 
   Widget _dataSection(BuildContext context) {
+    final data = widget.entry.data;
     return DetailSection(
       title: 'Data',
-      child: JsonTreeViewer(widget.entry.data, emptyLabel: '(no data)'),
+      // An empty section has nothing worth replacing the clipboard with.
+      copyText: data == null || data.isEmpty ? null : () => rawJson(data),
+      child: JsonTreeViewer(data, emptyLabel: '(no data)'),
     );
   }
 
