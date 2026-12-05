@@ -136,7 +136,7 @@
 
 ## 0. 完成度總覽（Bug 1.x / Gap 2.1–2.5 核對於 2026-07-21 · Gap 2.6 增補於 2026-08-07）
 
-> 狀態依 [`docs/architecture/2026-11-25-gen-dev-workflow-analysis.md`](../architecture/2026-11-25-gen-dev-workflow-analysis.md) 核對標注。✅ 已修 ｜ 🟡 部分 ｜ ⬜ 待修。（原引用 `docs/features/2026-07-18-...`，該檔已隨文件搬遷／改名不存在。）
+> 狀態依 [`docs/architecture/2026-12-06-gen-dev-workflow-analysis.md`](../architecture/2026-12-06-gen-dev-workflow-analysis.md) 核對標注。✅ 已修 ｜ 🟡 部分 ｜ ⬜ 待修。（原引用 `docs/features/2026-07-18-...`，該檔已隨文件搬遷／改名不存在。）
 >
 > **🔍 實查校正 (2026-08-06)**：本註記原寫「`wf-state.sh` 不在本 repo，無法直接讀原始碼，
 > 故以該份 analysis 為權威來源」——**此前提已不成立**。該腳本就在本 repo 的
@@ -1582,7 +1582,7 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 | **三值裁決 `PASS/CONCERNS/FAIL`** — ✅ 已完成（2026-11-22，Issue #255 / PR #256） | R8 | 低 | 中 | 二值制下「可過但留案」只能假裝 PASS 或卡死。實作為 reviewer 首行 `REVIEW: <V>` 寫入 `review_verdict`，sequence 的 `3→4` 由腳本閘門強制 |
 | **退回邊帶 `--reason` 寫入 state** — 🟡 部分（2026-11-22，Issue #255 / PR #256） | R8 | 低 | 中 | 退回應是具名的一等公民，且要求產出「更新後的 plan」。`--reason` 已必填並記入 `rework_history`；「產出更新後的 plan」未強制 |
 | **Falsifiable claims（封閉集合）** | R11(a) | 中 | **高** | 子 agent 只能說可機械驗證的話，取代散文回報 |
-| **委派 dev log（append-only）** | R9 | 中 | **高** | 稽核系統側錄的軌跡，而非 agent 自述 |
+| **委派 dev log（append-only）** — ✅ 已完成（2026-12-06，Issue #257 / PR #258） | R9 | 中 | **高** | 稽核系統側錄的軌跡，而非 agent 自述。實作為 `.claude/hooks/wf-dev-log.sh`（`PostToolUse` + `PostToolUseFailure` / `Bash`，側錄 linked worktree 內 subagent 指令至 `<worktree>/.claude/workflow-state/dev-log.jsonl`，`syswrite` 原子追加並由 `persistedOutputPath` 補讀大輸出尾段）；STAGE 2 verifier 派發附 `DEV_LOG`、`SINCE` 與 implementer 回報（區分 `（自行執行）`／`（委派端回報）`），先跑 canary 再逐條對照（不符判 `FAIL: CODE`、側錄失效判 `FAIL: INFRA`）；`workflow-parallel.md` 隔離 worktree 路徑未接線 |
 | **worktree port 配置** | R12(b) | 低 | 中 | 只隔離了 state 檔，`flutter run` 仍會撞 port |
 
 > 🔴 **R11 三項（claims / receipts / confirmed_by）建議合併為一次改動**——
@@ -1748,7 +1748,7 @@ sys.exit(1)   # 第 126 行：同上
 
 > **要學的是它的拓樸（退回邊、三值裁決），絕不是它的執行方式（把狀態機寫在 markdown 裡）。**
 
-#### R9. 🔴 稽核對象該是「系統側錄的軌跡」，不是 agent 自述（Container Use）
+#### R9. 🔴 稽核對象該是「系統側錄的軌跡」，不是 agent 自述（Container Use） — ✅ 已完成（2026-12-06，Issue #257 / PR #258；涵蓋 subagent `Bash` 側錄與 STAGE 2 verifier canary 對照，gemini 委派端與 `workflow-parallel.md` 隔離 worktree 不在側錄範圍）
 
 **來源**：<https://github.com/dagger/container-use>（Dagger）
 
