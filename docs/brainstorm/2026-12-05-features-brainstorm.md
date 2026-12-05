@@ -3,6 +3,7 @@
 > **建立日期**：2026-06-25（原始檔名）
 >
 > **📝 更新紀錄 (Changelog)**：
+> * **2026-12-05**：**§P45 正式否決**——原規劃於 `isSensitiveRoutingKey` 內建元數據後綴／布林前綴白名單與 `strict` 回退規則（對應未合併分支 `fix/202611/263-routing-sensitive-key-whitelist`／PR #264），裁決不予採納：額外啟發式放行規則反增使用與除錯心智混淆，且各場景遮蔽需求高度 case-by-case；維持單一布林開關 `redactSensitiveData`（全遮／全不遮）最單純，個案微調交由使用者於 export 後自行處理。同步更新 Tier 4 表、§P45 標題與否決理由、`ispect` 對照表與優先序清單。
 > * **2026-12-05**：同步 PR #268（Issue #267）——§P38 純 Dart 環境快照已合併落地：報告 Header 新增 Platform／System locales／Screen／Flutter image cache 四列，並擴大範圍加入內建 `DefaultDiagnosticInfoSource`（`device_info_plus`／`package_info_plus`，條件匯出、Web 回傳空值）自動填 App version／Device／OS。Tier 4 表、§P38 標題與優先序清單標為完成。檔名日期前綴由 `2026-11-18` 更新至 `2026-12-05`。
 > * **2026-11-28**：**修訂 §Z1-16 與 §Z5「會彈出的 UI 一律走 route」**——裁決 `LayoutInspectOverlay` 開啟時返回鍵照常交給宿主（除錯工具不改寫宿主系統事件，並保留日後「邊監控邊操作」的空間），撤回原「route 化、返回鍵 pop 探測層」提案；§Z1-16 改為修正「宿主換頁後 `LayoutLevel` 快照過期、框線殘留」。§Z5 該條補上 FAB／`LayoutInspectOverlay` 屬「不搶返回鍵的常駐浮層」例外，消除與批評對方裸 `OverlayEntry` 的矛盾。
 > * **2026-11-18**：同步 PR #252（Issue #251）——Inspect layout 結算點（點擊／拖曳放開）實際顯示像素取色已合併落地。新增 `sampleColorAt`（讓所有 `LayoutProbeShield` 停繪一幀後對 root `TransformLayer` 以 `toImageSync` 擷取 1×1 實體像素，偵測 `PlatformViewLayer`／`TextureLayer` 與非完全不透明像素時靜默回傳 `null`）與 `formatColor`（大寫 `#RRGGBB`），資訊卡新增色塊與 `color: #RRGGBB` 列，複製／分享匯出追加單行色碼；色碼存於 overlay state、不改 `LayoutLevel`（延續 `§P31` 與 `2026-10-31-layout-inspect-touch-loupe.md` 延後清單，未另編 §P 號）。檔名日期前綴由 `2026-11-15` 更新至 `2026-11-18`。
@@ -1881,7 +1882,7 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 | **§P42** Overlay 掛載根層解析與安全退回 | 【掛載防禦】`attach([context])` 支援 `rootOverlay: true` 並在 context 位於根組件之上時退回 `navigatorKey.currentState?.overlay`，防禦掛載靜默失敗（源自 §Z1-11） | trivial~low | ⬜ |
 | **§P43** 診斷報告與 Agent Prompt 匯出管道單一真相對齊 | 【匯出與脫敏】補齊 `agent_prompt.dart` 對 `DatabaseEntry.data` 的 `redactHeaders` 遮罩、`diagnostic_report.dart` 導航事件 `queryParams`/`argParams` 輸出與 `_routeLabel` 委派 `NavigatorEntry.routeLabel`（源自 §Z1-12） | trivial | ⬜ |
 | **§P44** `.pubignore` 發版 Tarball 瘦身與本機產物洩漏防護 | 【發版衛生】補齊 `.pubignore` 排除 `test/`、`CLAUDE.md`、`best_practices.md`、`Makefile`、`Podfile.lock`、`**/Pods/`、`local.properties` 等開發與本機產物（源自 §Z1-13） | trivial | ⬜ |
-| **§P45** 路由參數敏感鍵遮蔽排除布林與效期元數據誤殺 | 【路由脫敏】`isSensitiveRoutingKey` 排除 `is_*`/`has_*` 布林旗標與 `*_expired`/`*_type`/`*_mode` 等非機密元數據誤遮，保留真機密後綴（借鏡 `ispect` v7.1.0，對齊 §D5） | trivial | ⬜ |
+| ~~**§P45** 路由參數敏感鍵遮蔽排除布林與效期元數據誤殺~~ | ~~【路由脫敏】`isSensitiveRoutingKey` 排除 `is_*`/`has_*` 布林旗標與 `*_expired`/`*_type`/`*_mode` 等非機密元數據誤遮~~ — ❌ 已否決（2026-12-05；額外啟發式白名單徒增使用混淆，維持單一 `redactSensitiveData` 布林開關，個案交由 export 後自調；分支 `fix/202611/263-routing-sensitive-key-whitelist`／PR #264 不合併） | ~~trivial~~ | ❌ |
 
 > **2026-11-07 第三方工具最新版本調研與自查新增（§P43 ~ §P45 / §Z1-12 ~ §Z1-13）**：完成本文件所涉 39 個第三方套件之最新版本盤點（含 `zero_inspector_kit` v2.3.0、`ispect` v7.2.0、`alice` v2.0.0、`talker` v5.2.0、`logger` v2.8.0 等），提煉 3 項零破壞、高 ROI 打磨待辦：**§P43（源自 §Z1-12）診斷報告與 Agent Prompt 匯出管道單一真相對齊**（trivial）、**§P44（源自 §Z1-13）`.pubignore` 發版 Tarball 瘦身與本機產物洩漏防護**（trivial）、**§P45 路由參數敏感鍵遮蔽（`isSensitiveRoutingKey`）排除布林與效期元數據誤殺**（trivial）。同時修正 §P33、§P34、§P35、§P40 四處過期寫入路徑。
 >
@@ -2309,7 +2310,15 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 * **寫入路徑**：`.pubignore`。
 * **Effort**：Trivial ｜ **排查價值**：⭐⭐⭐
 
-### §P45 【路由脫敏】路由參數敏感鍵遮蔽 (`isSensitiveRoutingKey`) 排除布林與效期元數據誤殺 — 待辦
+### ~~§P45 【路由脫敏】路由參數敏感鍵遮蔽 (`isSensitiveRoutingKey`) 排除布林與效期元數據誤殺~~ — ❌ 已否決（2026-12-05）
+
+> **❌ 否決理由（2026-12-05 裁決；對應未合併分支 `fix/202611/263-routing-sensitive-key-whitelist`／PR #264／Issue #263）**：
+> 1. **額外規則增加使用混淆**：內建後綴白名單、布林前綴白名單，加上實作期為防繞過又衍生的 `strict` 回退條件（巢狀容器、`Uri`、含 `?`/`#` 的 URL 字串均退回嚴格遮蔽），形成隱性規則矩陣，讓使用者反而難以預期某個欄位究竟會不會被遮蔽。
+> 2. **遮蔽情境高度 case-by-case**：不同業務對哪些欄位算敏感本就各有定義，套件端維持單一布林開關 `redactSensitiveData`（全遮蔽／全不遮蔽）最單純、行為完全可預測。
+> 3. **個案微調留給 export 後端**：若特定除錯情境需要保留或過濾個別欄位，直接交由使用者取得 export 資料後自行處理即可，不為此把啟發式特例收進核心。
+>
+> *以下保留原提案內容作為歷史設計紀錄：*
+
 > **痛點**：`lib/src/utils/routing_param_extractor.dart:11-33` 的 `isSensitiveRoutingKey(String key)` 對 `_kSensitiveSubstrings`（含 `'auth'`、`'token'`、`'password'` 等）直接做無錨點的 `lower.contains(pattern)` 子字串比對。這導致深層連結與路由導航中極為常見的**布林狀態旗標與認證效期元數據**——如 `is_authenticated: true`、`is_authorized: false`、`has_password: true`、`auth_required: true`、`token_expired: true`、`token_type: Bearer`、`token_expires_in: 3600`、`auth_mode: oauth`、`auth_method: biometric`、`auth_provider: google`、`auth_status: unverified`——全數被誤判為敏感欄位並遮蔽成 `••••`！當 QA 與開發者在排查「為何跳轉到登入頁／為何深層連結被攔截」時，最關鍵的狀態與過期原因反而被自己的除錯工具遮掉了。
 
 * **來源**：開源生態調研（借鏡 `ispect` v7.1.0 敏感鍵精細化設計，並對齊本文件 `§D5`「debug 工具應以資訊完整為先，遮罩不應成為排查絆腳石」核心原則）。
@@ -2571,7 +2580,7 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 | **`chucker_flutter` (v1.9.2)** | HTTP 檢查器 | 🔴 否 | `shared_preferences` 等 | **`SharedPreferences` (全量 JSON)** | 🔴 刷盤 I/O | ⚪ 無 (純網路) | 🟡 受限 | 🔴 垃圾 | **堅決拒絕 (儲存反模式，每次寫入 141ms Jank)** |
 | **`requests_inspector` (v5.5.1)**| 網路與 Mocking | 🔴 否 | `shake` (`sensors_plus`) | 記憶體 List (上限 100) | 🟢 無 | ⚪ 無 (純網路) | 🔴 不相容 | 🟡 湊合 | 肯定多協定與 Multipart 排查價值；堅決拒絕 Mocking 越界 |
 | **`flutter_ume`** | 插件化 DevTools | 🔴 否 | `device_info_plus` 等 | 各插件自行維護 State | 🔴 輪詢 VM Service | ⚪ 無 (插件孤立) | 🔴 依賴斷裂 | 🔴 垃圾 | **堅決拒絕整體架構 (官方已歸檔廢棄)** |
-| **`ispect` (v7.2.0)**| UI 測距與診斷 | 🟢 是 | 零 (分模組純 Dart) | 純記憶體暫態集合 | 🟢 點擊事件 | ⚪ 獨立 UI 探測 | 🟢 支援 | 🟢 好品味 | **採納** 雙點標尺測距 (§P36)、觸控放大鏡 (§P37) 與敏感鍵防誤殺 (§P45) |
+| **`ispect` (v7.2.0)**| UI 測距與診斷 | 🟢 是 | 零 (分模組純 Dart) | 純記憶體暫態集合 | 🟢 點擊事件 | ⚪ 獨立 UI 探測 | 🟢 支援 | 🟢 好品味 | **採納** 雙點標尺測距 (§P36)、觸控放大鏡 (§P37)；~~敏感鍵防誤殺 (§P45)~~（❌ 2026-12-05 已否決） |
 | **`flutter_flipperkit`**| 桌面端橋接器 | 🔴 否 | C++ 本地動態庫, JNI | Socket 跨進程推播 | 🔴 序列化開銷 | ⚪ 依賴桌面端 | ❌ 完全不相容 | 🔴 垃圾 | **堅決拒絕 (Meta 官方已廢棄淘汰)** |
 | **`f_logs` / `flutter_logs`**| 離線日誌儲存庫 | 🔴 否 | `path_provider`, Java/Swift | **Sembast / SQLite / 檔案** | 🔴 磁碟 I/O | ⚪ 無 (純日誌流) | ❌ 不相容 | 🔴 垃圾 | **堅決拒絕 (磁碟落盤導致 I/O 阻塞與壞庫)** |
 | **`cr_file_saver` / `cr_logger`**| 檔案落盤與日誌 | 🔴 否 | MediaStore / 外部儲存權限 | 實體檔案寫入 | 🟢 無 | ⚪ 無 (純日誌流) | ❌ 不相容 | 🔴 差 | **堅決拒絕 (申請外部儲存敏感權限)** |
@@ -2637,6 +2646,6 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 ### 9.5 借鏡提案與優先序矩陣索引
 
 本次生態調研與 zero_inspector_kit v2.3.0 / 39 個第三方套件深入對齊所提煉出的 14 項具體借鏡與打磨提案（§P32 ~ §P45），已全數登錄於本文件之「Tier 4 · 打磨清單」與規格章節中：
-- **第一優先（即刻落地 · Trivial~Low / High ROI / 穩定性與發版基石）**：§P32 (ANSI 跳脫碼濾除)、~~§P33 (FormData 摘要化)~~（✅ PR #243 已完成）、~~§P34 (串流安全佔位)~~（✅ PR #245 已完成）、**§P42 (Overlay 根層解析與 NavigatorKey 自動退回，修復根組件掛載靜默失敗)**、**§P43 (診斷報告與 Agent Prompt 匯出管道單一真相對齊，修復 DB 脫敏遺漏與導航參數/標籤漂移)**、**§P44 (`.pubignore` 發版 Tarball 瘦身與本機產物洩漏防護)**、**§P45 (路由參數敏感鍵遮蔽 `isSensitiveRoutingKey` 排除布林與效期元數據誤殺)**、~~§P39 (Dio 攔截器 Fail-Safe 防護)~~（✅ PR #237 已完成）
+- **第一優先（即刻落地 · Trivial~Low / High ROI / 穩定性與發版基石）**：§P32 (ANSI 跳脫碼濾除)、~~§P33 (FormData 摘要化)~~（✅ PR #243 已完成）、~~§P34 (串流安全佔位)~~（✅ PR #245 已完成）、**§P42 (Overlay 根層解析與 NavigatorKey 自動退回，修復根組件掛載靜默失敗)**、**§P43 (診斷報告與 Agent Prompt 匯出管道單一真相對齊，修復 DB 脫敏遺漏與導航參數/標籤漂移)**、**§P44 (`.pubignore` 發版 Tarball 瘦身與本機產物洩漏防護)**、~~§P45 (路由參數敏感鍵遮蔽 `isSensitiveRoutingKey` 排除布林與效期元數據誤殺)~~（❌ 2026-12-05 已否決，維持單一布林開關）、~~§P39 (Dio 攔截器 Fail-Safe 防護)~~（✅ PR #237 已完成）
 - **第二優先（近期排程 · Low / High UX）**：§P35 (細節區塊一鍵複製)、~~§P38 (純 Dart 環境快照)~~（✅ PR #268 已完成）、§P40 (呼叫堆疊智慧折疊；🟡 主體已由 §P19 完成，僅剩 0 行 fallback)、~~§P41 (篩選標籤動態數量徽章)~~（✅ PR #239 已完成）
 - **第三優先（次版規劃 · Medium / Advanced UI）**：~~§P36 (雙元件間距標尺與像素測距)~~（✅ PR #233 已完成）、~~§P37 (高精準度觸控放大鏡)~~（✅ PR #231 已完成）
