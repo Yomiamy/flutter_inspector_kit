@@ -71,10 +71,11 @@
 | 檔案路徑 | 關鍵類別/列舉 | 單一職責 (Single Responsibility) |
 | :--- | :--- | :--- |
 | [`lib/src/utils/agent_prompt.dart`](../../lib/src/utils/agent_prompt.dart) | `buildAgentPrompt` | **[新增]** 把單筆事件與同路由的稍早事件組成交接給 coding agent 的 Markdown 提示。純函式，回溯以 `activeRoute` 為界並在觸頂時揭露截斷。 |
+| [`lib/src/utils/clipboard_utils.dart`](../../lib/src/utils/clipboard_utils.dart) | `safeCopyToClipboard()` | **[新增]** 寫入剪貼簿並以 SnackBar 回報結果；剪貼簿不可用時顯示失敗提示而不拋例外。供 detail view 區塊複製鈕使用。 |
 | [`lib/src/utils/image_bytes.dart`](../../lib/src/utils/image_bytes.dart) | `kImageMaxBytes`<br>`kImageBudgetBytes`<br>`kImageSniffBytes`<br>`imageMimeType()`<br>`imageSummary()` | 以檔頭魔術位元組辨識圖片（PNG／JPEG／GIF／WebP／BMP）、產生圖片摘要文字，並定義單張 5 MB／全域 50 MB 預覽預算常數。 |
 | [`lib/src/utils/layout_formatters.dart`](../../lib/src/utils/layout_formatters.dart) | `formatLayoutChain`<br>`formatMeasurement`<br>`formatColor` | **[新增]** 將 size／constraints／offset、整條 `LayoutLevel` 父鏈及雙點間距標尺（含 `xdp (opx)` 雙單位）、取色結果（`#RRGGBB`）格式化為純文字，供 layout inspect 複製／分享。 |
 | [`lib/src/utils/log_formatters.dart`](../../lib/src/utils/log_formatters.dart) | - | 將日誌資料模型格式化為單行與純文字的工具方法。 |
-| [`lib/src/utils/network_formatters.dart`](../../lib/src/utils/network_formatters.dart) | `ReplayRequest` | 提供網絡格式化功能，包含 `buildCurl` 產生 cURL 指令與 `prettyJson` 縮排工具。 |
+| [`lib/src/utils/network_formatters.dart`](../../lib/src/utils/network_formatters.dart) | `ReplayRequest` | 提供網絡格式化功能，包含 `buildCurl` 產生 cURL 指令、`prettyJson` 縮排工具與 `formatHeaders`（可遮蔽的 `key: value` 行）。 |
 | [`lib/src/utils/network_utils.dart`](../../lib/src/utils/network_utils.dart) | `NetworkStatusGroup`<br>`NetworkFilter` | 提供網絡搜尋、過濾邏輯與狀態碼 Chip 對應常數。 |
 | [`lib/src/utils/redaction.dart`](../../lib/src/utils/redaction.dart) | - | 安全遮蔽。辨識敏感 headers（如 `authorization`、`cookie`）並遮蓋為 `••••`。 |
 | [`lib/src/utils/routing_param_extractor.dart`](../../lib/src/utils/routing_param_extractor.dart) | - | 路由參數擷取。`extractQueryParams` / `extractArgParams` 產出有界、可遮蔽的純量參數 Map；`isSensitiveRoutingKey` 判定敏感 key。 |
@@ -106,8 +107,8 @@
 | [`lib/src/ui/widgets/inspector_fab.dart`](../../lib/src/ui/widgets/inspector_fab.dart) | `InspectorFab` | 安全區域內可拖曳的懸浮按鈕（以 `LayoutProbeShield` 包住，對 layout 探測透明）。 |
 | [`lib/src/ui/widgets/magical_tap.dart`](../../lib/src/ui/widgets/magical_tap.dart) | `FlutterInspectorMagicalTap` | 靜默手勢防護罩，用於隱藏 FAB 時藉由快速連擊喚醒控制台。 |
 | [`lib/src/ui/widgets/key_value_table.dart`](../../lib/src/ui/widgets/key_value_table.dart) | `KeyValueTable` | 通用的緊湊二欄式鍵值表格組件。 |
-| [`lib/src/ui/widgets/json_tree_viewer.dart`](../../lib/src/ui/widgets/json_tree_viewer.dart) | `JsonTreeViewer`<br>`JsonNode`<br>`flattenJson()` | 折疊式 JSON 樹狀檢視器。接受**已解析**的資料，扁平化成一維節點清單後以折疊/搜尋篩選；含深度上限、循環偵測與 raw JSON 切換。 |
-| [`lib/src/ui/widgets/detail_section.dart`](../../lib/src/ui/widgets/detail_section.dart) | `DetailSection`<br>`DetailKeyValueRow` | 共用的詳細資訊卡片與鍵值佈局組件。 |
+| [`lib/src/ui/widgets/json_tree_viewer.dart`](../../lib/src/ui/widgets/json_tree_viewer.dart) | `JsonTreeViewer`<br>`JsonNode`<br>`flattenJson()`<br>`rawJson()` | 折疊式 JSON 樹狀檢視器。接受**已解析**的資料，扁平化成一維節點清單後以折疊/搜尋篩選；含深度上限、循環偵測與 raw JSON 切換；`rawJson` 同時供 Log `Copy Data` 重用。 |
+| [`lib/src/ui/widgets/detail_section.dart`](../../lib/src/ui/widgets/detail_section.dart) | `DetailSection`<br>`DetailKeyValueRow`<br>`DetailCopyButton` | 共用的詳細資訊卡片與鍵值佈局組件；`copyText` 提供標題列的區塊複製鈕。 |
 | [`lib/src/ui/widgets/error_card.dart`](../../lib/src/ui/widgets/error_card.dart) | `ErrorCard` | 通用的錯誤狀態與空狀態 UI 卡片組件。 |
 
 ### 7. 主題與樣式設計 (`lib/src/ui/theme/`)
