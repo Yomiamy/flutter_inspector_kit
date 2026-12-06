@@ -90,6 +90,7 @@ class NetworkDetailView extends StatelessWidget {
             ),
           DetailSection(
             title: 'Request Headers',
+            copyText: _headersCopy(entry.requestHeaders),
             child: KeyValueTable(data: entry.requestHeaders),
           ),
           if (_hasBody(entry.requestBody))
@@ -101,6 +102,7 @@ class NetworkDetailView extends StatelessWidget {
             ),
           DetailSection(
             title: 'Response Headers',
+            copyText: _headersCopy(entry.responseHeaders),
             child: KeyValueTable(data: entry.responseHeaders),
           ),
           if (entry.responseImageBytes case final bytes?)
@@ -192,6 +194,7 @@ class NetworkDetailView extends StatelessWidget {
     final decoded = isJson ? _tryDecode(body) : null;
     return DetailSection(
       title: title,
+      copyText: () => isJson ? prettyJson(body) : body,
       child: Container(
         width: double.infinity,
         padding: ThemePadding.paddingAll8,
@@ -246,14 +249,24 @@ class NetworkDetailView extends StatelessWidget {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
-          if (entry.errorStackTrace != null &&
-              entry.errorStackTrace!.isNotEmpty) ...[
+          if (entry.errorStackTrace case final stackTrace?
+              when stackTrace.isNotEmpty) ...[
             const SizedBox(height: ThemeSize.space12),
-            Text(
-              'Stack Trace',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Stack Trace',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                DetailCopyButton(
+                  title: 'Stack Trace',
+                  copyText: () => stackTrace,
+                ),
+              ],
             ),
             const SizedBox(height: ThemeSize.space8),
             Container(
@@ -264,7 +277,7 @@ class NetworkDetailView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(ThemeSize.radius4),
               ),
               child: SelectableText(
-                entry.errorStackTrace!,
+                stackTrace,
                 style: ThemeTextStyle.monospaceStyle,
               ),
             ),
@@ -273,6 +286,13 @@ class NetworkDetailView extends StatelessWidget {
       ),
     );
   }
+
+  /// Null for absent headers: copying the `(none)` placeholder would only
+  /// overwrite whatever the user already had on the clipboard.
+  ValueGetter<String>? _headersCopy(Map<String, dynamic>? headers) =>
+      headers == null || headers.isEmpty
+      ? null
+      : () => formatHeaders(headers, redact: redactSensitiveData);
 
   bool _hasBody(String? body) => body != null && body.isNotEmpty;
 

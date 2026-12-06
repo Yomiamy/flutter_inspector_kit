@@ -68,14 +68,15 @@ class JsonNode {
   return (JsonKind.leaf, '$value');
 }
 
-/// Re-encodes [value] as indented JSON for the raw view. Values that are not
+/// Re-encodes [value] as indented JSON for the raw view and for the Log
+/// detail `Copy Data` button, so the two never disagree. Values that are not
 /// JSON-native (DateTime, custom objects) fall back to `toString()`, matching
 /// how the tree renders them as leaves.
 ///
 /// Self-referential data has no raw form to show at all: the encoder throws
 /// [JsonCyclicError] rather than consulting `toEncodable`, so the tree — which
 /// marks the cycle and keeps going — stays the only way to inspect it.
-String _rawJson(Object? value) {
+String rawJson(Object? value) {
   try {
     return JsonEncoder.withIndent('  ', (o) => o.toString()).convert(value);
   } on JsonCyclicError {
@@ -316,7 +317,7 @@ class _JsonTreeViewerState extends State<JsonTreeViewer> {
         // an arbitrary span can still be highlighted and copied by hand.
         if (_raw)
           SelectableText(
-            _rawJson(widget.data),
+            rawJson(widget.data),
             style: ThemeTextStyle.monospaceStyle,
           ),
         if (!_raw && _all.length >= _kSearchMinNodes) ...[
