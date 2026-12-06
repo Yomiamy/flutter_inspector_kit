@@ -1,7 +1,7 @@
 # 功能規格：`NetworkDetailView` 與 `LogDetailView` 區塊獨立一鍵複製（§P35）
 
 - **日期**：2026-11-28
-- **來源**：`docs/brainstorm/2026-11-18-features-brainstorm.md` §P35（源自 §Z4 單區塊複製）；需求經 gen-grill 盤問確認
+- **來源**：`docs/brainstorm/2026-12-07-features-brainstorm.md` §P35（源自 §Z4 單區塊複製）；需求經 gen-grill 盤問確認
 - **Effort**：trivial~low ｜ **排查價值**：⭐⭐⭐⭐
 
 ---

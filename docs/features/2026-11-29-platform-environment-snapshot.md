@@ -1,7 +1,7 @@
 # 功能規格：診斷報告 Header 自動帶入純 Dart 平台環境快照（§P38）
 
 - **日期**：2026-11-29
-- **來源**：`docs/brainstorm/2026-12-05-features-brainstorm.md` §P38（【系統環境】純 Dart 環境與設備元數據自動快照）
+- **來源**：`docs/brainstorm/2026-12-07-features-brainstorm.md` §P38（【系統環境】純 Dart 環境與設備元數據自動快照）
 - **Effort**：Low ｜ **排查價值**：⭐⭐⭐
 - **增補（2026-12-03）**：新增「內建預設 `DiagnosticInfoSource`」，見第 10 節（AC-13 起；Issue #267、PR #268）。前文被推翻的敘述保留原文，旁註〔已由 §10 取代〕並指向新段落，保留決策歷史。
 
