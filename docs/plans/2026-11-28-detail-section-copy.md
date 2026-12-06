@@ -2,7 +2,7 @@
 
 - **日期**：2026-11-28
 - **規格**：[`docs/features/2026-11-28-detail-section-copy.md`](../features/2026-11-28-detail-section-copy.md)
-- **來源**：`docs/brainstorm/2026-11-18-features-brainstorm.md` §P35（源自 §Z4）
+- **來源**：`docs/brainstorm/2026-12-07-features-brainstorm.md` §P35（源自 §Z4）
 - **Effort**：low
 - **驗證基準（2026-11-28 實測）**：`flutter test` 共 **1005** 個測試全綠（CLAUDE.md 寫的 981 已過時）；`flutter analyze lib/ test/` 有 **7** 個既有 info
 - **修訂**：2026-11-29 依 plan-verifier 初審（REVISE，第 1 次修正）調整：批次 3 改序列、T5 Edit 重新排序、320 dp 版面測試移到 T4 並附實測寬度預算與溢位備案，以及 5 項非致命修正
@@ -1368,4 +1368,4 @@ rtk flutter analyze lib/ test/
 - AppBar 選單既有的 7 處 `Clipboard.setData` 以及其他模組的剪貼簿呼叫，是否改走 `safeCopyToClipboard`：另案處理（規格 §3）。
 - README 與 CHANGELOG：依專案慣例，在 release commit 統一更新。
 - CLAUDE.md 第 3 節寫的測試數（981）已過時，實測是 1005。是否更新由使用者決定，本計畫不動。
-- `docs/brainstorm/2026-11-18-features-brainstorm.md` §P35 的狀態標記：PR merge 之後再處理。
+- `docs/brainstorm/2026-12-07-features-brainstorm.md` §P35 的狀態標記：PR merge 之後再處理。

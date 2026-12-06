@@ -2,7 +2,7 @@
 
 - **日期**：2026-11-02
 - **規格**：[`docs/features/2026-11-02-dio-interceptor-fail-safe.md`](../features/2026-11-02-dio-interceptor-fail-safe.md)
-- **來源**：`docs/brainstorm/2026-12-05-features-brainstorm.md` §P39
+- **來源**：`docs/brainstorm/2026-12-07-features-brainstorm.md` §P39
 - **Effort**：trivial
 
 ---
