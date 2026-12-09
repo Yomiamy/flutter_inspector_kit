@@ -70,6 +70,10 @@ const results = await pipeline(
 ```js
 // 依據 diff 觸及檔案與特徵動態建構專門 lens
 // （各 diffTouches* 特徵布林值由 Agent 於 STAGE 3 檢驗 git diff 時，依據上方「Lens 派發判準矩陣」對照判定）
+// 若 context 已進入超限區（定義見 token-budget-gate.md），先執行超限區切 session 閉環，不派發審查 lens
+if (isInOverLimitZone) {
+  return // 走 token-budget-gate.md「超限區切 session 閉環」
+}
 // 若 context 處於巡航降載區（定義見 token-budget-gate.md），收斂為空（只派發基線 2 個，其餘主審速審）
 const activeSpecialLenses = []
 if (!isInCruisingZone) {

@@ -366,8 +366,8 @@ bash .claude/hooks/tests/test_worktree_freeze.sh
 ## 6. 回滾方案
 
 本次變更為純 Markdown 規範文件更新，未修改任何執行期腳本、hook 或 state schema：
-- **合併前（worktree 內）**：執行 `git restore --source=origin/main -- .claude/skills/gen-dev-workflow/`（或 `git checkout origin/main -- .claude/skills/gen-dev-workflow/`）即可無論 T1 是否已由 implementer commit，一次完整還原全部 6 檔（`.agents/skills` 為 symlink，自動同步復原）；若 STAGE 2 期間已產生獨立 commit 且欲一併撤回提交歷史，可直接執行 `git reset --hard <STAGE-2-前-SHA>`。
-- **合併後**：執行 `git revert <merge-or-commit-sha>` 即可乾淨無副作用回滾；所有既有與進行中的 workflow state 檔不受影響。
+- **合併前（worktree 內）**：執行 `git restore --source=origin/main --staged --worktree -- .claude/skills/gen-dev-workflow/`（或 `git checkout origin/main -- .claude/skills/gen-dev-workflow/`）即可無論 T1 是否已由 implementer commit 或已暫存，一次完整還原全部 6 檔（`.agents/skills` 為 symlink，自動同步復原）；若 STAGE 2 期間已產生獨立 commit 且欲一併撤回提交歷史，可直接執行 `git reset --hard <STAGE-2-前-SHA>`。
+- **合併後**：一般 commit 執行 `git revert <commit-sha>`，若為 merge commit 則執行 `git revert -m 1 <merge-sha>`（指定主線父節點），即可乾淨無副作用回滾；所有既有與進行中的 workflow state 檔不受影響。
 
 ---
 
