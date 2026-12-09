@@ -24,23 +24,24 @@ state 檔的**所有**建立、讀取、更新一律透過本 skill 的 `scripts
 - **STAGE 3 退回與裁決閘門**（退回規則不分模式；3→4 閘門僅 sequence）：
   - `3→2` 退回（任何模式）須帶 `--reason "<摘要>"`（空白視同未帶），腳本把 `{reason, at}`（`at` 為 UTC ISO 8601）追加到 `rework_history`；`--reason` 用在其他轉移一律拒絕，避免誤以為理由已被記錄。
   - `rework_history` 已有 2 筆時，再退回視同暫停點：未帶 `--confirmed` 即拒絕，**不看 `pause_level`**，拒絕訊息列出歷次理由。`rework_history` 不可 `set`、永不重置。
-  - **強制力範圍**：上限只在 sequence 由腳本完整強制。jump 下是**軟約束**——jump 的 `stage-done` 可直接改 stage 標籤、且無轉移表可走 `3→4→2`，都繞得過 `3→2` 這條邊；jump 的價值是理由留痕與正常路徑上的提醒，不是防繞過。
+  - **計畫更新硬閘門（`plan_sha256`）**：進入 STAGE 3（任何模式 `advance <檔> 3` 與 `init --stage 3`）時，若 `state.plan` 非空，腳本會驗證計畫檔存在可讀並快照其 SHA-256 至 `plan_sha256`（缺檔或空字串直接拒絕，防漏搬計畫檔讓閘門失效）；`plan` 為 `null` 則記 `null`。`3→2` 退回在 `state.plan` 非空時，強制驗證計畫檔存在可讀、含非空白內容，且雜湊異於進入 STAGE 3 時的 `plan_sha256`（原地修訂原檔，或新建含實質修訂之檔案後 `set plan=<新路徑>` 皆放行；零修改複製檔被拒；`--confirmed` 不可繞過）。`state.plan == null` 豁免；舊 state 檔缺 `plan_sha256` 或於 STAGE 3 才首次由 `null` 綁定 `plan` 時，驗證檔案存在非空即放行，下次進 3 自動補建基準。第 3 次起退回會先命中上限詢問使用者，確認「再修」後再檢核計畫更新。
+  - **強制力範圍**：退回上限與計畫更新閘門只在 sequence 由腳本完整強制。jump 下是**軟約束**——jump 的 `stage-done` 可直接改 stage 標籤、且無轉移表可走 `3→4→2`，都繞得過 `3→2` 這條邊；jump 的價值是理由留痕、計畫同步與正常路徑上的提醒，不是防繞過。
   - sequence 的 `3→4` 須先 `set review_verdict`：放行 ⇔ `PASS` 且 `review_concerns` 為空，或 `CONCERNS` 且 `review_concerns` 非空；`null`、`FAIL`、矛盾組合一律拒絕，`--confirmed` 不可覆寫。jump 不強制（可 `init --stage 4` 直接進 4，閘門形同虛設），但主對話照常寫入裁決供 publisher 使用。
-  - 任何模式 `advance <檔> 3` 都清空 `review_verdict`／`review_concerns`（裁決只屬於本輪審查），`rework_history` 不動。
+  - 任何模式 `advance <檔> 3` 都清空 `review_verdict`／`review_concerns`（裁決只屬於本輪審查），並依當前 `state.plan` 重算 `plan_sha256`；`rework_history` 不動。
 
 | 時機 | 指令 |
 |------|------|
 | 流程啟動（STAGE 0a） | `wf-state.sh init` → 回傳 pending 檔路徑（內含 wf-id） |
 | jump / quick 啟動（已知 branch） | `wf-state.sh init --mode jump\|quick --stage <S> --branch <branch>` |
 | STAGE 1 建好 worktree | `wf-state.sh promote <pending-檔> --branch <branch> --dest <worktree>/.claude/workflow-state`（自動推進至 stage 1，詳見下方生命週期表） |
-| 欄位更新（spec/plan/issue/pr…） | `wf-state.sh set <檔> k=v`（`stage` 與確認旗標**改不了**，防繞過棘輪） |
+| 欄位更新（spec/plan/issue/pr…） | `wf-state.sh set <檔> k=v`（`stage`、`awaiting_confirmation`、`rework_history`、`plan_sha256` **改不了**，防繞過閘門與棘輪） |
 | STAGE 2 起手設定總任務數 | `wf-state.sh set <檔> total_tasks=<N>`（依實作計畫設定，啟動 STAGE 3 任務完成度檢驗閘門） |
 | stage 完成、進入暫停點 | `wf-state.sh stage-done <檔> <stage>` |
 | STAGE 2 單一任務完成 | `wf-state.sh task-done <檔> <n>` |
 | 使用者確認（stage 不變，如 STAGE 2 任務間） | `wf-state.sh confirm <檔>` |
 | 使用者確認並推進 stage | `wf-state.sh advance <檔> <next> --confirmed` |
 | STAGE 3 記錄審查裁決 | `wf-state.sh set <檔> review_verdict=PASS\|CONCERNS\|FAIL`；`CONCERNS` 同一次 `set` 帶 `review_concerns="<未結案項>"` |
-| STAGE 3 退回 STAGE 2 | `wf-state.sh advance <檔> 2 --reason "<摘要>"`（`stage-done 3` 標了等待確認時須加 `--confirmed`；已退回 2 次後不論 `pause_level` 都須使用者確認並加 `--confirmed`） |
+| STAGE 3 退回 STAGE 2 | 有 `state.plan` 時先修訂計畫檔（如於檔尾附加 `## Rework #N` 記錄審查修正項，或新建計畫檔後 `set plan=<新路徑>`），再執行 `wf-state.sh advance <檔> 2 --reason "<摘要>"`（`stage-done 3` 標了等待確認時須加 `--confirmed`；已退回 2 次後不論 `pause_level` 都須先取得使用者確認並加 `--confirmed`；未更新計畫即使帶 `--confirmed` 仍被拒） |
 | 設定暫停粒度 | `wf-state.sh init --pause-level strict\|balanced\|autonomous`，或中途 `wf-state.sh set <檔> pause_level=<L>`（見主檔 [`../SKILL.md`](../SKILL.md) 的「暫停粒度」章節） |
 | 建立批次佇列 | `wf-state.sh batch-init <項目> ... [--pause-level <L>]` → 回傳批次檔路徑 |
 | 取批次下一項 | `wf-state.sh batch-next [<檔>]`（全跑完回傳 `DONE`；省略檔名自動定位唯一批次） |
@@ -120,6 +121,7 @@ worktree 建立後改帶 branch slug，不再需要 workflow-id：
   "mode": "sequence",
   "spec": "docs/features/2026-05-03-cart.md",
   "plan": "docs/plans/2026-05-03-cart.md",
+  "plan_sha256": null,
   "branch": "feature/202605/42-cart",
   "issue": 42,
   "pr": null,
@@ -137,11 +139,12 @@ worktree 建立後改帶 branch slug，不再需要 workflow-id：
 - `"context_budget"` → 因 context 超標主動切 session（見 [`token-budget-gate.md`](token-budget-gate.md)）
 - `null` 或不存在 → 正常暫停（使用者主動離開）
 
-`review_verdict` / `review_concerns` / `rework_history`（STAGE 3 專用；舊檔缺席等同 `null` / `null` / `[]`）：
+`plan_sha256` / `review_verdict` / `review_concerns` / `rework_history`（STAGE 3 專用；舊檔缺席等同 `null` / `null` / `null` / `[]`）：
+- `plan_sha256`：進入本輪 STAGE 3 當下 `state.plan` 的 64 位小寫 SHA-256 雜湊，**僅**於 `advance … 3` 與 `init --stage 3` 寫入（不可 `set`）。`3→2` 退回時用來驗證計畫檔確已修訂；退回後不須為修訂計畫另建獨立 commit，可併入 STAGE 2 依 `gen-commit` 提交（SHA-256 比對對兩種時機皆相容）。修訂建議格式（非強制）：在原計畫檔尾附加 `## Rework #N（YYYY-MM-DD）` 記錄審查意見與修正項目。
 - `review_verdict`：本輪審查裁決 `PASS` / `CONCERNS` / `FAIL`，主對話依 reviewer 報告首行 `REVIEW: <V>` 寫入。退回期間（stage 2）保留可見，重新 `advance 3` 才清空。
 - `review_concerns`：未結案項 markdown（一行一項）。`CONCERNS` 必填、`PASS` 必空；保留至 STAGE 4 供 publisher 寫進 PR 描述。
 - `rework_history`：`[{reason, at}]`，僅 `advance <檔> 2 --reason` 追加。續接 session 與 `/retro` 由此追溯退回次數與理由。
-- `set review_concerns=<值>` 一律存成字串（純數字如 `42` 亦然），僅字面 `null` 代表清空。
+- `set review_concerns=<值>` 與 `set plan=<值>` 一律存成字串（純數字如 `42`、`123` 亦然），僅字面 `null` 代表清空。
 
 **jump 模式**（直接指定特定 stage 執行）：
 ```json
