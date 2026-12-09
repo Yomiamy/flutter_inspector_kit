@@ -13,6 +13,7 @@
     # STAGE 0b：實作計畫（How）——兩階段不可合併，0a 未確認不得進 0b
     → Task("planner", "依已確認的規格產出實作計畫")
     → 產出 docs/plans/YYYY-MM-DD-<feature>.md
+    → wf-state.sh set <檔> plan=docs/plans/YYYY-MM-DD-<feature>.md（綁定計畫以啟用 STAGE 3 退回閘門）
     → Task("plan-verifier", "初審實作計畫")
     → 初審不計入修正次數；若 REVISE，退回 planner 修正並重新調用 plan-verifier（最多 2 次修正）
     → 第 2 次修正後的複審仍為 REVISE 時，停止自動處理並交由使用者決策
