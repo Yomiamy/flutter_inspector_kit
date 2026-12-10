@@ -22,7 +22,7 @@
    ├─ 已建 branch → <branch-slug>.json（記錄 stage / mode / spec / plan / branch / completed_tasks）
    └─ 尚無 branch（STAGE 0a/0b）→ .pending-<wf-id>.json（務必含 workflow_id，否則新 session 認不回）
 3. 若有未 commit 的變更 → 先 commit（避免 session 切換後遺失）。
-   若當前任務或並行批次未能完整收尾（包含緩衝內做不完被迫半途切，或並行單元均已返回但部分為 `FAIL: CODE` 待修）→ 打 WIP commit（無檔案異動時可用 `--allow-empty`），message **必須帶本 workflow 的 `workflow_id` 識別碼（`[<wf-id>]`，使 STAGE 0a/0b 共用原 repo 目錄時可區分所屬 workflow）與交接筆記**：
+   若當前任務或並行批次未能完整收尾（包含緩衝內做不完被迫半途切，或並行單元均已返回但部分為 `FAIL: CODE` 待修）→ 打 WIP commit（標題前綴 `chore(wip): [<wf-id>][STAGE <N>] ...`，無檔案異動時可用 `--allow-empty`），message **必須帶本 workflow 的 `workflow_id`、當前 `STAGE <N>` 與交接筆記**：
    做到哪、失敗原因／未通過單元、下一步打算做什麼、為什麼選這個作法——代碼會自己活在磁碟上，思路與失敗原因不寫下來就真的丟了
 4. 明確告知使用者，並把識別碼與實際觸發原因（超限區，或巡航降載區且 MCP 不可用）一起給出去：
    「[<wf-id 或 branch-slug>] context 已達 <用量>（<超限區／巡航降載區且 MCP 不可用>），為避免品質下降已保存進度至 STAGE <N>。
@@ -38,5 +38,9 @@
    或在只有單一 pending 檔時直接認領）
 → 開場白改為：「[<wf-id 或 branch-slug>] 偵測到上次因 Token Budget Gate（context 進入超限區或巡航降載區 MCP 不可用）而保存（STAGE <N>），現在 context 乾淨，直接續接。」
 → 不問「繼續還是開新流程」（因為這不是使用者主動離開，是系統保護性中斷，意圖明確）
-→ 依 state 記錄接續：若 `awaiting_confirmation` 為 true（中斷前已停在 `stage-done`／`task-done` 暫停點），照常展示該關卡摘要並等使用者確認（`confirm`／`advance --confirmed`），不繞過既有棘輪；否則直接從 state 記錄的 stage 繼續，並以 state 內的 `workflow_id` 執行 `git log -1 --fixed-strings --grep="[<wf-id>]"` 讀取屬於本 workflow 的 WIP 交接筆記（嚴禁採用不含本 `workflow_id` 或屬於其他 workflow 的筆記），以取回未完進度或待修失敗原因。若續接動作未呼叫 `advance`（如僅執行 `confirm` 或同 stage 內繼續），以 `wf-state.sh set <檔> interrupted_by=null` 清除中斷標記（`advance` 會自動清除）
+→ 依 state 記錄接續：若 `awaiting_confirmation` 為 true（中斷前已停在 `stage-done`／`task-done` 暫停點），照常展示該關卡摘要並等使用者確認（`confirm`／`advance --confirmed`），不繞過既有棘輪；否則直接從 state 記錄的 stage 繼續，並從 `HEAD` 往回僅檢視連續的 `chore(wip):`（或含 `wip` 前綴）提交區段（遇到第一筆非 WIP 正常 commit 即停止，不讀取先前已修復並提交後遺留的舊 WIP 筆記）：
+   - 該區段內含 `[<wf-id>][STAGE <N>]`（`workflow_id` 與 state `stage` 皆相符）→ 讀取該交接筆記以取回未完進度或待修失敗原因；嚴禁採用標記屬於其他 `workflow_id` 的筆記。
+   - 若僅見更新前遺留、未帶 `[wf-...]` 標籤的舊版 WIP commit → 展示該 commit 內容並先向使用者確認是否屬於本流程，確認後才採用，不靜默套用。
+   - 若 `HEAD` 本身即非 WIP commit（本次中斷為單元完成後乾淨切換）→ 判定本次無 WIP 交接筆記。
+   若續接動作未呼叫 `advance`（如僅執行 `confirm` 或同 stage 內繼續），以 `wf-state.sh set <檔> interrupted_by=null` 清除中斷標記（`advance` 會自動清除）
 ```
