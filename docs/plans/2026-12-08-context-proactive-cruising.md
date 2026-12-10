@@ -376,8 +376,8 @@ bash .claude/hooks/tests/test_worktree_freeze.sh
     .claude/skills/gen-dev-workflow/references/token-budget-gate.md \
     .claude/skills/gen-dev-workflow/references/workflow-parallel.md
   ```
-  （`.agents/skills` 為 symlink，自動同步復原）；若 STAGE 2 期間已產生獨立 commit 且欲一併撤回提交歷史，可直接執行 `git reset --hard <STAGE-2-前-SHA>`。
-- **合併後**：若為 merge commit 合併，執行 `git revert -m 1 <merge-sha>`（指定主線父節點）；若為多筆 commit 直接併入（rebase／fast-forward），執行 `git revert --no-commit <oldest-pr-commit>^..<newest-pr-commit> && git commit`（或從新到舊按逆序逐筆 `git revert` 全部 PR commits），即可乾淨無副作用回滾；所有既有與進行中的 workflow state 檔不受影響。
+  （`.agents/skills` 為 symlink，自動同步復原）；若 STAGE 2 期間已產生獨立 commit 且欲一併撤回提交歷史，須先執行 `git status --short` 檢查整個工作樹（若有計畫文件等其他已追蹤或未追蹤檔的未提交修改需保留，先 `git stash push -u` 或先另行保存），再以 `git log --oneline <STAGE-2-前-SHA>..HEAD` 確認欲撤回的提交範圍，確認無誤後才執行 `git reset --hard <STAGE-2-前-SHA>`。
+- **合併後**：執行任何 `git revert` 前，先執行 `git status --short` 與 `git diff --cached --quiet` 確認工作樹乾淨且暫存區為空（若暫存區有不相關修改，先 `git stash` 保存或取消暫存，避免於 `--no-commit` 後一併誤提交）。確認乾淨後，若為 merge commit 合併，執行 `git revert -m 1 <merge-sha>`（指定主線父節點）；若為多筆 commit 直接併入（rebase／fast-forward），執行 `git revert --no-commit <oldest-pr-commit>^..<newest-pr-commit> && git commit`（或從新到舊按逆序逐筆 `git revert` 全部 PR commits），即可乾淨無副作用回滾；所有既有與進行中的 workflow state 檔不受影響。
 
 ---
 
