@@ -143,8 +143,9 @@ description: |
     │     皆須加 --confirmed）                        │
     │  ┌─ PASS / CONCERNS → advance 4            ─┐   │
     │  └─ FAIL / 使用者要求修正                   │   │
-    │      → 有 plan 先修訂 docs/plans/（或 set   │   │
-    │        plan=<新檔>），再 advance 2 --reason │   │
+    │      → 有 plan 先修訂 docs/plans/（或換指   │   │
+    │        已修訂新檔並 set plan=<路徑>），     │   │
+    │        再 advance 2 --reason                │   │
     │      → 再回 STAGE 3（清空裁決、重算雜湊）───┘   │
     │  ⏸ 第 3 次起退回必停問人（任何 pause_level）：  │
     │     展示歷次退回理由，使用者擇一：再修（帶      │
@@ -241,7 +242,7 @@ description: |
 | 實作計畫完成後 | 展示實作計畫（任務清單、檔案異動）與 plan-verifier 初審摘要，問「確認開始實作嗎？」 | 使用者確認 |
 | Issue + 分支建立前 | 展示 Issue 標題、描述內容、分支名稱，問「確認建立嗎？」 | 使用者確認或修改後確認 |
 | 每個實作任務完成後 | 展示變更檔案清單 + 測試結果，問「確認繼續下一個任務嗎？」 | 使用者確認 |
-| 審查報告完成後 | 展示完整審查報告（含首行裁決；`rework_history` 非空時一併列出歷次退回的 `at` + `reason`），問「確認繼續發布嗎？或需要修正？」 | `PASS`／`CONCERNS` 且使用者確認 → STAGE 4；`FAIL` 或要求修正 → 有 `state.plan` 時先修訂計畫檔（或 `set plan=<新路徑>`），再 `advance 2 --reason` 退回 STAGE 2 |
+| 審查報告完成後 | 展示完整審查報告（含首行裁決；`rework_history` 非空時一併列出歷次退回的 `at` + `reason`），問「確認繼續發布嗎？或需要修正？」 | `PASS`／`CONCERNS` 且使用者確認 → STAGE 4；`FAIL` 或要求修正 → 有 `state.plan` 時先修訂計畫檔（或新建已修訂的新檔並 `set plan=<新路徑>`），再 `advance 2 --reason` 退回 STAGE 2 |
 | 遇到模糊需求 | 問最小必要問題（≤ 2 個），不要問多 | 使用者回答後自動繼續 |
 | PR 草稿完成後 | 展示草稿，問「確認發布嗎？」 | 使用者確認 |
 
