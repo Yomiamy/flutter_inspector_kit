@@ -366,8 +366,18 @@ bash .claude/hooks/tests/test_worktree_freeze.sh
 ## 6. 回滾方案
 
 本次變更為純 Markdown 規範文件更新，未修改任何執行期腳本、hook 或 state schema：
-- **合併前（worktree 內）**：執行 `git restore --source=origin/main --staged --worktree -- .claude/skills/gen-dev-workflow/`（或 `git checkout origin/main -- .claude/skills/gen-dev-workflow/`）即可無論 T1 是否已由 implementer commit 或已暫存，一次完整還原全部 6 檔（`.agents/skills` 為 symlink，自動同步復原）；若 STAGE 2 期間已產生獨立 commit 且欲一併撤回提交歷史，可直接執行 `git reset --hard <STAGE-2-前-SHA>`。
-- **合併後**：一般 commit 執行 `git revert <commit-sha>`，若為 merge commit 則執行 `git revert -m 1 <merge-sha>`（指定主線父節點），即可乾淨無副作用回滾；所有既有與進行中的 workflow state 檔不受影響。
+- **合併前（worktree 內）**：先執行 `git status` 確認以下 6 個路徑沒有需要保留的其他本地修改，再明確列出這 6 個檔案路徑執行還原（勿對整個 `.claude/skills/gen-dev-workflow/` 目錄還原，以免誤捨棄目錄內其他無關檔案的未提交變更）：
+  ```bash
+  git restore --source=origin/main --staged --worktree -- \
+    .claude/skills/gen-dev-workflow/SKILL.md \
+    .claude/skills/gen-dev-workflow/references/delegation-and-parallel.md \
+    .claude/skills/gen-dev-workflow/references/execution-modes.md \
+    .claude/skills/gen-dev-workflow/references/state-machine.md \
+    .claude/skills/gen-dev-workflow/references/token-budget-gate.md \
+    .claude/skills/gen-dev-workflow/references/workflow-parallel.md
+  ```
+  （`.agents/skills` 為 symlink，自動同步復原）；若 STAGE 2 期間已產生獨立 commit 且欲一併撤回提交歷史，可直接執行 `git reset --hard <STAGE-2-前-SHA>`。
+- **合併後**：若為 merge commit 合併，執行 `git revert -m 1 <merge-sha>`（指定主線父節點）；若為多筆 commit 直接併入（rebase／fast-forward），執行 `git revert --no-commit <oldest-pr-commit>^..<newest-pr-commit> && git commit`（或從新到舊按逆序逐筆 `git revert` 全部 PR commits），即可乾淨無副作用回滾；所有既有與進行中的 workflow state 檔不受影響。
 
 ---
 
