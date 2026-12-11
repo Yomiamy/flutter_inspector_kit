@@ -134,7 +134,7 @@ worktree 建立後改帶 branch slug，不再需要 workflow-id：
 ```text
 
 `interrupted_by` 欄位（可選）：記錄上次為何中斷，續接時用來決定第一句話。
-- `"context_budget"` → 因 context 超標主動切 session（見 [`token-budget-gate.md`](token-budget-gate.md)）
+- `"context_budget"` → 因 context 進入**超限區**主動切 session（見 [`token-budget-gate.md`](token-budget-gate.md)）
 - `null` 或不存在 → 正常暫停（使用者主動離開）
 
 `review_verdict` / `review_concerns` / `rework_history`（STAGE 3 專用；舊檔缺席等同 `null` / `null` / `[]`）：

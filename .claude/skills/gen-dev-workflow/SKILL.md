@@ -245,7 +245,7 @@ description: |
 
 **不應該暫停的情況：** 分支建立、任務間自動切換、STAGE 0b plan-verifier 初審打回（REVISE）自動重修（最多 2 次；第 2 次仍為 REVISE 則停止並等待使用者決策，不再自動處理）、STAGE 2 內部失敗 retry、STAGE 3 審查失敗退回 STAGE 2（**前 2 次不額外加停**，仍照 `pause_level` 的 `stage-done 3` 規則；第 3 次起任何 `pause_level` 都停，見下方暫停粒度）、測試執行、並行單元間的協調。這些全部自動處理（失敗 retry 與退回路徑見 [`references/delegation-and-parallel.md`](references/delegation-and-parallel.md)）。
 
-**主動中斷（非暫停）：** context > 150k 時依 Token Budget Gate 主動保存並切 session，這**不是暫停點，是保護性中斷**——續接時不問「繼續還是開新流程」，直接接回原 stage（見 [`references/token-budget-gate.md`](references/token-budget-gate.md)）。
+**主動中斷（非暫停）：** context 進入**超限區**時依 Token Budget Gate 主動保存並切 session，這**不是暫停點，是保護性中斷**——續接時不問「繼續還是開新流程」，直接接回原 stage（見 [`references/token-budget-gate.md`](references/token-budget-gate.md)）。
 
 **暫停點的程式強制（棘輪）：** 每個暫停點對應一次 `wf-state.sh stage-done`（或 STAGE 2 的 `task-done`），把 state 標為等待確認；使用者確認後才跑 `advance <next> --confirmed`（或任務間的 `confirm`）推進。未確認就 `advance` 會被腳本直接拒絕——**暫停點不靠本文件的自律，靠腳本擋**。
 
@@ -287,7 +287,7 @@ description: |
 
 - **狀態機與 Session 續接機制**：[`references/state-machine.md`](references/state-machine.md)（涵蓋 `wf-state.sh` 的呼叫時機、狀態推進法則）
 - **MCP 委派紀律**：[`references/mcp-delegation-discipline.md`](references/mcp-delegation-discipline.md)（涵蓋使用 `gemini-mcp-tool` 的三條硬性紀律）
-- **Token 預算與強制交接機制**：[`references/token-budget-gate.md`](references/token-budget-gate.md)（涵蓋大於 150k 時強制打 WIP commit 並切換 session 的閉環處理）
+- **Token 預算與強制交接機制**：[`references/token-budget-gate.md`](references/token-budget-gate.md)（涵蓋三段主動巡航區間，以及進入超限區時強制打 WIP commit 並切換 session 的閉環處理）
 - **Worktree 與分支建立（STAGE 1）**：[`references/branch-worktree-rules.md`](references/branch-worktree-rules.md)（涵蓋跨目錄搬移規劃文件與驗證步驟）
 - **Model 選擇與並行委派契約**：[`references/delegation-and-parallel.md`](references/delegation-and-parallel.md)（涵蓋 `xhigh` 風險、同 tier 失敗重試與升級策略）
 - **使用 Claude Workflow 加速（STAGE 0a, 2, 3）**：[`references/workflow-parallel.md`](references/workflow-parallel.md)
