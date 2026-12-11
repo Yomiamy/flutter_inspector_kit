@@ -41,6 +41,6 @@
 → 依 state 記錄接續：若 `awaiting_confirmation` 為 true（中斷前已停在 `stage-done`／`task-done` 暫停點），照常展示該關卡摘要並等使用者確認（`confirm`／`advance --confirmed`），不繞過既有棘輪；否則直接從 state 記錄的 stage 繼續，並從 `HEAD` 往回僅檢視連續的 `chore(wip):`（或含 `wip` 前綴）提交區段（遇到第一筆非 WIP 正常 commit 即停止，不讀取先前已修復並提交後遺留的舊 WIP 筆記）：
    - 該區段內含 `[<wf-id>][STAGE <N>]`（`workflow_id` 與 state `stage` 皆相符）→ 讀取該交接筆記以取回未完進度或待修失敗原因；嚴禁採用標記屬於其他 `workflow_id` 的筆記。
    - 若僅見更新前遺留、未帶 `[wf-...]` 標籤的舊版 WIP commit → 展示該 commit 內容並先向使用者確認是否屬於本流程，確認後才採用，不靜默套用。
-   - 若 `HEAD` 本身即非 WIP commit（本次中斷為單元完成後乾淨切換）→ 判定本次無 WIP 交接筆記。
+   - 若 `HEAD` 本身不符 `chore(wip):`／`wip` 前綴（可能是單元完成後乾淨切換，亦可能是更新前未依 `wip` 前綴命名的舊版 WIP commit）→ 若 `HEAD` 不含其他 `workflow_id` 標記，於續接提示附上 `git log -1` 主旨供人工核對：正常乾淨切換直接續接，不自動套用其訊息；若屬更新前無前綴的舊版交接筆記，須待使用者人工檢視並確認屬於本流程後才採用（標記為其他 `workflow_id` 者一律禁止採用）。
    若續接動作未呼叫 `advance`（如僅執行 `confirm` 或同 stage 內繼續），以 `wf-state.sh set <檔> interrupted_by=null` 清除中斷標記（`advance` 會自動清除）
 ```
