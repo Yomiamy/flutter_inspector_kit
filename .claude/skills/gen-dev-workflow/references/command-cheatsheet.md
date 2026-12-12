@@ -13,9 +13,11 @@
     # STAGE 0b：實作計畫（How）——兩階段不可合併，0a 未確認不得進 0b
     → Task("planner", "依已確認的規格產出實作計畫")
     → 產出 docs/plans/YYYY-MM-DD-<feature>.md
+    → wf-state.sh set <檔> plan=docs/plans/YYYY-MM-DD-<feature>.md（綁定計畫以啟用 STAGE 3 退回閘門）
     → Task("plan-verifier", "初審實作計畫")
     → 初審不計入修正次數；若 REVISE，退回 planner 修正並重新調用 plan-verifier（最多 2 次修正）
     → 第 2 次修正後的複審仍為 REVISE 時，停止自動處理並交由使用者決策
+    → 暫停確認前（READY 或使用者決定照用）：若 planner 曾改寫至新檔，重跑 wf-state.sh set <檔> plan=<最終路徑>
     → [若 READY] 展示實作計畫 + 初審摘要 → ⏸ 暫停確認
     # STAGE 1：先展示命名，確認後才建立
     → Skill("gen-gh-issue") 依計畫產出 Issue body（五區段 zh-tw）
@@ -29,7 +31,7 @@
     # STAGE 3：審查
     → Task("reviewer", "審查 <branch-name>")
     → 依報告首行裁決：wf-state.sh set <檔> review_verdict=PASS|CONCERNS|FAIL（CONCERNS 同次帶 review_concerns="…"）
-    → [若 FAIL] wf-state.sh advance <檔> 2 --reason "<摘要>" 退回 STAGE 2（等待確認中須加 --confirmed）；微任務由主進程原地修改並跑測試，其餘任務才派發 Task("implementer", "修正以下問題：<reviewer 回報>")；第 3 次起退回須使用者確認（見 SKILL.md 暫停粒度）
+    → [若 FAIL] 先修訂 docs/plans/ 計畫檔（如於檔尾附加 ## Rework #N，或新建計畫檔後執行 wf-state.sh set <檔> plan=<新路徑>），再 wf-state.sh advance <檔> 2 --reason "<摘要>" 退回 STAGE 2（等待確認中須加 --confirmed；未更新計畫即使帶 --confirmed 仍被拒）；微任務由主進程原地修改並跑測試，其餘任務才派發 Task("implementer", "修正以下問題：<reviewer 回報>")；第 3 次起退回須先取得使用者確認再修訂計畫（見 SKILL.md 暫停粒度）
     # STAGE 4：發布
     → Task("publisher", "用 gen-pr skill 產 PR 描述，發布 <branch-name>；工作目錄：<worktree 絕對路徑>；reviewer 報告若有「缺席視角」段，原文如下（無此段時省略）：<reviewer 報告的「缺席視角」段原文>")
     → 暫停確認 → 完成
@@ -49,7 +51,7 @@
     → 微任務原地修改跑測；其餘任務 → Task("implementer", "依 issue brief 執行實作")
     → Task("reviewer", "審查 <branch-name>")
     → 依報告首行裁決：wf-state.sh set <檔> review_verdict=PASS|CONCERNS|FAIL（CONCERNS 同次帶 review_concerns="…"）
-    → [若 FAIL] wf-state.sh advance <檔> 2 --reason "<摘要>" 退回 STAGE 2（等待確認中須加 --confirmed）；微任務由主進程原地修改並跑測試，其餘任務才派發 Task("implementer", "修正以下問題：<reviewer 回報>")；第 3 次起退回須使用者確認（見 SKILL.md 暫停粒度）
+    → [若 FAIL] wf-state.sh advance <檔> 2 --reason "<摘要>" 退回 STAGE 2（本路徑 state.plan 為 null，豁免計畫更新閘門；等待確認中須加 --confirmed）；微任務由主進程原地修改並跑測試，其餘任務才派發 Task("implementer", "修正以下問題：<reviewer 回報>")；第 3 次起退回須使用者確認（見 SKILL.md 暫停粒度）
     → Task("publisher", "用 gen-pr skill 產 PR 描述，發布 <branch-name>；工作目錄：<worktree 絕對路徑>；reviewer 報告若有「缺席視角」段，原文如下（無此段時省略）：<reviewer 報告的「缺席視角」段原文>")
     → 暫停確認 → 完成
 ```
