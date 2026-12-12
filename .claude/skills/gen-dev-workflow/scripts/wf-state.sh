@@ -5,7 +5,7 @@
 #   2. sequence 模式的 stage 轉移合法性檢查（非法跳段直接 exit 1）
 #   3. 暫停點棘輪：stage-done / task-done 之後 awaiting_confirmation=true，
 #      未帶 --confirmed 的 advance 一律拒絕——跳過暫停點需要「明示旗標」這個蓄意動作
-#   4. STAGE 3：3→2 退回（所有模式）須附理由、達上限須 --confirmed；sequence 3→4 須有合法審查裁決
+#   4. STAGE 3：3→2 退回（所有模式）須附理由、達上限須 --confirmed、有 plan 時須先更新計畫；sequence 3→4 須有合法審查裁決
 set -euo pipefail
 
 STATE_DIR="${WF_STATE_DIR:-.claude/workflow-state}"
@@ -25,7 +25,7 @@ usage() {
   wf-state.sh promote <pending-檔> --branch <branch> [--dest <state-dir>]
       pending → <branch-slug>.json（STAGE 1 建好 worktree 後，--dest 指向新 worktree 的 state dir）
   wf-state.sh get <檔>                    校驗後輸出 JSON
-  wf-state.sh set <檔> k=v [k=v ...]      更新欄位（不可改 stage/awaiting_confirmation/rework_history）
+  wf-state.sh set <檔> k=v [k=v ...]      更新欄位（不可改 stage/awaiting_confirmation/rework_history/plan_sha256）
       review_verdict=PASS|CONCERNS|FAIL；review_concerns=<未結案項 markdown>（CONCERNS 必填）
   wf-state.sh stage-done <檔> <stage>     標記 stage 完成，進入等待使用者確認
       sequence 模式：<stage> 須等於目前 stage；quick/jump 不受限（自由標籤）
@@ -34,9 +34,10 @@ usage() {
   wf-state.sh confirm <檔>                使用者已確認（清除等待旗標，stage 不變）
   wf-state.sh advance <檔> <next> [--confirmed] [--reason <s>]
       推進 stage。等待確認中且未帶 --confirmed → 拒絕；sequence 模式非法轉移 → 拒絕
-      3→2 退回（所有模式）：--reason 必填並記入 rework_history；已退回 ≥2 次須 --confirmed
+      3→2 退回（所有模式）：--reason 必填並記入 rework_history；已退回 ≥2 次須 --confirmed；
+        state.plan 非空時須先更新計畫檔（--confirmed 不可繞過）
       sequence 3→4：review_verdict 須為 PASS（無未結案項）或 CONCERNS（有未結案項）
-      進入 stage 3 一律清空 review_verdict / review_concerns
+      進入 stage 3（含 init --stage 3）一律清空 review_verdict / review_concerns，並快照 plan_sha256
 <檔> 可為路徑，或相對 $STATE_DIR 的檔名。
 
 批次佇列（多個獨立 workflow 依序執行，每項各自 worktree/branch/PR）：
@@ -66,6 +67,8 @@ validate() {
     (.review_verdict == null or .review_verdict == "PASS" or .review_verdict == "CONCERNS" or .review_verdict == "FAIL") and
     (.review_concerns == null or (.review_concerns | type == "string")) and
     (.rework_history == null or (.rework_history | type == "array" and all(type == "object" and (.reason | type == "string") and (.at | type == "string")))) and
+    (.plan == null or (.plan | type == "string")) and
+    (.plan_sha256 == null or (.plan_sha256 | type == "string" and test("\\A[0-9a-f]{64}\\z"))) and
     (.awaiting_confirmation | type == "boolean")
   ' "$1" >/dev/null 2>&1 || die "state 檔校驗失敗：$1"
 }
@@ -190,8 +193,8 @@ apply_sets() { # $1=json, 之後 k=v...；回傳更新後 json
       spec|plan|branch|issue|pr|total_tasks|interrupted_by|review_concerns) ;;
       *) die "不可透過 set 修改欄位：${k}（stage 用 advance、確認用 confirm）" ;;
     esac
-    # review_concerns 是 markdown 字串：純數字（如 42）也要存成字串；null 仍代表清空
-    if [ "$k" = review_concerns ] && [ "$v" != null ]; then
+    # review_concerns 與 plan 一律存成字串（避免純數字如 42/123 被 jq_val 轉成 number）；null 仍代表清空
+    if { [ "$k" = review_concerns ] || [ "$k" = plan ]; } && [ "$v" != null ]; then
       json="$(echo "$json" | jq --arg k "$k" --arg v "$v" '.[$k] = $v')"
     else
       json="$(echo "$json" | jq --arg k "$k" --argjson v "$(jq_val "$v")" '.[$k] = $v')"
@@ -200,7 +203,72 @@ apply_sets() { # $1=json, 之後 k=v...；回傳更新後 json
   echo "$json"
 }
 
-# check_rework <檔> <reason> <confirmed>  3→2 退回前置檢查（所有模式）：理由必填；達上限視同暫停點
+# resolve_plan_path <state-file> <plan>  解析計畫檔路徑（不呼叫 git）
+# 絕對路徑原樣回傳；相對路徑若 state 檔位於 */.claude/workflow-state 則錨定其父目錄，否則錨定 $PWD
+resolve_plan_path() {
+  local state_file="$1" plan="$2" state_dir root
+  [ -n "${plan//[[:space:]]/}" ] || die "state.plan 為空字串；請設為有效計畫檔路徑，或執行 wf-state.sh set <檔> plan=null 解除綁定"
+  case "$plan" in
+    /*) printf '%s\n' "$plan"; return 0 ;;
+  esac
+  state_dir="$(CDPATH='' cd -- "$(dirname "$state_file")" >/dev/null && pwd -P)" \
+    || die "無法解析 state 檔所在目錄：${state_file}"
+  case "$state_dir" in
+    */.claude/workflow-state)
+      root="${state_dir%/.claude/workflow-state}"
+      printf '%s/%s\n' "$root" "$plan"
+      ;;
+    *)
+      printf '%s/%s\n' "$PWD" "$plan"
+      ;;
+  esac
+}
+
+# sha256_file <路徑>  跨平台計算檔案 SHA-256（64 位小寫 hex）；走 stdin 避開檔名特殊字元
+sha256_file() {
+  local path="$1" out
+  if command -v sha256sum >/dev/null 2>&1; then
+    out="$(sha256sum < "$path")" || die "計算 SHA-256 失敗：${path}"
+  elif command -v shasum >/dev/null 2>&1; then
+    out="$(shasum -a 256 < "$path")" || die "計算 SHA-256 失敗：${path}"
+  else
+    die "需要 sha256sum 或 shasum 以校驗實作計畫變更（請安裝其中之一）"
+  fi
+  out="${out%%[[:space:]]*}"
+  [[ "$out" =~ ^[0-9a-f]{64}$ ]] || die "計算 SHA-256 失敗（輸出異常）：${path}"
+  printf '%s\n' "$out"
+}
+
+# hash_plan_file <state-file> <plan>  驗證計畫檔存在可讀，回傳 64 位小寫 SHA-256
+hash_plan_file() {
+  local plan_path
+  plan_path="$(resolve_plan_path "$1" "$2")" || return 1
+  if [ ! -f "$plan_path" ] || [ ! -r "$plan_path" ]; then
+    die "state.plan 指向的計畫檔不存在或無法讀取：${plan_path}（目前工作目錄：${PWD}）"
+  fi
+  sha256_file "$plan_path"
+}
+
+# check_plan_updated <檔>  3→2 計畫更新硬閘門（--confirmed 不可繞過）
+check_plan_updated() {
+  local f="$1" plan plan_path baseline cur_sha
+  jq -e '.plan != null' "$f" >/dev/null 2>&1 || return 0
+  plan="$(jq -r '.plan' "$f")"
+  plan_path="$(resolve_plan_path "$f" "$plan")"
+  if [ ! -f "$plan_path" ] || [ ! -r "$plan_path" ]; then
+    die "state.plan 指向的計畫檔不存在或無法讀取：${plan_path}（目前工作目錄：${PWD}）"
+  fi
+  grep -q '[^[:space:]]' "$plan_path" \
+    || die "實作計畫檔內容為空：${plan_path}；退回前請寫入具體修訂計畫（--confirmed 不可覆寫）"
+  baseline="$(jq -r '.plan_sha256 // ""' "$f")"
+  [ -n "$baseline" ] || return 0
+  cur_sha="$(sha256_file "$plan_path")"
+  if [ "$cur_sha" = "$baseline" ]; then
+    die "實作計畫檔自進入 STAGE 3 以來未更新：${plan}（--confirmed 不可覆寫）。請先原地修訂計畫檔記錄審查意見與修正任務，或新建計畫檔後執行 wf-state.sh set <檔> plan=<新路徑>，再重跑 advance <檔> 2 --reason \"<摘要>\""
+  fi
+}
+
+# check_rework <檔> <reason> <confirmed>  3→2 退回前置檢查（所有模式）：理由必填；達上限視同暫停點；有 plan 時須先更新計畫
 check_rework() {
   [ -n "${2//[[:space:]]/}" ] || die "STAGE 3→2 退回須附理由：advance <檔> 2 --reason \"<摘要>\""
   local n
@@ -208,6 +276,7 @@ check_rework() {
   if [ "$n" -ge "$REWORK_CAP" ] && [ "$3" != "true" ]; then
     die "已退回 ${n} 次（上限 ${REWORK_CAP}），本次退回視同暫停點。先向使用者展示以下歷史並取得決定：再修 → 帶 --confirmed 重跑；留案發布 → set review_verdict=CONCERNS review_concerns=\"<項目>\" 後 advance 4 --confirmed；放棄 → 依刪檔規則"$'\n'"$(jq -r '.rework_history[] | "  - \(.at)  \(.reason)"' "$1")"
   fi
+  check_plan_updated "$1"
 }
 
 # check_verdict <檔>  sequence 3→4 裁決閘門：放行 ⇔ verdict ∈ {PASS, CONCERNS} 且 (verdict == CONCERNS) == (concerns 非空)
@@ -258,10 +327,15 @@ case "$cmd" in
       --arg pl "$pause_level" \
       --argjson br "$( [ -n "$branch" ] && jq -n --arg b "$branch" '$b' || echo null )" \
       '{schema_version:$sv, workflow_id:$id, stage:$st, mode:$m, spec:null, plan:null,
-        branch:$br, issue:null, pr:null, completed_tasks:[], total_tasks:null,
+        plan_sha256:null, branch:$br, issue:null, pr:null, completed_tasks:[], total_tasks:null,
         pause_level:$pl, interrupted_by:null, review_verdict:null, review_concerns:null,
         rework_history:[], awaiting_confirmation:false}')"
     [ ${#sets[@]} -gt 0 ] && json="$(apply_sets "$json" "${sets[@]}")"
+    if [ "$stage" = "3" ] && printf '%s\n' "$json" | jq -e '.plan != null' >/dev/null 2>&1; then
+      init_plan="$(printf '%s\n' "$json" | jq -r '.plan')"
+      init_sha="$(hash_plan_file "$f" "$init_plan")"
+      json="$(printf '%s\n' "$json" | jq --arg sha "$init_sha" '.plan_sha256 = $sha')"
+    fi
     echo "$json" | atomic_write "$f"
     trap - EXIT
     echo "$f"
@@ -394,10 +468,18 @@ case "$cmd" in
         fi
       fi
     fi
+    plan_sha=""
+    if [ "$next" = "3" ] && jq -e '.plan != null' "$f" >/dev/null 2>&1; then
+      plan_val="$(jq -r '.plan' "$f")"
+      plan_sha="$(hash_plan_file "$f" "$plan_val")"
+    fi
     jq --arg s "$next" --arg r "$reason" --argjson rw "$rework" \
-       --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+       --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg psha "$plan_sha" '
       .stage = $s | .awaiting_confirmation = false | .interrupted_by = null
-      | if $s == "3" then .review_verdict = null | .review_concerns = null else . end
+      | if $s == "3" then
+          .review_verdict = null | .review_concerns = null
+          | .plan_sha256 = (if $psha == "" then null else $psha end)
+        else . end
       | if $rw then .rework_history = ((.rework_history // []) + [{reason: $r, at: $at}]) else . end
     ' "$f" | atomic_write "$f"
     echo "→ stage $next"
