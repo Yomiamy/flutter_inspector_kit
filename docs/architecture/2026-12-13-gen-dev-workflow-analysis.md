@@ -1,6 +1,7 @@
 # gen-dev-workflow 全階段分析報告
 
 > **📝 更新紀錄 (Changelog)**：
+> * **2026-12-13**：同步 PR #270（Issue #269）——Token Budget Gate 改為以視窗占比為單一事實來源的三段主動巡航機制（**正常區** `< 40%`／**巡航降載區** `40% ≤ context ≤ 60%`／**超限區** `> 60%`，僅 `token-budget-gate.md` 附註 200k 換算 `< 80k` / `80k–120k` / `> 120k`，清除其餘 5 份 workflow 文件硬編碼數字並統一以區間語彙引用）；巡航降載區納入試算 STAGE 3 審查 lens 收斂（僅開 `correctness` + `過度工程`，主審兜底並允許記錄巡航收斂理由）、Quick 與 STAGE 2 派發煞車微任務例外、首次進入單次提示、MCP 不可用不卡死；超限區與續接補齊 `chore(wip): [<wf-id>][STAGE <N>]` 尾端連續 WIP 區段檢視、部分 `FAIL: CODE` 並行批次 WIP 交接與無前綴舊版 WIP 人工確認（`awaiting_confirmation` 照常守棘輪，未走 `advance` 時手動 `set interrupted_by=null`）。更新「Token Budget Gate」一節與缺點表「Context 估算」列。檔名日期前綴由 `2026-12-12` 更新至 `2026-12-13`。
 > * **2026-12-12**：同步 PR #272（Issue #271）——STAGE 3 退回增加計畫更新閘門：進入 STAGE 3 時快照計畫檔 SHA-256 至 `plan_sha256`，`3→2` 退回須先修訂計畫（雜湊須變更），`--confirmed` 不可繞過，未綁定計畫者豁免；STAGE 0b 綁定 `set plan=<路徑>`，進入使用者確認前若 planner 改寫至新檔須重新綁定。更新「STAGE 3：審查」一節。檔名日期前綴由 `2026-12-06` 更新至 `2026-12-12`。
 > * **2026-12-06**：同步 PR #258（Issue #257）——「Hook 強制層」新增 `wf-dev-log.sh`（`PostToolUse` / `PostToolUseFailure` / `Bash`，fail-open，僅側錄帶 `agent_id` 且位於 linked worktree 的 subagent 指令至 `<worktree>/.claude/workflow-state/dev-log.jsonl`）；「STAGE 2」補上 verifier 派發附帶 `DEV_LOG`、`SINCE` 與 implementer 完整回報（區分 `（自行執行）`／`（委派端回報）`），先以 canary 驗證側錄運作再逐條對照（不符判 `FAIL: CODE`、側錄失效判 `FAIL: INFRA`；`workflow-parallel.md` 隔離 worktree 路徑未接線）。檔名日期前綴由 `2026-11-25` 更新至 `2026-12-06`。
 > * **2026-11-25**：同步 PR #260（Issue #259）——「Hook 強制層」新增兩個主對話護欄：`wf-guard-worktree-freeze.py`（`PreToolUse` / `Edit|Write`，fail-closed）與 `guard-dangerous-bash.py`（`PreToolUse` / `Bash`，fail-open）；並更正掛載位置——guard hook 早已改註冊於進版控的 `.claude/settings.json`，僅 `cbm-reindex-on-pr.sh` 仍在本機 `settings.local.json`。STAGE 3 多 angle 審查補上 lens 缺席時的 `MISSING COVERAGE` 處理。檔名日期前綴由 `2026-11-23` 更新至 `2026-11-25`。
@@ -427,14 +428,15 @@ STAGE 1 之後的 state 檔存在**各自 worktree 內部**，不再是主 repo 
 
 ### Token Budget Gate
 
-| Context 用量 | 行為 |
-|---|---|
-| < 60k | 正常流程 |
-| 60–100k | ⚠️ 提示精簡，委派 agent 只回摘要 |
-| 100–150k | ⚠️ 強制走委派路徑，主對話只保留高層判斷 |
-| > 150k | ⛔ 強制 checkpoint，主動切 session |
+單一事實來源定義於 `references/token-budget-gate.md`（其餘 5 份 workflow 文件統一以區間名稱引用，不重複硬編碼數字），於每次 stage 切換前、STAGE 2 任務／並行批次完成後、以及 STAGE 3 決定多 angle lens 數量時評估：
 
-**閉環機制：** 超標時完成當前最小單元 → 寫入 state → commit 未存變更 → 告知使用者 → 新 session 自動續接。
+| 區間 | 視窗占比（200k 換算僅作附註） | 行為 |
+|---|---|---|
+| **正常區** | `< 40%`（`< 80k`） | 正常流程，不做降載或提示 |
+| **巡航降載區** | `40% ≤ context ≤ 60%`（`80k–120k`） | ⚠️ 首次進入提示一次 + 委派只回摘要 + 完整流程強制 MCP 委派（MCP 不可用走 Fallback 或切 session；Quick 與 STAGE 2 派發煞車微任務除外）+ STAGE 3 收斂為僅派發 `correctness` + `過度工程`（其餘維度主審兜底） |
+| **超限區** | `> 60%`（`> 120k`） | ⛔ 強制 checkpoint，主動切 session |
+
+**閉環機制：** 超標時完成當前最小單元（剛完成 stage 且無須等確認先 `advance`；並行中途超限等當前批次跑完）→ 寫入 state（`interrupted_by=context_budget`）→ commit 變更或打 `chore(wip): [<wf-id>][STAGE <N>] ...` 交接筆記（含部分 `FAIL: CODE` 待修批次）→ 告知識別碼與實際原因並停止；新 session 續接時依 `awaiting_confirmation` 守既有棘輪、僅檢視 `HEAD` 連續 WIP 區段配對 `[<wf-id>][STAGE <N>]`（無前綴舊 WIP 須人工確認），未呼叫 `advance` 時手動 `set interrupted_by=null`。
 
 ---
 
@@ -467,7 +469,7 @@ STAGE 1 之後的 state 檔存在**各自 worktree 內部**，不再是主 repo 
 | **Model 假設** | 綁定 Anthropic 模型族 | 🟢 低 | 已大幅收斂：版本 ID 全數移除，model/effort 綁在 agent frontmatter（別名），SKILL.md 只寫推論等級名——同代升級與跨代換代都免改。殘餘綁定：`opus`/`sonnet` 別名與 effort 參數仍是 Claude Code 專有，若換到非 Anthropic 生態，需重寫的只剩每個 agent 檔的兩行 frontmatter，等級語意（最強推論/標準/輕量）可原樣搬移 |
 | **狀態檔脆弱** | ~~JSON 手動管理無校驗~~ | ✅ 已解決 | `scripts/wf-state.sh` 成為 state 檔唯一存取入口：schema 校驗（含 `schema_version` 欄位）+ 原子寫入（tmp → jq 驗證 → mv），壞資料進不了磁碟、寫入半途中斷不留半套 state；`get` 讀取即校驗，腐壞檔立即失敗而非靜默續接 |
 | **並行複雜度** | 契約規則難以程式化驗證 | 🟡 中 | 「寫入路徑不重疊」「共享資源指定唯一 owner」靠 planner 在計畫中標好——但 planner 本身是 LLM，標錯怎麼辦？沒有靜態檢查機制 |
-| **Context 估算** | Token 用量無法精確測量 | 🟡 中 | Token Budget Gate 依賴「評估主對話 context 用量」，但 LLM 無法精確知道自己的 context 用了多少 token。60k / 100k / 150k 的閾值在實務上只能靠啟發式猜測 |
+| **Context 估算** | Token 用量無法精確測量 | 🟡 中 | Token Budget Gate 已改為三段視窗占比（`40%` / `60%`），但仍依賴啟發式評估主對話 context 占比，實務上無法取得跨宿主精確 token 讀數 |
 | **缺乏回滾** | 沒有 undo/rollback 機制 | 🟡 中 | STAGE 2 如果 implementer 寫了爛 code 且已 commit，STAGE 3 退回 STAGE 2 只是「重做」，不會自動 `git revert`。壞 commit 會留在歷史中 |
 | **STAGE 5/6 脫節** | 獨立入口與主流程不連貫 | 🟡 低 | STAGE 5、6 都是「獨立入口」。STAGE 5 串聯 responder → reviewer → publisher，邏輯與主流程部分重疊卻又獨立，若修改引入新 bug 沒有機制退回 STAGE 2；STAGE 6 雖已新增文件同步（gen-sync-docs-by-branchs → gen-commit）避免 docs 過期，但仍脫離主流程，靠使用者手動觸發、不自動偵測 PR 合併狀態，誤觸發（PR 未真正合併就清理）無自動防護，只靠使用者自律 |
 | **文件 vs 執行** | Skill 是文件，不是程式 | 🟡 中（原 🔴 高） | 可程式化的 guard 已從文件搬進 `scripts/wf-state.sh`：(1) state machine 實作——sequence 模式非法 stage 轉移直接 exit 1（合法路徑 `0a→0b→1→2→3→4`、`3→2`、`4→done` 及獨立入口銜接 `4→5`、`5→4`、`5→5`、`4→6`、`5→6`、`6→done`、`done→5`、`done→6` 寫死在轉移表；quick/jump 不套用轉移表，quick 升級走單向 `upgrade` 指令）；(2) 暫停點棘輪——`stage-done`/`task-done` 後未帶 `--confirmed` 的 `advance` 一律拒絕，跳過暫停點從「無聲遺忘」變成必須蓄意加旗標的可稽核動作；(3) `set` 白名單禁改 `stage`/確認旗標，防繞過。**殘餘風險**：LLM 仍可能根本不呼叫腳本（只能靠 SKILL.md 明文禁止手寫 JSON），context 用量估算依然無法程式化 |
