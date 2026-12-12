@@ -1,6 +1,7 @@
 # gen-dev-workflow 全階段分析報告
 
 > **📝 更新紀錄 (Changelog)**：
+> * **2026-12-12**：同步 PR #272（Issue #271）——STAGE 3 退回增加計畫更新閘門：進入 STAGE 3 時快照計畫檔 SHA-256 至 `plan_sha256`，`3→2` 退回須先修訂計畫（雜湊須變更），`--confirmed` 不可繞過，未綁定計畫者豁免；STAGE 0b 綁定 `set plan=<路徑>`，進入使用者確認前若 planner 改寫至新檔須重新綁定。更新「STAGE 3：審查」一節。檔名日期前綴由 `2026-12-06` 更新至 `2026-12-12`。
 > * **2026-12-06**：同步 PR #258（Issue #257）——「Hook 強制層」新增 `wf-dev-log.sh`（`PostToolUse` / `PostToolUseFailure` / `Bash`，fail-open，僅側錄帶 `agent_id` 且位於 linked worktree 的 subagent 指令至 `<worktree>/.claude/workflow-state/dev-log.jsonl`）；「STAGE 2」補上 verifier 派發附帶 `DEV_LOG`、`SINCE` 與 implementer 完整回報（區分 `（自行執行）`／`（委派端回報）`），先以 canary 驗證側錄運作再逐條對照（不符判 `FAIL: CODE`、側錄失效判 `FAIL: INFRA`；`workflow-parallel.md` 隔離 worktree 路徑未接線）。檔名日期前綴由 `2026-11-25` 更新至 `2026-12-06`。
 > * **2026-11-25**：同步 PR #260（Issue #259）——「Hook 強制層」新增兩個主對話護欄：`wf-guard-worktree-freeze.py`（`PreToolUse` / `Edit|Write`，fail-closed）與 `guard-dangerous-bash.py`（`PreToolUse` / `Bash`，fail-open）；並更正掛載位置——guard hook 早已改註冊於進版控的 `.claude/settings.json`，僅 `cbm-reindex-on-pr.sh` 仍在本機 `settings.local.json`。STAGE 3 多 angle 審查補上 lens 缺席時的 `MISSING COVERAGE` 處理。檔名日期前綴由 `2026-11-23` 更新至 `2026-11-25`。
 > * **2026-11-23**：同步 PR #256（Issue #255）——STAGE 3 改為三值裁決 `PASS`／`CONCERNS`／`FAIL`（reviewer 報告首行 `REVIEW: <V>`，寫入 state 的 `review_verdict`，`CONCERNS` 須附 `review_concerns`），`3→2` 退回須附 `--reason` 並記入 `rework_history`，第 3 次起退回不論 `pause_level` 都停下問人。更新「STAGE 3：審查」一節與優點表「退回機制」列。檔名日期前綴由 `2026-11-09` 更新至 `2026-11-23`。
@@ -174,7 +175,7 @@ Model 別名**綁在各 agent 檔 frontmatter**（`.claude/agents/*.md`，用 `o
 **執行工作：**
 1. reviewer agent 親自審查所有變更
 2. 產出審查報告，主對話依首行裁決 `set review_verdict=<V>`（`CONCERNS` 同時寫入 `review_concerns`）
-3. `FAIL` → `advance 2 --reason "<摘要>"` 退回 STAGE 2 修正 → 再回 STAGE 3（迴圈，進 3 時清空裁決）
+3. `FAIL` → 先依審查結論修訂 `state.plan` 指向的計畫檔，再 `advance 2 --reason "<摘要>"` 退回 STAGE 2 修正 → 再回 STAGE 3（迴圈，進 3 時清空裁決並重新快照計畫雜湊；計畫未變更則退回被拒，未綁定計畫者豁免）
 4. 已退回 2 次後，第 3 次起任何 `pause_level` 都停下問人：再修／改判 `CONCERNS` 留案發布／放棄
 
 **設計考量：** 審查用最強推論是為了避免「自己審自己」（實作走標準或更便宜等級，reviewer 刻意用不同源的最強推論交叉驗證）。
