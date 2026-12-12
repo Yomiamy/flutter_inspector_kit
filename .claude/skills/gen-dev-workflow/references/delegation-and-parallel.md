@@ -149,7 +149,7 @@ Verifier 報告**第一行必須頂格輸出狀態前綴**，一眼即知通過�
 | 部分回傳 `FAIL: CODE` 或 `FAIL: INFRA` | 凡非 `PASS` 者嚴禁計入 `completed_tasks`；`FAIL: CODE` 進入修復迴圈，`FAIL: INFRA` 依規範同 tier 重試 1 次（重試仍未定則暫停求助） |
 | 部分單元**沒有交回可用結果**（逾時、空白、null、無法解析） | 標記 `MISSING COVERAGE`：不計 `PASS`、不寫入 `completed_tasks`、**不自動重試、不自動退回**，交由使用者決定（路由見上方「缺席視角契約」）；與 `FAIL: INFRA` 的「同 tier 重試 1 次」不同 |
 | 部分失敗，且有其他單元**依賴失敗單元的產出** | 立即短路：停止依賴鏈下游，已完成的保留，回報使用者「X 失敗，已暫停依賴它的 Y、Z」 |
-| context 在並行中途超標 | 等當前所有並行單元跑完（不切在半途）→ 才執行 Token Gate 的切 session 閉環 |
+| context 在並行中途進入**超限區** | 等當前所有並行單元跑完（不切在半途）→ 才執行 [`token-budget-gate.md`](token-budget-gate.md) 的超限區切 session 閉環 |
 
 ### 退回路徑（失敗 retry 迴圈）
 

@@ -53,7 +53,7 @@ const results = await pipeline(
 
 ### 1. Lens 派發判準矩陣（特徵驅動衛語句）
 
-**省略專門 Lens 的正當理由，不是「行數少」，而是「改動在物理上不具備產生該類缺陷的條件」。**
+**省略專門 Lens 的正當理由，不是「行數少」，而是「改動在物理上不具備產生該類缺陷的條件」，或「主對話處於巡航降載區依下方規則收斂」（兩者皆仍須由主審親自覆核兜底）。**
 
 | Lens | 派發條件（滿足任一即開獨立子 Agent） | 略過條件（滿足時免除獨立 Lens，由主審兜底） |
 |:---|:---|:---|
@@ -63,16 +63,20 @@ const results = await pipeline(
 | **`回歸風險`** | • 涉及核心緩衝區（`RingBuffer`、`mergedTimeline`）<br>• 涉及生命週期（observer、dispose、listener 註銷）<br>• 涉及全域狀態、公共 API 簽章更動 | • 獨立新檔案且無現有呼叫端<br>• 純局部無狀態 Helper/Extension<br>• 純樣式或純展示 UI 微調 |
 | **`測試覆蓋`** | • 新增業務邏輯、分支條件、演算法<br>• 重構核心路徑或修復特定 Bug | • 純文字/註解更新、純樣式微調<br>• 僅修改 workflow 規範文件或輔助腳本 |
 
-> ⚠️ **Context 警戒收斂**：若 `100k ≤ context ≤ 150k`（依 Token Budget Gate 警戒區間；`context > 150k` 則強制切 session），為防中斷，一律收斂為僅派發 `correctness` + `過度工程`，其餘維度改由主 Reviewer 親自速審。
+> ⚠️ **Context 巡航降載收斂**：若主對話處於**巡航降載區**（定義見 [`token-budget-gate.md`](token-budget-gate.md)；進入**超限區**則強制切 session），為防中斷與品質劣化，一律收斂為僅派發 `correctness` + `過度工程`，其餘維度改由主 Reviewer 親自速審。
 
 ### 2. 動態派發腳本範例
 
 ```js
 // 依據 diff 觸及檔案與特徵動態建構專門 lens
 // （各 diffTouches* 特徵布林值由 Agent 於 STAGE 3 檢驗 git diff 時，依據上方「Lens 派發判準矩陣」對照判定）
-// 若 context 處於 100k ~ 150k 警戒區間，收斂為空（只派發基線 2 個，其餘主審速審）
+// 若 context 已進入超限區（定義見 token-budget-gate.md），先執行超限區切 session 閉環，不派發審查 lens
+if (isInOverLimitZone) {
+  return // 走 token-budget-gate.md「超限區切 session 閉環」
+}
+// 若 context 處於巡航降載區（定義見 token-budget-gate.md），收斂為空（只派發基線 2 個，其餘主審速審）
 const activeSpecialLenses = []
-if (!isNearTokenBudgetLimit) {
+if (!isInCruisingZone) {
   if (diffTouchesNetworkOrAuthOrSerialization ||
       diffTouchesSensitiveDataMasking ||
       diffTouchesConditionalExports) {
@@ -115,7 +119,7 @@ const findings = results.filter(ok).flatMap(r => r.findings)
 
 > 不變式：審查報告由 reviewer（最強推論）親自產出，**不委派**。多 angle 只是提高召回率的輸入，不取代 reviewer 的最終判斷。退回 STAGE 2 的條件與層級不變。
 >
-> **主審兜底契約（Guard Clause Record）**：專門 Lens 未派發不等於放棄該維度。未派發專門 Lens 的維度，主 Reviewer 必須在審查報告中明載前置免除理由（如：無網路傳輸攻擊面、無跨組件共享狀態），親自覆核兜底，不得假裝該維度不存在。
+> **主審兜底契約（Guard Clause Record）**：專門 Lens 未派發不等於放棄該維度。未派發專門 Lens 的維度，主 Reviewer 必須在審查報告中明載前置免除理由（如：無網路傳輸攻擊面、無跨組件共享狀態，或處於巡航降載區依規收斂），並親自覆核兜底，不得假裝該維度不存在。
 >
 > 「過度工程/可簡化」lens 的 finding 屬獨立類別：僅「plan 未要求的新抽象」或「刪除即嚴格更小 diff 且測試仍過」兩種情況可列 Important 並觸發退回 STAGE 2；其餘列為非阻擋建議。與 correctness/security 衝突時後者勝出。（reviewer 收斂判準詳見 `reviewer.md`。）
 
