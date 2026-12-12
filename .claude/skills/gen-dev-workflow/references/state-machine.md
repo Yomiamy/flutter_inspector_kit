@@ -103,7 +103,7 @@ worktree 建立後改帶 branch slug，不再需要 workflow-id：
 | 時機 | 動作 |
 |------|------|
 | STAGE 0a 啟動（流程剛開始，還沒 worktree，在原 repo 目錄） | `wf-state.sh init` → 腳本產生 `<wf-id>` 並於原 repo 建 `.pending-<wf-id>.json` → 之後進度行都帶 `[<wf-id>]` |
-| STAGE 0b 產出實作計畫後 | 執行 `wf-state.sh set <檔> plan=<計畫路徑>` 綁定計畫（plan-verifier 初審期間若 planner 改寫至新檔，READY 後須重跑 `set plan=<最終路徑>`，STAGE 1 搬運與 STAGE 3 快照皆依 `state.plan`；STAGE 1 `promote` 原樣保留，進 STAGE 3 自動快照 `plan_sha256` 啟用退回計畫更新閘門） |
+| STAGE 0b 產出實作計畫後 | 執行 `wf-state.sh set <檔> plan=<計畫路徑>` 綁定計畫（plan-verifier 初審期間若 planner 改寫至新檔，進入使用者確認前（READY，或第 2 次修正後仍 REVISE 而使用者決定照用）須重跑 `set plan=<最終路徑>`，STAGE 1 搬運與 STAGE 3 快照皆依 `state.plan`；STAGE 1 `promote` 原樣保留，進 STAGE 3 自動快照 `plan_sha256` 啟用退回計畫更新閘門） |
 | STAGE 1 建好 worktree 後 | `wf-state.sh promote <pending-檔> --branch <branch> --dest <worktree>/.claude/workflow-state` → 腳本補上 `branch` 欄位（`workflow_id` 保留，便於追溯）、自動將 `stage` 推進為 `"1"`、寫入新 worktree、刪除原 repo 的 pending 檔；主對話 `cd` 進新 worktree，完成後執行 `stage-done <檔> 1`。 |
 | STAGE 2 起手 | 解析實作計畫總任務數 $N$，執行 `wf-state.sh set <檔> total_tasks=<N>`，啟動 STAGE 3 任務完成度檢驗閘門 |
 | STAGE 1 之後每次寫入 | 對新 worktree 內的 `<branch-slug>.json` 跑 `set` / `stage-done` / `task-done` / `advance`，因 worktree 本身已隔離，零衝突 |

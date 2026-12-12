@@ -17,6 +17,7 @@
     → Task("plan-verifier", "初審實作計畫")
     → 初審不計入修正次數；若 REVISE，退回 planner 修正並重新調用 plan-verifier（最多 2 次修正）
     → 第 2 次修正後的複審仍為 REVISE 時，停止自動處理並交由使用者決策
+    → 暫停確認前（READY 或使用者決定照用）：若 planner 曾改寫至新檔，重跑 wf-state.sh set <檔> plan=<最終路徑>
     → [若 READY] 展示實作計畫 + 初審摘要 → ⏸ 暫停確認
     # STAGE 1：先展示命名，確認後才建立
     → Skill("gen-gh-issue") 依計畫產出 Issue body（五區段 zh-tw）
