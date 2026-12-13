@@ -136,7 +136,7 @@
 
 ## 0. 完成度總覽（Bug 1.x / Gap 2.1–2.5 核對於 2026-07-21 · Gap 2.6 增補於 2026-08-07）
 
-> 狀態依 [`docs/architecture/2026-12-12-gen-dev-workflow-analysis.md`](../architecture/2026-12-12-gen-dev-workflow-analysis.md) 核對標注。✅ 已修 ｜ 🟡 部分 ｜ ⬜ 待修。（原引用 `docs/features/2026-07-18-...`，該檔已隨文件搬遷／改名不存在。）
+> 狀態依 [`docs/architecture/2026-12-13-gen-dev-workflow-analysis.md`](../architecture/2026-12-13-gen-dev-workflow-analysis.md) 核對標注。✅ 已修 ｜ 🟡 部分 ｜ ⬜ 待修。（原引用 `docs/features/2026-07-18-...`，該檔已隨文件搬遷／改名不存在。）
 >
 > **🔍 實查校正 (2026-08-06)**：本註記原寫「`wf-state.sh` 不在本 repo，無法直接讀原始碼，
 > 故以該份 analysis 為權威來源」——**此前提已不成立**。該腳本就在本 repo 的
@@ -1505,13 +1505,14 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 > **⚠️ 注意項數**：本類共 **4 項**，其中 **ACE-FCA 貢獻兩項**（第 1 與第 3）。
 > 曾有一次盤點誤以「每個章節各一項」計數而漏掉第 3 項——**逐項解析的章節數 ≠ 可學項目數**。
 
-1. **🟢 context 主動巡航（ACE-FCA）**｜effort: 低｜價值: **高**
+1. ~~**🟢 context 主動巡航（ACE-FCA）**~~ ✅ **已完成（2026-12-13，Issue #269 / PR #270）**｜effort: 低｜價值: **高**
 
    - **他們怎麼做**：context 刻意壓在 **40–60%**；「context 視窗的內容是你唯一能影響輸出品質的槓桿」。
    - **我們現況**：Token Gate 是**被動剎車**——`<60k` 正常 ／ `60–100k` 提示精簡 ／ `100–150k` 強制走 MCP 委派 ／ `>150k` 才強制 checkpoint 切 session。
    - **🔴 差距**：我們允許 context 一路長到 150k 才動作。**問題是 agent 在 100k–150k 這段已經在高污染區工作了**——那些輸出照樣被 commit、照樣進 PR。等到 150k 才切 session，壞掉的產出早就落地。
    - **附帶價值**：這替一個既有現象提供了機制層面的解釋——**長流程後段品質下滑**。此前只能歸因於「後面的任務比較難」。
    - **判斷：值得做。** 本次研究**唯一的高價值新洞察**。不需新腳本，改 SKILL.md Token Gate 表格的閾值與行為即可。
+   - **✅ 落地實況（2026-12-13，Issue #269 / PR #270）**：以 `references/token-budget-gate.md` 為單一事實來源改寫為三段視窗占比（正常區 `<40%`／巡航降載區 `40–60%`／超限區 `>60%`，僅該檔附 200k 換算），其餘 5 份 workflow 文件（`SKILL.md`、`execution-modes.md`、`workflow-parallel.md`、`delegation-and-parallel.md`、`state-machine.md`）統一以區間語彙引用；未改 `wf-state.sh` schema，補齊 STAGE 3 審查收斂、派發煞車例外與 `chore(wip): [<wf-id>][STAGE <N>]` 續接保護。
 
 2. **🟡 anti-slop session（Hashimoto）**｜effort: 低｜價值: 中
 
@@ -1539,7 +1540,7 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 | 順位 | 項目 | effort | 價值 | 理由 |
 |:---:|:---|:---:|:---:|:---|
 | 1 | **§3 審查槓桿階層** | 極低 | 中 | 投報率最高，改一段提示文字 |
-| 2 | **§1 context 主動巡航** | 低 | 高 | 唯一的高價值新洞察；與順位 1 同屬 SKILL.md 改動，可同批做 |
+| ~~2~~ | ~~**§1 context 主動巡航**~~ ✅ **已於 2026-12-13 完成**（Issue #269 / PR #270） | 低 | 高 | 唯一的高價值新洞察；改寫 `token-budget-gate.md` 為 40–60% 主動巡航單一事實來源並同步 5 份 workflow 引用文件 |
 | ~~3~~ | ~~**§4 Guide→Sensor**~~ ✅ **已於 2026-08-19 完成**（`a557dfc` / Issue #134） | 中 | 高 | 需寫 hook，但 Gap 2.6 有成功範式——實際確如預估，抄 Gap 2.6 的 `exit 2` 範式落地 |
 | 4 | **§2 anti-slop** | 低 | 中 | 條件性，設成可選即可 |
 
@@ -1563,7 +1564,7 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 | **1** | **驗收 fresh session 衛生**（R2） | 🟢 新可學 | 極低 | 只餵 spec+測試+diff、修正後另起新 session。不需第二家廠牌即可吃到多數獨立性收益 |
 | **2** | **改寫機制 6 的理由**（R1） | 🔴 修正文件 | 極低 | 規則不動，理由從「能力不足」改為「同分佈熟悉度」。歪理由會導出錯誤簡化 |
 | **3** | 審查槓桿階層（原順位 1） | 🟢 新可學 | 極低 | 不變 |
-| **4** | context 主動巡航（原順位 2） | 🟢 新可學 | 低 | 不變 |
+| ~~**4**~~ | ~~context 主動巡航（原順位 2）~~ ✅ **已於 2026-12-13 完成**（Issue #269 / PR #270） | 🟢 新可學 | 低 | 實作於 `token-budget-gate.md`（三段視窗占比 `<40% / 40–60% / >60%` 單一事實來源 + 其餘 5 份 workflow 檔統一區間引用，無新腳本，含 `workflow_id` 隔離之 WIP 交接與舊筆記人工確認） |
 | ~~**5**~~ | ~~**確立 Hook Fail-Closed 防禦與退出碼校驗（否決 SubagentStart 阻斷）**（R3/R4）~~ ✅ **已於 2026-10-23 完成** | 🔴 **修正實作** | 低 | 查證證實 `SubagentStart` 屬觀察型事件（exit 2 無法阻擋 subagent 啟動），正式否決改掛 SubagentStart；改為在 `.claude/settings.json` 為 PreToolUse 配置 `"onFailure": "block"` 達成 fail-closed，並強化測試斷言（Issue #220） |
 | ~~**6**~~ | ~~Guide→Sensor：委派 cwd（原順位 3）~~ ✅ **已於 2026-08-19 完成** | 🟢 新可學 | 中 | `wf-guard-delegate-cwd.sh`：pre 端檢查派發 prompt 是否含目標 worktree 絕對路徑，缺失/不符即 `exit 2` 阻擋；post 端以 git status 差集偵測目標 worktree 以外的寫入與新增 commit（只告警不阻斷）。⚠️ **R5 的擴大範圍未做**——偵測建立在 git status 上，只涵蓋主 repo 與已知 worktree，寫入非 git 位置仍偵測不到（該檔檔頭已載明屬另案）。該另案即 §W2，已於 2026-08-30 實查重新定性為 ⏸ 降級待命（Issue #152） |
 | **7** | anti-slop（原順位 4） | 🟡 條件性 | 低 | 不變 |
