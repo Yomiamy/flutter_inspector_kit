@@ -1,6 +1,6 @@
 ---
 name: gen-update-publish-info
-description: 當使用者要為已合入 main 的變更發布新版本——更新版號（pubspec.yaml / lib/src/version.dart / README.md / README.zh-TW.md / CHANGELOG.md）、把使用者可見的新功能同步進 README（英繁雙語）、補上 CHANGELOG、並打 git tag 推上去時使用。觸發語如「更新版本資訊」、「bump 版號」、「調整版號為 vX.Y.Z 下 tag push」、「release vX.Y.Z」、「gen-update-publish-info vX.Y.Z」。
+description: 當使用者要為已合入 main 的變更發布新版本——更新版號（pubspec.yaml / lib/src/version.dart / README.md / README.zh-TW.md / CHANGELOG.md）、把使用者可見的新功能同步進 README（英繁雙語）與 website/src 雙語產品頁、補上 CHANGELOG、並打 git tag 推上去時使用。觸發語如「更新版本資訊」、「bump 版號」、「調整版號為 vX.Y.Z 下 tag push」、「release vX.Y.Z」、「gen-update-publish-info vX.Y.Z」。
 ---
 
 # Gen Update & Publish Info
@@ -12,6 +12,7 @@ description: 當使用者要為已合入 main 的變更發布新版本——更�
 - 輸入格式：`gen-update-publish-info <version>`，例如 `gen-update-publish-info v0.2.4` 或 `0.2.4`。
 - 版號由**使用者明確指定**，skill 不自行猜測或從 commit 推導。未提供時，向使用者詢問目標版號。
 - 記正規化後的版號：`$VERSION`（純語意版號，如 `0.2.4`）、`$TAG`（如 `v0.2.4`）。
+- 記前一發布版本 tag：`$PREV_TAG`（由前置檢查取得，作為計算前後版本差異的基準）。
 - 記當前日期：`$DATE`（`YYYYMM` 格式，如 `202607`），用 `date +%Y%m` 取得，作為 release 分支維度。
 
 ## 前置檢查（缺一不可）
@@ -22,10 +23,12 @@ git status --short               # 工作區必須乾淨；有未 commit 變更�
 gh pr view <PR> --json state,mergedAt   # 若變更來自某 PR，確認已 MERGED
 git checkout main && git pull --ff-only origin main   # 同步最新 main
 grep "^version:" pubspec.yaml     # 確認當前版號
+PREV_TAG=$(git describe --tags --abbrev=0 --match "v*" 2>/dev/null || true)  # 取得前一版本 tag
 ```
 
 - **變更必須已在 main 上**。若對應 PR 尚未合併，停下告知使用者，不在未合併狀態打 tag。
 - 工作區不乾淨 → 停，不要把無關變更混進 release commit。
+- 若 `$PREV_TAG` 為空（首次發布尚無 `v*` tag），改以 `git log --oneline` 與現有 `CHANGELOG.md` 作為對照基準。
 
 ## 流程
 
@@ -48,6 +51,7 @@ Issue 內容格式參考 `gen-gh-issue` 的五區段格式（用繁體中文撰�
 - **B** `lib/src/version.dart`：更新 `packageVersion` 為 `'$VERSION'`（確保 `FlutterInspector.version` 輸出正確版號）。
 - **C** `README.md` & `README.zh-TW.md`：同步最新安裝版號，並更新雙語用法說明（特別是 Dio 攔截器變更與新功能對齊）。
 - **D** `CHANGELOG.md`：新增 `$VERSION` 的 Added/Changed/Fixed 異動清單。
+- **E** `website/src/`（若專案存在且前一版本至目前版本有官網可見變更）：同步更新雙語產品頁內容（必要時一併更新截圖素材與測試）。
 
 ## 排除範圍 (Out of scope)
 - 執行 `flutter pub publish`（由使用者後續手動發布）。
@@ -55,6 +59,7 @@ Issue 內容格式參考 `gen-gh-issue` 的五區段格式（用繁體中文撰�
 ## 驗證方式 (Verification)
 - `flutter analyze` 確保專案無 warning/error。
 - `flutter test` 確保所有單元與 Widget 測試全綠。
+- 若本次有異動 `website/` 或 `doc/screenshots/`，執行 `(cd website && ([ -d node_modules ] || npm ci) && npm run build && npm test)` 確保靜態網站建置與驗證全綠。
 ```
 
 #### 1.2 建立 Issue
@@ -81,15 +86,21 @@ git checkout -b release/$DATE/release-$VERSION main
 | `lib/src/version.dart` | `const String packageVersion = '<舊版>';` → `const String packageVersion = '$VERSION';` |
 | `README.md` | (a) 安裝範例 `flutter_inspector_kit: ^<舊版>` → `^$VERSION`（依實際 package 名）；(b) 把本次 release 影響「怎麼用」的新功能同步進對應章節（見步驟 4） |
 | `README.zh-TW.md` | (a) 若專案存在此檔，安裝範例同步為 `^$VERSION`；(b) 全面以繁體中文同步與 `README.md` 對應的功能表格與用法章節 |
-| `CHANGELOG.md` | 在最上方新增 `## $VERSION` 區塊（見步驟 5） |
+| `CHANGELOG.md` | 在最上方新增 `## $VERSION` 區塊（見步驟 6） |
+
+> `website/src/` **刻意不寫入版本號**（`website/test/` 會攔截寫死的版本字串），僅依前後版本差異於步驟 5 同步產品內容。
 
 ### 4. 同步 README 與 README.zh-TW.md 的功能描述
 
 版號改完後，檢查本次 release 是否有功能需要在 README 與 README.zh-TW.md 反映。**範圍：只同步會影響使用者「怎麼用」的改動**——新 API、新建構子參數、新 Usage 步驟、既有用法的行為變更。
 
 ```bash
-git log --oneline <上個 tag 或 main 分歧點>..HEAD   # 對照本次 release 的 commits
-grep -n "^## \|^### " README.md                     # 盤點 README 既有章節結構
+if [ -n "$PREV_TAG" ]; then
+  git log --oneline "$PREV_TAG..HEAD"   # 對照前一版本至今的 commits
+else
+  git log --oneline
+fi
+grep -n "^## \|^### " README.md         # 盤點 README 既有章節結構
 ```
 
 > [!IMPORTANT]
@@ -105,7 +116,52 @@ grep -n "^## \|^### " README.md                     # 盤點 README 既有章節
 - **移除的 API**：把 README 中引用該 API 的段落一併刪除或改寫，避免文件指向不存在的東西。
 - **只是 bug fix / 視覺微調**：通常 README 無需改，跳過即可。
 
-### 5. 撰寫 CHANGELOG 區塊
+### 5. 依版本差異同步 `website/src` 網頁內容
+
+若專案存在 `website/src/`，依據前一版本（`$PREV_TAG`）與目前版本的差異，評估並同步雙語產品介紹頁內容。
+
+#### 5.1 盤點前後版本差異
+
+```bash
+if [ -n "$PREV_TAG" ]; then
+  git log --oneline "$PREV_TAG..HEAD"
+  git diff --stat "$PREV_TAG" -- lib/ doc/screenshots/ README.md README.zh-TW.md
+else
+  git log --oneline
+fi
+```
+
+> 使用 `git diff "$PREV_TAG"`（而非 `"$PREV_TAG..HEAD"`），以同時納入步驟 4 剛在工作區完成的雙語 README 變更。針對有變動的關鍵檔案再以 `git diff "$PREV_TAG" -- <path>` 檢視具體差異。若尚無 `$PREV_TAG`，改檢視完整 `README.md` / `README.zh-TW.md` 與既有 `website/src/data/site.ts` 比對缺漏。
+
+#### 5.2 判斷更新範圍與落點
+
+產品頁的單一資料來源是 `website/src/data/site.ts`（`SITE_DATA.en`、`SITE_DATA['zh-tw']`、`INSTALL`、`SITE_META`、`SCREENSHOTS`）；除非需要調整版面結構或視覺配置，否則不需改動 `.astro` 元件或 `global.css`。
+
+| 差異類型 | `website/src` 更新動作 |
+|----------|------------------------|
+| **使用者可見的新功能／能力**（新分頁、新擷取來源、新操作功能） | 同步補入 `SITE_DATA.en` 與 `SITE_DATA['zh-tw']` 對應的 `sections`（`lead` / `points`）；若影響核心定位，同步檢查 `seo.description` 與 `hero.lead`。 |
+| **新增 opt-in 能力或預設遮罩項** | 核對並更新 `SITE_DATA.{en,'zh-tw'}.pledges.items` 中對應的承諾說明。 |
+| **既有功能行為變更或移除** | 就地改寫或移除 `SITE_DATA` 兩語系的過時敘述，不留下與新版矛盾的描述。 |
+| **初始化／安裝流程或 Android setup 標題變更** | 同步更新 `INSTALL.initSnippet`、`SITE_DATA.{en,'zh-tw'}.install`；若英文 `README.md` 對應錨點標題改名，一併更新 `SITE_META.androidSetupUrl`。 |
+| **`doc/screenshots/` 截圖異動** | 若僅替換既有截圖內容，執行 `(cd website && ([ -d node_modules ] || npm ci) && npm run prepare:assets)` 更新 `website/public/` 與 `website/assets-source.json`；若新增或刪除截圖，須同步更新 `SCREENSHOTS`、兩語系 `SITE_DATA` 引用與 `alt`，並調整 `website/test/site-data.test.mjs` 的截圖數量斷言後再跑 `prepare:assets`。 |
+| **純 bug fix／內部 refactor／僅版號 bump** | 產品頁不需變動，直接跳過此步驟。 |
+
+#### 5.3 官網不變式與驗證（違反將導致 CI 失敗）
+
+更新 `website/src/` 時必須遵守 `website/test/` 強制把關的所有規則：
+- **雙語結構 1:1 對齊**：`SITE_DATA.en` 與 `SITE_DATA['zh-tw']` 的 key、陣列長度與 `id` 必須完全一致。
+- **嚴禁寫死版本號**：`SITE_DATA`、`INSTALL` 與 `.astro` 不可出現 `\d+\.\d+\.\d+` 或 `flutter_inspector_kit: ^x.y.z`。
+- **嚴禁 Markdown 反引號**：`SITE_DATA` 文案字串不可包含 `` ` ``。
+- **連結與截圖完整**：所有外部連結須為 `https://`；`SCREENSHOTS` 每張圖在兩語系各引用一次且具備非空 `alt`。
+- **維持精簡產品敘事**：只反映產品層級的能力與最小初始化，不把完整 API 文件搬上官網（細節仍由 README 與 pub.dev 承接）。
+
+只要本次有異動 `website/` 或 `doc/screenshots/`，**必須在本機驗證通過**後才可進入後續提交：
+
+```bash
+(cd website && ([ -d node_modules ] || npm ci) && npm run build && npm test)
+```
+
+### 6. 撰寫 CHANGELOG 區塊
 
 分析 release 涵蓋的 commits，**只收錄使用者可見的改動**，依類別分組（沿用既有 CHANGELOG 的英文 + `### Added/Changed/Fixed` 慣例）：
 
@@ -114,9 +170,9 @@ grep -n "^## \|^### " README.md                     # 盤點 README 既有章節
 - **Fixed**：bug 修正。
 - **排除純內部 refactor**（如重構 private helper 簽名）——使用者不可見，不寫進 CHANGELOG。
 
-### 6. 使用 gen-pr 規範產出 PR 描述並關聯 Issue
+### 7. 使用 gen-pr 規範產出 PR 描述並關聯 Issue
 
-#### 6.1 生成 PR 描述草稿
+#### 7.1 生成 PR 描述草稿
 PR 描述格式必須嚴格遵循 `gen-pr` skill 的規範，以繁體中文撰寫，包含連結至剛才建立的 Release Issue，並 wrapped 於 fenced `md` code block 中：
 
 ```markdown
@@ -124,28 +180,32 @@ PR 描述格式必須嚴格遵循 `gen-pr` skill 的規範，以繁體中文撰�
 [#$ISSUE_ID](https://github.com/Yomiamy/flutter_inspector_kit/issues/$ISSUE_ID) Release: Version $VERSION
 
 **[修正問題]**
-發布新版 `$VERSION`，整合最近合併入 `main` 的變更，並同步更新 `pubspec.yaml`、雙語說明文件與變更日誌。
+發布新版 `$VERSION`，整合最近合併入 `main` 的變更，並同步更新 `pubspec.yaml`、雙語說明文件、官網內容（如有變更）與變更日誌。
 
 **[修正方式]**
 1. **`pubspec.yaml`**：更新版本號為 `$VERSION`。
 2. **`lib/src/version.dart`**：更新 `packageVersion` 為 `'$VERSION'`。
 3. **`README.md`**：更新安裝版號為 `^$VERSION`，新增相關功能用法說明與多 Dio 實例接線示範。
 4. **`README.zh-TW.md`**：同步更新安裝版號至 `^$VERSION`，並以繁體中文完整對齊最新章節與功能說明（若專案存在）。
-5. **`CHANGELOG.md`**：新增 `$VERSION` 的版本日誌，分類記錄各項 Added/Changed/Fixed 異動。
+5. **`website/src/`**：依前一版本（`$PREV_TAG`，首次發布則對照現有文件）至 `$VERSION` 的差異同步雙語產品頁內容（若無官網可見變更則改為註明無須異動；若有截圖更新則補述 `website/public/`、`website/assets-source.json` 及必要時的 `website/test/site-data.test.mjs`）。
+6. **`CHANGELOG.md`**：新增 `$VERSION` 的版本日誌，分類記錄各項 Added/Changed/Fixed 異動。
 ```
 
-#### 6.2 暫停與發布
+#### 7.2 暫停與發布
 1. **暫停點**：展示 PR 描述草稿，詢問使用者是否確認。
-2. **建立 PR**：使用者確認後，執行以下指令將分支推送到 remote 並建立 PR：
+2. **建立 PR**：使用者確認後，先確認 `git status --short` 僅含本次預期變更（若有異動 `website/`，僅 stage 本次實際修改的 `website/src/` 與必要時重新產生的 `website/public/`、`website/assets-source.json`、`website/test/`），再執行以下指令將分支推送到 remote 並建立 PR：
    ```bash
-   git add pubspec.yaml lib/src/version.dart README.md CHANGELOG.md $([ -f README.zh-TW.md ] && echo README.zh-TW.md)
+   git add pubspec.yaml lib/src/version.dart README.md CHANGELOG.md \
+     $([ -f README.zh-TW.md ] && echo README.zh-TW.md)
+   # 若步驟 5 有異動 website/，補加實際修改的檔案（例如 website/src/data/site.ts 及必要時的 website/public/ website/assets-source.json website/test/site-data.test.mjs）
    git commit -m "chore(release): bump version to $VERSION"
    git push -u origin release/$DATE/release-$VERSION
    gh pr create --base main --head release/$DATE/release-$VERSION --title "chore(release): bump version to $VERSION" --body "<上述生成的 PR Body Markdown>"
    ```
+   > 若 PR 包含 `website/**` 或 `doc/screenshots/**` 變更，建立 PR 時會先觸發 `.github/workflows/website.yml` 執行建置與驗證，合併進 `main` 後會自動部署至 Firebase Hosting。
 3. **暫停點**：展示 PR 連結，問使用者要自行 review 合併，還是要 skill 幫忙 `gh pr merge`。
 
-### 7. 合併後才打 tag（順序不可顛倒）
+### 8. 合併後才打 tag（順序不可顛倒）
 
 PR 合併進 main 後：
 
@@ -172,5 +232,6 @@ git ls-remote --tags origin $TAG  # 驗證 tag 已上 remote
 | 開分支 | `release/$DATE/release-$VERSION` from main | 不在 main 直接工作 |
 | 改版號與雙語文檔 | pubspec / lib/src/version.dart / README / README.zh-TW.md / CHANGELOG | 確保繁中文檔不落後，與英文版同步 |
 | 多 Dio 示範 | 在 README 特別強調多個不同 Dio 實例的攔截器配置 | 確保文檔能對應真實的多 Dio 情境 |
+| 同步官網 | 依 `$PREV_TAG` 差異同步 `website/src/data/site.ts`（雙語）並於 subshell 跑 `npm run build && npm test` | 不寫死版本號、不用反引號、兩語系 1:1 結構一致 |
 | PR | 用 `gen-pr` 格式（Summary / 修正問題 / 修正方式）建 PR 且關聯 Issue | 確保 PR 的雙向關聯 |
 | tag | 合併後打在 merge commit、push | **先合併才打 tag** |
