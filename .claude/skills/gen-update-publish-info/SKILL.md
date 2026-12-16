@@ -1,6 +1,6 @@
 ---
 name: gen-update-publish-info
-description: 當使用者要為已合入 main 的變更發布新版本——更新版號（pubspec.yaml / lib/src/version.dart / README.md / README.zh-TW.md / CHANGELOG.md）、把使用者可見的新功能同步進 README（英繁雙語）與 website/src 雙語產品頁、補上 CHANGELOG、並打 git tag 推上去時使用。觸發語如「更新版本資訊」、「bump 版號」、「調整版號為 vX.Y.Z 下 tag push」、「release vX.Y.Z」、「gen-update-publish-info vX.Y.Z」。
+description: 當使用者要為已合入 main 的變更發布新版本、更新發版資訊或準備 release tag 時使用。觸發語如「更新版本資訊」、「bump 版號」、「調整版號為 vX.Y.Z 下 tag push」、「release vX.Y.Z」、「gen-update-publish-info vX.Y.Z」。
 ---
 
 # Gen Update & Publish Info
@@ -22,12 +22,19 @@ git branch --show-current        # 確認所在分支
 git status --short               # 工作區必須乾淨；有未 commit 變更先停下問使用者
 gh pr view <PR> --json state,mergedAt   # 若變更來自某 PR，確認已 MERGED
 git checkout main && git pull --ff-only origin main   # 同步最新 main
-grep "^version:" pubspec.yaml     # 確認當前版號
-PREV_TAG=$(git describe --tags --abbrev=0 --match "v*" 2>/dev/null || true)  # 取得前一版本 tag
+git fetch --tags origin          # 同步遠端 tags，失敗即中止
+grep "^version:" pubspec.yaml    # 確認當前版號
+TAGS=$(git tag -l 'v*')          # 先確認是否已有任何 v* tag（指令失敗即中止）
+if [ -n "$TAGS" ]; then
+  PREV_TAG=$(git describe --tags --abbrev=0 --match "v*")  # 有既有 v* tag 時直接執行，遇 shallow clone／歷史缺損等錯誤即中止
+else
+  PREV_TAG=""  # 首次發布尚無任何 v* tag
+fi
 ```
 
 - **變更必須已在 main 上**。若對應 PR 尚未合併，停下告知使用者，不在未合併狀態打 tag。
 - 工作區不乾淨 → 停，不要把無關變更混進 release commit。
+- 當 `$PREV_TAG` 非空時，須確認 `$PREV_TAG` 與 `pubspec.yaml` 當前版號一致（`v<當前版號>`）；若不一致，代表前一已合併的發布尚未完成打 tag 或存在重疊發版，先補打對應 tag 再啟動本次發布。
 - 若 `$PREV_TAG` 為空（首次發布尚無 `v*` tag），改以 `git log --oneline` 與現有 `CHANGELOG.md` 作為對照基準。
 
 ## 流程
@@ -59,7 +66,7 @@ Issue 內容格式參考 `gen-gh-issue` 的五區段格式（用繁體中文撰�
 ## 驗證方式 (Verification)
 - `flutter analyze` 確保專案無 warning/error。
 - `flutter test` 確保所有單元與 Widget 測試全綠。
-- 若本次有異動 `website/` 或 `doc/screenshots/`，執行 `(cd website && ([ -d node_modules ] || npm ci) && npm run build && npm test)` 確保靜態網站建置與驗證全綠。
+- 若本次有異動 `website/` 或 `doc/screenshots/`，執行 `(cd website && npm ci && npm run build && npm test)` 確保靜態網站建置與驗證全綠。
 ```
 
 #### 1.2 建立 Issue
@@ -142,8 +149,8 @@ fi
 | **使用者可見的新功能／能力**（新分頁、新擷取來源、新操作功能） | 同步補入 `SITE_DATA.en` 與 `SITE_DATA['zh-tw']` 對應的 `sections`（`lead` / `points`）；若影響核心定位，同步檢查 `seo.description` 與 `hero.lead`。 |
 | **新增 opt-in 能力或預設遮罩項** | 核對並更新 `SITE_DATA.{en,'zh-tw'}.pledges.items` 中對應的承諾說明。 |
 | **既有功能行為變更或移除** | 就地改寫或移除 `SITE_DATA` 兩語系的過時敘述，不留下與新版矛盾的描述。 |
-| **初始化／安裝流程或 Android setup 標題變更** | 同步更新 `INSTALL.initSnippet`、`SITE_DATA.{en,'zh-tw'}.install`；若英文 `README.md` 對應錨點標題改名，一併更新 `SITE_META.androidSetupUrl`。 |
-| **`doc/screenshots/` 截圖異動** | 若僅替換既有截圖內容，執行 `(cd website && ([ -d node_modules ] || npm ci) && npm run prepare:assets)` 更新 `website/public/` 與 `website/assets-source.json`；若新增或刪除截圖，須同步更新 `SCREENSHOTS`、兩語系 `SITE_DATA` 引用與 `alt`，並調整 `website/test/site-data.test.mjs` 的截圖數量斷言後再跑 `prepare:assets`。 |
+| **初始化／安裝流程或 Android setup 標題變更** | 同步更新 `INSTALL.addCommand`、`INSTALL.initSnippet`、`SITE_DATA.{en,'zh-tw'}.install`；若英文 `README.md` 對應錨點標題改名，一併更新 `SITE_META.androidSetupUrl`。 |
+| **`doc/screenshots/` 截圖異動** | 若僅替換既有截圖內容，執行 `(cd website && npm ci && npm run prepare:assets)` 更新 `website/public/` 與 `website/assets-source.json`；若新增、改名或刪除截圖，須同步更新 `SCREENSHOTS`、兩語系 `SITE_DATA` 引用與 `alt`，並調整 `website/test/site-data.test.mjs` 的截圖數量斷言後再跑 `prepare:assets`。另注意 `home`、`network`、`diagnostic-report`、`console` 四張截圖被 `website/scripts/prepare-assets.mjs` 直接引用（用於推導輸出路徑與合成 `og-card.png`），若移除或改名其中任一張須同步更新該腳本。 |
 | **純 bug fix／內部 refactor／僅版號 bump** | 產品頁不需變動，直接跳過此步驟。 |
 
 #### 5.3 官網不變式與驗證（違反將導致 CI 失敗）
@@ -158,7 +165,7 @@ fi
 只要本次有異動 `website/` 或 `doc/screenshots/`，**必須在本機驗證通過**後才可進入後續提交：
 
 ```bash
-(cd website && ([ -d node_modules ] || npm ci) && npm run build && npm test)
+(cd website && npm ci && npm run build && npm test)
 ```
 
 ### 6. 撰寫 CHANGELOG 區塊
@@ -193,16 +200,16 @@ PR 描述格式必須嚴格遵循 `gen-pr` skill 的規範，以繁體中文撰�
 
 #### 7.2 暫停與發布
 1. **暫停點**：展示 PR 描述草稿，詢問使用者是否確認。
-2. **建立 PR**：使用者確認後，先確認 `git status --short` 僅含本次預期變更（若有異動 `website/`，僅 stage 本次實際修改的 `website/src/` 與必要時重新產生的 `website/public/`、`website/assets-source.json`、`website/test/`），再執行以下指令將分支推送到 remote 並建立 PR：
+2. **建立 PR**：使用者確認後，先確認 `git status --short` 僅含本次預期變更（若有異動官網或截圖，僅 stage 本次實際異動的檔案：所有異動的 `website/src/` 檔案〔含 `site.ts` 及必要時改動的 `.astro` / `global.css`〕、重新產生的 `website/public/` 與 `website/assets-source.json`、必要時更新的 `website/test/site-data.test.mjs` 與 `website/scripts/prepare-assets.mjs`，以及若於本發版分支直接更新截圖來源時的 `doc/screenshots/`），再執行以下指令將分支推送到 remote 並建立 PR：
    ```bash
    git add pubspec.yaml lib/src/version.dart README.md CHANGELOG.md \
      $([ -f README.zh-TW.md ] && echo README.zh-TW.md)
-   # 若步驟 5 有異動 website/，補加實際修改的檔案（例如 website/src/data/site.ts 及必要時的 website/public/ website/assets-source.json website/test/site-data.test.mjs）
+   # 若步驟 5 有異動官網或截圖，補加所有本次實際修改的檔案（例如 website/src/ 下異動的 site.ts / .astro / global.css，以及必要時的 website/public/ website/assets-source.json website/test/site-data.test.mjs website/scripts/prepare-assets.mjs doc/screenshots/）
    git commit -m "chore(release): bump version to $VERSION"
    git push -u origin release/$DATE/release-$VERSION
    gh pr create --base main --head release/$DATE/release-$VERSION --title "chore(release): bump version to $VERSION" --body "<上述生成的 PR Body Markdown>"
    ```
-   > 若 PR 包含 `website/**` 或 `doc/screenshots/**` 變更，建立 PR 時會先觸發 `.github/workflows/website.yml` 執行建置與驗證，合併進 `main` 後會自動部署至 Firebase Hosting。
+   > 若 PR 包含 `website/**` 或 `doc/screenshots/**` 變更，建立 PR 時會先觸發 `.github/workflows/website.yml` 執行建置與驗證；合併進 `main` 後僅在已設定 repo secret `FIREBASE_SERVICE_ACCOUNT_JSON` 時才會自動部署至 Firebase Hosting，若未設定則會跳過部署並於 GitHub Step Summary 提示（不會報錯，發版後須留意是否實際部署）。
 3. **暫停點**：展示 PR 連結，問使用者要自行 review 合併，還是要 skill 幫忙 `gh pr merge`。
 
 ### 8. 合併後才打 tag（順序不可顛倒）
@@ -232,6 +239,6 @@ git ls-remote --tags origin $TAG  # 驗證 tag 已上 remote
 | 開分支 | `release/$DATE/release-$VERSION` from main | 不在 main 直接工作 |
 | 改版號與雙語文檔 | pubspec / lib/src/version.dart / README / README.zh-TW.md / CHANGELOG | 確保繁中文檔不落後，與英文版同步 |
 | 多 Dio 示範 | 在 README 特別強調多個不同 Dio 實例的攔截器配置 | 確保文檔能對應真實的多 Dio 情境 |
-| 同步官網 | 依 `$PREV_TAG` 差異同步 `website/src/data/site.ts`（雙語）並於 subshell 跑 `npm run build && npm test` | 不寫死版本號、不用反引號、兩語系 1:1 結構一致 |
+| 同步官網 | 依 `$PREV_TAG` 差異同步 `website/src/data/site.ts`（雙語）並於 subshell 跑 `npm ci && npm run build && npm test` | 不寫死版本號、不用反引號、兩語系 1:1 結構一致 |
 | PR | 用 `gen-pr` 格式（Summary / 修正問題 / 修正方式）建 PR 且關聯 Issue | 確保 PR 的雙向關聯 |
 | tag | 合併後打在 merge commit、push | **先合併才打 tag** |
