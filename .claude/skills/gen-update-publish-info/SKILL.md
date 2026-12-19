@@ -56,7 +56,7 @@ Issue 內容格式參考 `gen-gh-issue` 的五區段格式（用繁體中文撰�
 ## 修復方案 (Fix)
 - **A** `pubspec.yaml`：升級 `version` 至 `$VERSION`。
 - **B** `lib/src/version.dart`：更新 `packageVersion` 為 `'$VERSION'`（確保 `FlutterInspector.version` 輸出正確版號）。
-- **C** `README.md` & `README.zh-TW.md`：同步最新安裝版號，並更新雙語用法說明（特別是 Dio 攔截器變更與新功能對齊）。
+- **C** `README.md` & `README.zh-TW.md`：同步最新安裝版號，更新雙語用法說明（特別是 Dio 攔截器變更與新功能對齊），並評估是否需更新功能截圖。
 - **D** `CHANGELOG.md`：新增 `$VERSION` 的 Added/Changed/Fixed 異動清單。
 - **E** `website/src/`（若專案存在且前一版本至目前版本有官網可見變更）：同步更新雙語產品頁內容（必要時一併更新截圖素材與測試）。
 
@@ -123,6 +123,33 @@ grep -n "^## \|^### " README.md         # 盤點 README 既有章節結構
 - **移除的 API**：把 README 中引用該 API 的段落一併刪除或改寫，避免文件指向不存在的東西。
 - **只是 bug fix / 視覺微調**：通常 README 無需改，跳過即可。
 
+#### 功能截圖更新評估（暫停詢問開發者）
+
+若專案包含 `doc/screenshots/` 或 README 截圖區塊（`README.md` 的 `## 📱 Screenshots`／`README.zh-TW.md` 的 `## 📱 螢幕截圖`），在完成功能文字同步後、進入步驟 5 之前，分析本次變更是否有適合更新或新增的功能截圖：
+
+```bash
+if [ -d doc/screenshots ]; then
+  ls -1 doc/screenshots/
+fi
+if [ -n "$PREV_TAG" ]; then
+  git diff --stat "$PREV_TAG..HEAD" -- lib/ doc/screenshots/
+else
+  git log --oneline
+fi
+```
+
+依前後版本差異比對現有截圖清單（若 `doc/screenshots/` 中某張圖已於 `$PREV_TAG..HEAD` 的既有 commit 更新過，標註「已更新」避免重複詢問），將候選項目分類（僅挑具明顯視覺變化或代表性的功能，不為微小間距或純文案微調打擾開發者）：
+- **建議替換既有截圖**：既有畫面有可見 UI 改版、新增關鍵元件／標記／區塊（標明既有檔名，如 `doc/screenshots/Screenshot_network_detail.png`）。
+- **建議新增截圖**：本次新增獨立且具視覺代表性的功能、分頁或互動疊層（提出建議檔名 `Screenshot_<feature>.png` 與畫面重點）。
+- **建議移除截圖**：對應功能或畫面已移除。
+- **無適合更新項目**（僅純 API、非視覺行為、bug fix 或內部 refactor）：簡要說明「本次無須更新截圖」後直接跳過詢問，進入步驟 5。
+
+**暫停點（僅當存在候選截圖時觸發）**：向開發者條列建議清單（對應檔名、類型「替換／新增／移除」、關聯功能與建議呈現重點），**詢問開發者本次要更新哪些截圖**（全選／挑選部分／本次略過）：
+- 開發者選擇**略過** → 直接進入步驟 5。
+- 開發者選擇**更新或移除** → 替換／新增時待開發者將新截圖放入 `doc/screenshots/` 並核對檔名；移除時刪除對應檔案（改名或移除時若涉及 `home`、`network`、`diagnostic-report`、`console`，於步驟 5 須同步更新 `website/scripts/prepare-assets.mjs`）：
+  - **僅替換既有檔案**：README 圖片連結不變，直接進入步驟 5（由步驟 5 重新產生官網素材）。
+  - **新增／改名／移除截圖**：同步更新 `README.md`（`## 📱 Screenshots`）與 `README.zh-TW.md`（`## 📱 螢幕截圖`，若存在）的 3 欄截圖表格（雙語標題 1:1 對齊，沿用 `<img width="200" src="https://github.com/Yomiamy/flutter_inspector_kit/blob/main/doc/screenshots/<檔名>?raw=true"/>` 連結格式），再進入步驟 5 同步至 `website/`。
+
 ### 5. 依版本差異同步 `website/src` 網頁內容
 
 若專案存在 `website/src/`，依據前一版本（`$PREV_TAG`）與目前版本的差異，評估並同步雙語產品介紹頁內容。
@@ -136,9 +163,10 @@ if [ -n "$PREV_TAG" ]; then
 else
   git log --oneline
 fi
+git status --short -- doc/screenshots/  # 納入步驟 4 新放入的未追蹤截圖
 ```
 
-> 使用 `git diff "$PREV_TAG"`（而非 `"$PREV_TAG..HEAD"`），以同時納入步驟 4 剛在工作區完成的雙語 README 變更。針對有變動的關鍵檔案再以 `git diff "$PREV_TAG" -- <path>` 檢視具體差異。若尚無 `$PREV_TAG`，改檢視完整 `README.md` / `README.zh-TW.md` 與既有 `website/src/data/site.ts` 比對缺漏。
+> 使用 `git diff "$PREV_TAG"`（而非 `"$PREV_TAG..HEAD"`）搭配 `git status --short -- doc/screenshots/`，以同時納入步驟 4 剛在工作區完成的雙語 README 與截圖變更（含新加入的未追蹤 PNG）。針對有變動的關鍵檔案再以 `git diff "$PREV_TAG" -- <path>` 檢視具體差異。若尚無 `$PREV_TAG`，改檢視完整 `README.md` / `README.zh-TW.md` 與既有 `website/src/data/site.ts` 比對缺漏。
 
 #### 5.2 判斷更新範圍與落點
 
@@ -192,8 +220,8 @@ PR 描述格式必須嚴格遵循 `gen-pr` skill 的規範，以繁體中文撰�
 **[修正方式]**
 1. **`pubspec.yaml`**：更新版本號為 `$VERSION`。
 2. **`lib/src/version.dart`**：更新 `packageVersion` 為 `'$VERSION'`。
-3. **`README.md`**：更新安裝版號為 `^$VERSION`，新增相關功能用法說明與多 Dio 實例接線示範。
-4. **`README.zh-TW.md`**：同步更新安裝版號至 `^$VERSION`，並以繁體中文完整對齊最新章節與功能說明（若專案存在）。
+3. **`README.md`**：更新安裝版號為 `^$VERSION`，新增相關功能用法說明與多 Dio 實例接線示範（如有截圖異動則補述 `doc/screenshots/` 與 Screenshots 區塊更新）。
+4. **`README.zh-TW.md`**：同步更新安裝版號至 `^$VERSION`，並以繁體中文完整對齊最新章節、功能說明與截圖表（若專案存在）。
 5. **`website/src/`**：依前一版本（`$PREV_TAG`，首次發布則對照現有文件）至 `$VERSION` 的差異同步雙語產品頁內容（若無官網可見變更則改為註明無須異動；若有截圖更新則補述 `website/public/`、`website/assets-source.json` 及必要時的 `website/test/site-data.test.mjs`）。
 6. **`CHANGELOG.md`**：新增 `$VERSION` 的版本日誌，分類記錄各項 Added/Changed/Fixed 異動。
 ```
@@ -239,6 +267,7 @@ git ls-remote --tags origin $TAG  # 驗證 tag 已上 remote
 | 開分支 | `release/$DATE/release-$VERSION` from main | 不在 main 直接工作 |
 | 改版號與雙語文檔 | pubspec / lib/src/version.dart / README / README.zh-TW.md / CHANGELOG | 確保繁中文檔不落後，與英文版同步 |
 | 多 Dio 示範 | 在 README 特別強調多個不同 Dio 實例的攔截器配置 | 確保文檔能對應真實的多 Dio 情境 |
+| 評估功能截圖 | 對照 `$PREV_TAG..HEAD` 分析是否需替換／新增 `README.md` 功能截圖，有候選時暫停詢問開發者 | 雙語截圖表 1:1 對齊；更新後於步驟 5 同步至 `website/` |
 | 同步官網 | 依 `$PREV_TAG` 差異同步 `website/src/data/site.ts`（雙語）並於 subshell 跑 `npm ci && npm run build && npm test` | 不寫死版本號、不用反引號、兩語系 1:1 結構一致 |
 | PR | 用 `gen-pr` 格式（Summary / 修正問題 / 修正方式）建 PR 且關聯 Issue | 確保 PR 的雙向關聯 |
 | tag | 合併後打在 merge commit、push | **先合併才打 tag** |
