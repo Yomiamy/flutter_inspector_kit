@@ -3,6 +3,14 @@
 > **📝 合併紀錄**：
 > 本文件整併了 `2026-07-17` 與 `2026-07-30` 的腦力激盪記錄。依據時間軸與完成度，前半部記錄歷史遺留 Bug、流程漏洞的分析與修復；後半部基於系統穩固的基礎，進行開源多 Agent 框架的深度比對，並提出 2.0 架構的具體優化提案。
 >
+> **📌 2026-12-20 上游最新版排查（R1）與本機實況核對（R2，`HEAD=cc5e7e0`）總覽**：
+> - **R1 上游追蹤（22 個具名對象實地查證）**：
+>   - **主對標體系（§5–§11）**：`addyosmani/agent-skills` 進版至 `0.6.20` (`6d9652e`, 125,798★, **#361 已於 `0.6.18` `#670` 透過 `sync-shared-references.js` 解決**)；`mattpocock/skills` `v1.3.2` / `HEAD=6634aff` (353,061★, `chief-of-staff` 更名為 `ea` `#1612`、刪除 `GLOSSARY-FORMAT.md` `#1565`)；`Nanako0129/pilotfish` `v1.8.0` / `HEAD=78ce4c3` (723★, 新增 `docs/enforcement.md` `line 38` Sensor 路線與 `plugin-agy`/`plugin-pi`)；`cursor/plugins/pstack` `0.15.51` (monorepo `37a77f7` / `pstack/` `aa9d1df`, 26,436★, 刪除 `epistemics.md` `#1236` 與 `check-plan.mjs`/`orchestrate.md` `#1249`，新增 `/no-prose` `#1422` 與 `worker.md` `#1249` → 新增 **E10**)；`fengshao1227/ccg-workflow` `v3.8.4` (`998c9e0a`, 6,004★)；`garrytan/gstack` `v1.113.1.0` / `HEAD=ec10f546` (145,013★, 強化 hook `await stdin` 防 fail-open 與 `gstack-ablation-audit`)；`Fable-Orchestrator` 維持 **HTTP 404 / GraphQL 無法解析**、`100yenadmin` **已封存（`archived: true`）**、其餘 3 個與 `DannyMac180/fable-advisor`（`v5.0.0` `200c2a39`）趨於靜止（生態補充：`Atman36/fable-orchestrator` `v2.61.0` `afe7d4e2` / `docs/deferred-gate` `7b8d899a`）。
+>   - **§2.7 / §3 / §5 / §W5 具名上游**：`obra/superpowers` `v7.1.0` (`522986da`, 340,902★, `#2742` 嚴守 `<20KB`)；`teamwork-preview` 屬 Antigravity runtime 閉源內建功能（無公開 URL，本機 `agy 1.6.1`）；`humanlayer/ACE-FCA` (`da16ab73`, 2,881★)；`bmad-code-org/BMAD-METHOD` `v7.2.1` (`466d3822`, 57,040★)；`dagger/container-use` **2026-12 已正式封存（`archived: true`, `3d952216`, 4,122★）** 驗證 R9 輕量側錄決策正確；`villetakanen/asdlc-io` `v0.27.2` (`79e840f5`, 51★)；`alecnielsen/adversarial-review` (`1fc1f7a7`, 53★)；`devflowinc/uzi` `v0.0.2` (`421685f6`, 583★)；`anthropics/claude-code` `#79798` **CLOSED** / `#76689` **OPEN**。
+> - **R2 本機對位實況（`HEAD=cc5e7e0`）**：`.claude/skills/` **63 個**、`agents/` **15 對**（8 active + 7 孤兒 0 引用）、`gen-dev-workflow/SKILL.md` **301 行 / 16,951 chars / 28,927 bytes** + 8 `references/`（925 行，含 `token-budget-gate.md` 46 行 `<40% / 40–60% / >60%`）、`wf-state.sh` **578 行**（15 子命令 / 14 `case` 分支 / 18 欄 schema / 18 條轉移 / `REWORK_CAP=2`）、**7 支 hook + 10 支測試實跑 10/10 PASS**、`CLAUDE.md:46` **981 tests** 基線；並抓出 **2 項活體缺陷（`S1`, `S2`）與 4 項本地漂移（`Drift-1`–`Drift-4`）**。
+> - **權威全案索引**：全文件所有項目唯一最新狀態、依據路徑與剩餘待開發清單，見文末 [**📊 全案狀態與可開發項目總表（2026-12-20 核對基準）**](#-全案狀態與可開發項目總表2026-12-20-核對基準)。
+>
+>
 > **2026-11-18 新增第九、十、十一部分（外部三大工作流體系實查比對：`ccg-workflow`、`gstack`、`Fable-Orchestrator` 查證與公開 `*/fable-orchestrator` 生態系）**：
 > - **第九部分 `fengshao1227/ccg-workflow`（`v3.7.4`，`HEAD=2f12cc5f7862437e46ff498ad844ca62c65e77aa`，5,982★）**：TS CLI + Go 5.16.0 多模型橋接器 + Hook 抗壓縮注入（`SessionStart`、`UserPromptSubmit`、`PreToolUse updatedInput`）+ `/ccg:go` 10 策略路由 + `dsh-ccg` 機械式檔案衝突拒絕。提煉 **F1–F6 共 6 項**（`PreToolUse(Agent)` `updatedInput` 注入、`SessionStart` 重注入、並行 `owns` 碰撞拒絕、跨模型 Unified Diff 隔離重寫、PBT 不變式萃取、環境健檢 `doctor`）。
 > - **第十部分 `garrytan/gstack`（`v1.100.0.0`，`HEAD=fda9dea79f131d7731259b9275fc82c04387ca37`，141,990★）**：Bun/TS/bash 單人全棧工程工廠（5,615 tree entries、`.tmpl` 多宿主編譯與 preamble 提升、`freeze`/`careful` fail-closed 護欄、`readSettledTranscript` 有限次 `Stop` 契約、`pregate.json` 與三層評測）。提煉 **G1–G6 共 6 項**（`Edit/Write` worktree 凍結 + `Bash` 護欄、settled-transcript `Stop` 門檻、`tree` 雜湊驗收收據 + `origin/main` 基準、`MISSING COVERAGE` 誠實退化 + 雙層 timeout、雙 harness 等價測試 + 寫前防注入遮罩、`Earn Its Place` 63-skill catalog 與 7 孤兒 agent 剪枝）。
@@ -54,9 +62,9 @@
 >
 > **⚠️ 2026-08-06 狀態校正（重要）**：本文件 §5 的 5 項 teamwork-preview 借鏡提案，
 > **實查確認全數已落地**（多數走 Claude `Workflow` 工具，而非提案設想的實作形式），
-> 文件此前仍將其列為「待實施藍圖」。實際剩餘待辦僅 §3 的 4 支基礎腳本，
-> 其中提案 4（`wf-exec.sh`）的前提存疑。**逐項實查證據見文末「📊 落地現況」表**，
-> 各節內文亦已加上校正註記。閱讀本文件時請以該表為狀態依據，勿直接採信各節原標。
+> 文件此前仍將其列為「待實施藍圖」。~~實際剩餘待辦僅 §3 的 4 支基礎腳本，其中提案 4（`wf-exec.sh`）的前提存疑。~~
+> （**2026-12-20 補註**：此句僅為 `2026-08-06` 快照；後經 `2026-08-10` 定案提案 4 `❌ 不採用` 並陸續擴充 Part 3–11，現行權威全案狀態與剩餘待辦請以文末 [**📊 全案狀態與可開發項目總表（2026-12-20 核對基準）**](#-全案狀態與可開發項目總表2026-12-20-核對基準) 為準。）**逐項實查證據見 Part 2 末「📊 落地現況」表與文末全案總表**，
+> 各節內文亦已加上校正註記。閱讀本文件時請以文末總表為最新狀態依據，勿直接採信各節原標。
 
 ---
 
@@ -71,7 +79,7 @@
 | 欄位 | 內容 |
 |:---|:---|
 | **狀態** | ✅ **已修**（2026-08-17，兩處均改為 `sys.exit(2)` 並實測驗證） |
-| **檔案** | `.claude/hooks/wf-guard-stage-check.sh` 第 **111**、**126** 行 |
+| **檔案** | `.claude/hooks/wf-guard-stage-check.sh` 第 **111**、**126** 行（2026-08-16 歷史行號；`2026-12-20 HEAD=cc5e7e0` 現位於第 **112**、**128** 行） |
 | **所在分支** | `main`（檔案就在當前分支，可直接讀原始碼核對） |
 | **原現況** | 兩處阻擋路徑均為 `sys.exit(1)` |
 | **修法** | 改為 `sys.exit(2)`（兩處），並各補一行註解說明 `PreToolUse` 的 exit code 語意 |
@@ -174,7 +182,7 @@
 > 「這個工作流設計的核心品味漏洞在於：它試圖用一堆 Markdown 文字去『說服』LLM 遵守狀態轉移。這就跟寫一份『請不要碰野指針』的安全規範給 C 語言實習生，然後指望程式永遠不會 Segment Fault 一樣荒謬。更糟的是，用來作為防護欄的 Shell 腳本（`wf-state.sh`）本身寫得漏洞百出，在 `set -e` 的環境下一碰就碎。」
 
 ### 🟢 展現好品味的設計 (Good Taste)
-* **Token Budget Gate 的閉環設計**：這解決了長流程下 LLM 的 Context 容易爆炸的**真實問題**。在 >150k 時強制寫入 checkpoints、WIP commit 並交接給新 session 的作法，是極其實用且具彈性的。
+* **Token Budget Gate 的閉環設計**：這解決了長流程下 LLM 的 Context 容易爆炸的**真實問題**。在 >150k（`2026-07-17` 原制；`2026-12-20 HEAD=cc5e7e0` 註：PR #270 後已升級為 `references/token-budget-gate.md` 46L 三段視窗占比 `<40% / 40–60% / >60%`）時強制寫入 checkpoints、WIP commit 並交接給新 session 的作法，是極其實用且具彈性的。
 * **基於 Worktree 的多流程並行隔離**：透過 `git worktree` 將不同分支的開發徹底隔離在獨立的工作區中。這從**資料結構**與**目錄實體**上直接消滅了並行衝突的可能，而不是試圖用複雜的鎖（Lock）去修補它。這正是簡化資料結構以消除特殊情況的典範。
 
 ### 🔴 湊合與糟糕的設計 (Bad Taste)
@@ -482,7 +490,7 @@ STAGE 0a/0b 產出的功能規格（`docs/features/...`）與實作計畫（`doc
 - 用**複製**不用 commit + cherry-pick：規劃文件在原 repo 尚未 commit，~~複製後由 STAGE 2 的實作 commit 一併帶進 branch~~ → **複製過去後在 worktree 中呼叫 `gen-commit` 將文件 commit**，不需在 base branch 上多留一個 commit。
 - 複製後驗證兩檔案都存在於新 worktree，缺任一個就停下回報，**並於確認存在後執行 `gen-commit`，不要帶著未 commit 的狀態進 STAGE 2**。
 - **路徑維持 repo 相對路徑不變**（例 `docs/plans/2026-05-03-cart.md`），所以 state 檔的 `spec`/`plan` 欄位**不需改寫**，切目錄後自然指向新 worktree 內的同名檔——這正好解掉本節「問題」段落擔心的路徑失效。
-- 原 repo 的那兩份留著不刪：它們是規劃階段的產物，刪除等於在使用者還沒確認流程走完前銷毀資料。
+- ~~原 repo 的那兩份留著不刪：它們是規劃階段的產物，刪除等於在使用者還沒確認流程走完前銷毀資料。~~（**2026-12-20 實查更正**：現行 `.claude/skills/gen-dev-workflow/references/branch-worktree-rules.md:30-60` 已改為在 worktree `gen-commit` 後，以 `git hash-object` vs `rev-parse HEAD:<path>` 逐檔比對 blob hash，相符即刪除原 repo 檔案以防孤兒殘留。）
 - issue-id 路徑（跳過 STAGE 0a/0b）沒有這兩份文件，本步驟略過。
 
 > **📌 兩處更正的意義**：commit 時機從「留到 STAGE 2 順便」收緊為「當場 commit」，
@@ -513,7 +521,7 @@ Bug 1.6 的 promote 斷裂**不影響此搬移步驟**——搬移是在 promote
 | **1. 任務分解 (Task Decomposition)** | 基於 SOP 範本（PRD, Architecture design, Tasks）一次性層級化分解。 | 動態對話中由 Admin / UserProxyAgent 或 LLM Director 隨機應變拆解。 | 依據 Issue 描述由 Single Agent 透過 ACI 進行一步步搜尋與定位。 | Chat Chain 階段化分解（Demand, Coding, Testing, Documentation）。 | 兩階段拆解：STAGE 0a/0b 規劃，STAGE 2 依 task 陣列單元推動。 |
 | **2. 角色分工 (Role Specialization)** | 嚴格角色定義（PM, Architect, Engineer, QA），強型別輸出。 | 靈活 Prompt 角色（Assistant, UserProxy, Critic），基於對話輪詢。 | 單一全能 Agent (SweAgent)，無多角色切換，高度依賴 ACI 工具。 | 雙角色階段對話（CEO↔CPO, CTO↔Programmer, Reviewer↔Tester）。 | 專用角色 Agent（brancher, implementer, reviewer, publisher, responder）。 |
 | **3. 狀態持久化 (State Persistence)** | 依賴結構化文件（`docs/`）與 Message History 序列化。 | 記憶體內部 Message History、可選 Save/Restore Session 狀態。 | 軌跡日誌 (.traj)，記錄每步 ACI 指令與環境 Feedback。 | Phase 狀態 JSON、Chat log 與實體程式碼產物。 | 雙重持久化：JSON 狀態檔 (`wf-state.sh`) + Git worktree / commit 快照。 |
-| **4. 記憶體管理 (Memory Management)** | `Memory` 類別，發佈-訂閱 (Pub/Sub) 訊息總線 (Environment)。 | 對話長度限制、Context 壓縮或外掛 vector store / RAG 擴充。 | 自訂 ACI 觀察截斷與關鍵提示詞 Window 滾動機制。 | 階段結束後總結對話歷史，傳遞精簡Context至下一 Phase。 | Token Budget Gate（>150k 自動 checkpoint）與 Observation truncate。 |
+| **4. 記憶體管理 (Memory Management)** | `Memory` 類別，發佈-訂閱 (Pub/Sub) 訊息總線 (Environment)。 | 對話長度限制、Context 壓縮或外掛 vector store / RAG 擴充。 | 自訂 ACI 觀察截斷與關鍵提示詞 Window 滾動機制。 | 階段結束後總結對話歷史，傳遞精簡Context至下一 Phase。 | Token Budget Gate（2026-07-30 原 >150k 自動 checkpoint；2026-12-20 現為 `token-budget-gate.md` 46L `<40% / 40–60% / >60%`）與 Observation truncate。 |
 | **5. 執行環境 (Execution Env)** | 本地 Python 環境或 Docker 容器。 | Docker 容器沙盒（`DockerCommandLineCodeExecutor`）確保安全。 | Docker 容器環境（SWE-bench 評測專用沙盒）。 | 本地 Python 虛擬環境。 | Git worktree 物理目錄隔離 + 本地 Shell / `agy` CLI 執行。 |
 | **6. 品質與驗證 (Quality Verification)** | 自動化單元測試產製、程式碼審查文件 (Code Review SOP)。 | Human-in-the-loop 確認、對話終止條件（TERMINATE）、代碼執行測試。 | 執行專案既有 Test Suite、語法檢查與 Diff 比對驗證。 | Tester Agent 執行程式，過濾黑盒測試與白盒測試錯誤。 | 雙層審查：STAGE 3 code-review、STAGE 5 PR review，結合 test-worker。 |
 | **7. 擴充性 (Extensibility)** | 自訂 Role / Action / SOP 範本，擴充性極高。 | 開放對話網絡架構，可任意自訂 Agent 轉移圖 (GroupChatManager)。 | 客製化 ACI 指令集 (.yaml 配置檔)，適合改進 Tooling。 | 自訂 Chat Chain 節點與角色 Prompt 字典檔。 | Bash 腳本 (`wf-state.sh`) + Markdown Skill (.agents/)，易於自訂擴充。 |
@@ -973,9 +981,11 @@ fi
 
 ## 5. 借鏡 teamwork-preview 的架構改善提案 (2026-07-31 補記)
 
-> 此章節基於對 teamwork-preview 的逆向工程分析（詳見 [`docs/brainstorm/2026-07-31-teamwork-as-skill-architecture.md`](2026-07-31-teamwork-as-skill-architecture.md)），
+> 此章節基於對 teamwork-preview 的逆向工程分析（詳見 [`docs/architecture/2026-07-31-antigravity-teamwork-architecture.md`](../architecture/2026-07-31-antigravity-teamwork-architecture.md)，2026-07-31 搬遷更名；原 `docs/brainstorm/2026-07-31-teamwork-as-skill-architecture.md` 已不存在），
 > 從其多智能體協作引擎中萃取出可直接移植至 `gen-dev-workflow` 的 5 項具體改善方向。
 > 每一項皆遵循「Never break userspace」原則，確保既有流程零破壞。
+>
+> **📌 2026-12-20 上游對位註記（`teamwork-preview`）**：`teamwork-preview` 為 Antigravity runtime 內建閉源多智能體編排功能（**無公開 GitHub repository URL**，亦無公開獨立版號）；本機 `/Users/yomiry/.local/bin/agy --version` 已由 `2026-08-10` 所記 `v1.1.11` 升至 **`1.6.1`**，且執行環境已內建專職 subagents（`teamwork_spec_miner`、`teamwork_spec_reviewer`、`teamwork_implementer`、`teamwork_test_writer`、`teamwork_reviewer`、`teamwork_challenger`）。由本節萃取之 5 項架構改善（§5.1–§5.5）均已於 `2026-08-06` 落地／覆蓋。
 
 ### 5.1 STAGE 0a 平行化勘查 (Parallel Context Survey) — ✅ 已完成（2026-08-06 實查確認）
 
@@ -1139,6 +1149,8 @@ STAGE 3 (改良後):
 >
 > ⚠️ **已知風險（SKILL.md:603 記載，未完全排除）**：`effort: 'xhigh'` 在 thinking 未開啟時，
 > 於 Opus 4.8 上曾實際遇到 `400 output_config.effort 'xhigh' is not supported`。
+>
+> **📌 2026-12-20 實況對位（B5 後續演進，`HEAD=cc5e7e0`）**：上文第 2 點「將 `effort` 從 frontmatter 移出、改為派發時顯式帶入」為 `2026-08-06` 歷史實況。自 B5（2026-10-01，Issue #185 / PR #189）後，`effort:` 已重新寫回 8 個 active `.claude/agents/*.md` frontmatter，`command-cheatsheet.md` 與 `execution-modes.md:25` 的 `Task(...)` 已不再帶 `effort` 參數（改由 agent frontmatter 統一承載）；另 `SKILL.md` 已於 PR #141 拆分為主檔（現 301 行）+ 8 份 `references/`（推論等級表位於 `references/delegation-and-parallel.md`）。
 
 **現況痛點**（以下為 2026-07-31 提案當時的分析，保留作決策紀錄）：
 `gen-dev-workflow` 在所有階段、所有任務都使用相同的 Model。但實際上：
@@ -1203,7 +1215,7 @@ STAGE 2 的主 Agent 讀取 `model_hint` 後，在 `invoke_subagent` 時傳入�
 > **結論**：本節**不列入待辦**。若未來 state JSON 的欄位確實不夠用，正確做法是**擴充 state schema**
 > （單一事實來源），而非新增第二份文件。
 
-**現況痛點**（以下為 2026-07-31 提案當時的分析，保留作決策紀錄）：
+**現況痛點**（以下為 2026-07-31 提案當時的分析，保留作決策紀錄；`2026-12-20` 註：Token Budget Gate 現已改為 `references/token-budget-gate.md` 46L `<40% / 40–60% / >60%` 區間制）：
 當 Token Budget Gate 觸發（>150k）時，`gen-dev-workflow` 會執行 WIP commit 並「交接給新 Session」。但交接內容是 ad-hoc 的——新 Session 的 Agent 需要從 `wf-state.sh get` 的 JSON、git log、和散落的 spec/plan 檔案中自行拼湊出「目前進度到哪了」。這個拼湊過程本身就消耗大量 Context，且容易遺漏關鍵決策記錄。
 
 **teamwork-preview 怎麼做**：
@@ -1299,14 +1311,14 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 | §5.5 Handoff | ✅ 需求已覆蓋 | SKILL.md:545-575 state 檔 + WIP commit 交接（不採 `HANDOFF.md`） |
 | §3 提案 1 `pause_level` | ✅ **已完成**（2026-08-06 · `9bce068`） | `wf-state.sh:141` `should_pause()` 單一判定來源；`:172` `apply_sets()` 白名單含 `pause_level` + enum 校驗；`:269`/`:286` 為 `stage-done`/`task-done` 兩個呼叫端；SKILL.md:179 暫停粒度章節、:872 選項語法 |
 | **批次佇列**（非原提案，2026-08-06 新增） | ✅ **已完成**（`9bce068`） | `wf-state.sh:349-430` `batch-init`/`batch-get`/`batch-next`/`batch-done`/`batch-fail`/`batch-abort`；獨立 schema + `batch_write` 原子寫入；SKILL.md:328 批次模式章節 |
-| **Gap 2.6 獨立入口狀態防護**（2026-08-14 補正） | ✅ **已完成**（2026-08-14 · 方案 A+C；2026-11-09 補齊 `done→5`/`done→6`） | `SKILL.md:146` 首步硬性化；`.claude/hooks/wf-guard-stage-check.sh` PreToolUse 攔截 responder 派發；`.agents/hooks.json` 與 `.claude/settings.local.json` 掛載；`wf-state.sh:95` 補齊 `4->5` 及 `done->5`、`done->6` 轉移表（含 `.claude/hooks/tests/test_wf_state_done_reentry.sh`） |
+| **Gap 2.6 獨立入口狀態防護**（2026-08-14 補正） | ✅ **已完成**（2026-08-14 · 方案 A+C；2026-11-09 補齊 `done→5`/`done→6`） | `SKILL.md:146` 首步硬性化；`.claude/hooks/wf-guard-stage-check.sh` PreToolUse 攔截 responder 派發；`.agents/hooks.json` 與 `.claude/settings.local.json`（`2026-08-14` 當時掛載）`wf-state.sh:95` 補齊 `4->5` 及 `done->5`、`done->6` 轉移表（含 `.claude/hooks/tests/test_wf_state_done_reentry.sh`）。**2026-12-20 實查**：自 B3（2026-10-15，PR #203）後，所有工作流 guard hooks 已搬入進版控的 `.claude/settings.json`（78L，7 條註冊），`.claude/settings.local.json`（24L）僅餘 `cbm-reindex-on-pr.sh`；另 `.agents/hooks.json`（38L）目前僅存 `cbm-reindex-on-sync` 與 `wf-guard-stage-check` 2 條，缺 3 支護欄腳本共 4 條 handler（列為 `Drift-2` / `G5` 待修） |
 | §3 提案 2 `cmd_rollback.sh` | ⬜ **未實作** | 全專案查無此檔；SKILL.md 內 `rollback` / `回滾` 零命中 |
 | §3 提案 3 `wf-truncate.sh` | ⬜ **未實作** | `scripts/` 下僅有 `wf-state.sh` |
 | §3 提案 4 `wf-exec.sh` | ❌ **不採用**（2026-08-10 定案） | 前提已變：委派改走 MCP 工具呼叫，不經 bash 子進程，沒有 `$?` 可保留，此形狀無對應物。其要解決的「回報不可信」問題改由**驗收紀律**覆蓋（`implementer.md`「回報不等於事實」+ SKILL.md 委派紀律第 3 條）。**前一版的判斷（「agy headless 不可用 ⇒ 委派已死 ⇒ 不必寫轉接層」）方向對、結論錯**——不可用的是傳輸層，不是委派本身；正解是換傳輸層，不是放棄委派 |
 
 **修正結論**：§5 的 5 項（teamwork-preview 借鏡）**全數已處理**，本文件此前仍將其列為
 「待實施藍圖」，屬狀態欄漂移。§3 的提案 1（`pause_level`）已於 2026-08-06 落地，
-**剩餘待辦為提案 2 `cmd_rollback.sh` 與提案 3 `wf-truncate.sh` 兩支腳本**，提案 4 前提存疑。
+**Part 2 剩餘待辦為提案 2 `cmd_rollback.sh` 與提案 3 `wf-truncate.sh` 兩支腳本**，~~提案 4 前提存疑~~（提案 4 已於 `2026-08-10` 定案 ❌ 不採用；**2026-12-20 指引**：Part 3–11 後續新增項目與全案最新權威狀態請見文末 [**📊 全案狀態與可開發項目總表（2026-12-20 核對基準）**](#-全案狀態與可開發項目總表2026-12-20-核對基準)）。
 §4 的「3 階段實作藍圖」與「4 層驗證協定」是為 §3 那些腳本設計的，僅在動工時適用；
 §5 各項已用 Claude `Workflow` 落地，不走該藍圖。
 
@@ -1377,7 +1389,7 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 | **階段拆解** | ❌ 單一 prompt 無限迴圈 | ✅ research→plan→implement | ✅ spec→plan→todo | ✅ 16 個 session 分段 | ✅ 逐 test 推進 | — | ✅ brainstorm→plan→implement | ✅ 0a→0b→1→2→3→4 |
 | **狀態持久化** | 檔案（每輪重讀） | plan 檔（狀態壓回檔案） | `todo.md` 打勾跨 session | `spec.md` + `@` 檔案引用 | `plan.md` 未打勾的 test | — | skill 檔 | ✅ JSON state + shell 唯一入口 |
 | **程式強制約束** | ❌ 純 prompt | ❌ 純流程紀律 | ❌ 純文件 | ❌ 人工把關 | ❌ system prompt 勸說 | ✅ **Sensors（linter/test）** | ⚠️ skill 文件 | ✅ **轉移表 + 棘輪 exit 1** |
-| **context 管理** | ✅ 每輪 reset | ✅ **刻意壓在 40-60%** | 跨 session 續接 | ✅ 分 16 session | — | — | subagent 隔離 | ✅ Token Gate >150k 切 session |
+| **context 管理** | ✅ 每輪 reset | ✅ **刻意壓在 40-60%** | 跨 session 續接 | ✅ 分 16 session | — | — | subagent 隔離 | ✅ Token Gate >150k 切 session（`2026-08-15` 當時；`2026-12-20` 已於 PR #270 改為 `<40% / 40–60% / >60%`） |
 | **平行隔離** | ❌ | — | ❌ | ❌ 序列 | ❌ | — | ✅ 自動建 worktree | ✅ per-worktree state |
 | **對抗式審查** | ❌ | ❌ | ❌ | ✅ 人類親審 | ✅ 人類盯場 | ✅ code review agent | ✅ subagent code review | ✅ 驗收 model ≥ 實作 model |
 | **回報不可信** | 接受爛結果、`git reset` | — | — | ✅ 「不 ship 我看不懂的 code」 | ✅ **抓 agent 刪測試作弊** | ✅ 確定性 sensor | — | ✅ 主對話親自 `git log` 驗證 |
@@ -1410,8 +1422,13 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 - **設計原理**：兩個主張值得抄——
   1. **context 刻意壓在 40–60%**，不是用滿才處理。「內容是你唯一能影響輸出品質的槓桿」。
   2. **審查槓桿階層**：「一行爛的 *plan* 會導致數百行爛 code；一行爛的 *research* 會導致數千行」——所以**該花力氣審 plan 與 research，不是審 code**。
-- **🟢 可學（真正的新東西）**：我們的 Token Gate 是 **150k 才觸發的被動剎車**，ACE-FCA 是**主動維持在 40-60% 的巡航控制**。這解釋了為何長流程後段品質下滑——我們允許 context 長到 150k 才動作，那時 agent 早已在高污染區工作。
+- **🟢 可學（真正的新東西）**：我們的 Token Gate 是 **150k 才觸發的被動剎車**（`2026-08-15` 當時狀態；`2026-12-20` 註：PR #270 已改為主動巡航 `token-budget-gate.md` 46L `<40% / 40–60% / >60%`），ACE-FCA 是**主動維持在 40-60% 的巡航控制**。這解釋了為何長流程後段品質下滑——我們允許 context 長到 150k 才動作，那時 agent 早已在高污染區工作。
 - **已有**：階段拆解、plan 檔為真相來源（我們的 STAGE 0a/0b 產物即是）。
+
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `humanlayer/ACE-FCA`）**：
+> - **Repository**：<https://github.com/humanlayer/advanced-context-engineering-for-coding-agents>（HTTP 200 Active，`archived: false`，**2,881★**，無 Release/Tag，`HEAD` `da16ab73624cd48ace04d0d0474b2957d8e7c741` / `da16ab73`，commit date `2026-10-16T00:21:29Z`）。
+> - **上游變化**：2026-10 新增／修訂 `benchmarking-new-models-on-slop-code-bench.md`；40–60% 主動巡航與審查槓桿階層兩大核心主張不變。
+> - **本機實況**：第 1 項（40–60% 主動巡航）已於 `2026-12-13`（Issue #269 / PR #270）落地為 `references/token-budget-gate.md`（46 行，`<40% / 40–60% / >60%`）；第 2 項（STAGE 0b 審查槓桿階層提示）仍為 `⬜ 未實作`（見 §3(B)）。
 
 #### 2.3 spec.md → prompt_plan.md → todo.md — Harper Reed
 
@@ -1469,11 +1486,16 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 
 | 編號 | 項目（上游版本 / PR） | 核心機制與本專案實況核對 | 級別 / effort | 狀態 |
 |:---:|:---|:---|:---:|:---|
-| **S1** | **Compaction 20,000 字元截斷防線**（`v7.0.1` · #2481 / #2565） | Claude Code 在觸發對話壓縮（compaction）後重掛已呼叫的 skill 時，**會在 20,000 字元處硬截斷**，尾部規則在剩餘 session 中永久消失（上游實測 `subagent-driven-development` 因此遺失尾部的「最多 5 輪修復上限」而鬼打牆 18 輪）。上游將條件式段落抽入 `references/` 並新增 `tests/skill-size/test-skill-size.sh` 強制 `SKILL.md < 20,000 bytes`。<br>🔴 **本地實況**：本 repo vendored 副本仍停在 v6.3.0——`.claude/skills/subagent-driven-development/SKILL.md` 高達 **32,339 bytes（32,120 chars）**、`.claude/skills/writing-skills/SKILL.md` 達 **26,360 bytes（26,260 chars）**，一旦觸發 compaction 尾部規則必遭腰斬；另 `.claude/skills/gen-dev-workflow/SKILL.md` 為 **22,084 bytes（12,648 chars）**（字元數安全但 byte 數超標）。應同步上游瘦身並將 `< 20,000 chars/bytes` 納入 §8.2 A1 skill linter。 | 🔴 P1（既有隱患） / 低 | 提案 |
-| **S2** | **Skill 內文 `$1` 參數展開污染修補**（`v7.0.0` · #2311 / #2361） | Claude Code 載入 skill 時會將內文中未跳脫的 `$1` 替換為呼叫該 skill 的第一個位置參數，導致嵌在 skill 內的 `awk '{print $1}'` 被展開成壞語法或空字串。上游已改用 `cut -d' ' -f1`。<br>🔴 **本地實況（活 Bug）**：`.claude/skills/requesting-code-review/SKILL.md:55` 仍寫著 `BASE_SHA=$(git log --oneline \| grep "Task 1" \| head -1 \| awk '{print $1}')`，帶參數呼叫時必壞。應立即改為 `cut -d' ' -f1` 並由 A1 skill linter 掃描禁用未防護的 `$1`。 | 🔴 P1（活 Bug） / 極低 | 提案 |
-| **S3** | **`writing-plans` 決策導向精簡計畫 + `Review Focus` 段落**（`v6.4.1` #2319 / `v6.4.2` #2333） | 上游實測發現：在 plan 中預寫完整實作程式碼會浪費大量規劃時間與 token；改為**只寫確切函式簽章、型別、測試斷言與規格常數**（搭配「plan 長度 vs spec 長度」比例自審），規劃時間降至 **1/4**、token 降至 **1/3**，且在植入缺陷探針測試中與完整代碼計畫同拿 **9/9 滿分**。另新增 **`Review Focus`** 段落：列出最多 5 個「規格隱含但無任何 task 測試覆蓋的輸入或失效模式」，強制綁定回具體 task 測試。可直接同步至本地 `.claude/skills/writing-plans/SKILL.md` 與 `planner.md`。 | 🟢 P2 / 低 | 提案 |
-| **S4** | **`diagnosing-superpowers` 磁碟軌跡事後診斷**（`v6.4.1` · #2236 / #2287） | 新增專用診斷 skill，直接讀取 `~/.claude/projects/` 下的 session JSONL 歷史軌跡，透過 10 個結構化分析維度（`cost-and-time`、`plan-adherence`、`quality-evidence`、`repeated-work`、`stumbles` 等）提取附帶 `path:line` 的客觀證據——這是本文件 **§3.6 R9（稽核系統側錄的軌跡，而非 agent 自述）** 的完整開源實作，可作為 C5 `retro` 的進階數據源。 | 🟢 P2 / 中 | 提案 |
-| **S5** | **TDD 反藉口表（Rationalization Table）內聯論證**（`v7.0.0` · #2489） | 上游在精簡 `test-driven-development/SKILL.md` 時發現：直接刪掉反駁散文會讓高壓情境下的測試先行合規率從 **8/10 暴跌至 5/10**；改將 5 條核心論證壓縮進表格列內，既省下 45 行又保住抗壓合規率。這為後續執行 **§6.5 C7（精簡 SKILL.md 負向規則）** 提供了關鍵實驗邊界：**可砍散文贅字，不可刪抗壓反駁理由**。 | 🔵 設計守則 | 佐證 |
+| **S1** | **Compaction 20,000 字元截斷防線**（`v7.0.1` · #2481 / #2565；`v7.1.0` `#2742` 明文化） | Claude Code 在觸發對話壓縮（compaction）後重掛已呼叫的 skill 時，**會在 20,000 字元處硬截斷**，尾部規則在剩餘 session 中永久消失（上游實測 `subagent-driven-development` 因此遺失尾部的「最多 5 輪修復上限」而鬼打牆 18 輪）。上游將條件式段落抽入 `references/` 並新增 `tests/skill-size/test-skill-size.sh` 強制 `SKILL.md < 20,000 bytes`（`v7.1.0` 維持 `subagent-driven-development` `19,865 B`、`writing-skills` `16,720 B`）。<br>🔴 **本地實況（`2026-12-20 HEAD=cc5e7e0` 體積惡化）**：本 repo vendored 副本仍未同步瘦身——`.claude/skills/subagent-driven-development/SKILL.md` 達 **32,339 bytes（32,120 chars / 568 lines）**、`.claude/skills/writing-skills/SKILL.md` 達 **26,360 bytes（26,260 chars / 679 lines）**；另 `.claude/skills/gen-dev-workflow/SKILL.md` 由 `2026-10-25` 所記 `22,084 bytes（12,648 chars）` 增至 **28,927 bytes（16,951 chars / 301 lines）**（位元組數超標）。此外已有 3 檔逼近 20KB 警戒：`gen-update-publish-info/SKILL.md`（`19,873 B`）、`dart-migrate-to-checks-package/SKILL.md`（`19,324 B`）、`dart-setup-ffi-assets/SKILL.md`（`18,899 B`）。應同步上游瘦身並將 `< 20,000 chars/bytes` 納入 §8.2 A1 skill linter。 | 🔴 P1（既有隱患） / 低 | ⬜ 未實作（體積惡化） |
+| **S2** | **Skill 內文 `$1` 參數展開污染修補**（`v7.0.0` · #2311 / #2361） | Claude Code 載入 skill 時會將內文中未跳脫的 `$1` 替換為呼叫該 skill 的第一個位置參數，導致嵌在 skill 內的 `awk '{print $1}'` 被展開成壞語法或空字串。上游已改用 `cut -d' ' -f1`。<br>🔴 **本地實況（`2026-12-20` 活 Bug 仍在）**：`.claude/skills/requesting-code-review/SKILL.md:55` 仍寫著 `BASE_SHA=$(git log --oneline \| grep "Task 1" \| head -1 \| awk '{print $1}')`，帶參數呼叫時必壞。應立即改為 `cut -d' ' -f1` 並由 A1 skill linter 掃描禁用未防護的 `$1`。 | 🔴 P1（活 Bug） / 極低 | ⬜ 未實作（活 Bug 仍在） |
+| **S3** | **`writing-plans` 決策導向精簡計畫 + `Review Focus` 段落**（`v6.4.1` #2319 / `v6.4.2` #2333；`v7.1.0` `#2782` 再簡化） | 上游實測發現：在 plan 中預寫完整實作程式碼會浪費大量規劃時間與 token；改為**只寫確切函式簽章、型別、測試斷言與規格常數**（搭配「plan 長度 vs spec 長度」比例自審），規劃時間降至 **1/4**、token 降至 **1/3**，且在植入缺陷探針測試中與完整代碼計畫同拿 **9/9 滿分**。另新增 **`Review Focus`** 段落：列出最多 5 個「規格隱含但無任何 task 測試覆蓋的輸入或失效模式」，強制綁定回具體 task 測試。`v7.1.0`（`#2782`）進一步將檔案定位改為純路徑（不寫易過期行號）、去 `feat:` 前綴並保留執行器選擇彈性。可直接同步至本地 `.claude/skills/writing-plans/SKILL.md` 與 `planner.md`。 | 🟢 P2 / 低 | ⬜ 提案 |
+| **S4** | **`diagnosing-superpowers` 磁碟軌跡事後診斷**（`v6.4.1` · #2236 / #2287；`v7.1.0` `#2743` 強化） | 新增專用診斷 skill，直接讀取 `~/.claude/projects/` 下的 session JSONL 歷史軌跡，透過 10 個結構化分析維度（`cost-and-time`、`plan-adherence`、`quality-evidence`、`repeated-work`、`stumbles` 等）提取附帶 `path:line` 的客觀證據——這是本文件 **§3.6 R9（稽核系統側錄的軌跡，而非 agent 自述）** 的完整開源實作，可作為 C5 `retro` 的進階數據源。`v7.1.0`（`#2743`）新增私密路徑遮罩與防範 transcript prompt injection。 | 🟢 P2 / 中 | ⬜ 提案 |
+| **S5** | **TDD 反藉口表（Rationalization Table）內聯論證**（`v7.0.0` · #2489） | 上游在精簡 `test-driven-development/SKILL.md` 時發現：直接刪掉反駁散文會讓高壓情境下的測試先行合規率從 **8/10 暴跌至 5/10**；改將 5 條核心論證壓縮進表格列內，既省下 45 行又保住抗壓合規率。本機 `.claude/skills/test-driven-development/SKILL.md:212-227` 已具備對應內聯表格；此條作為執行 **§6.5 C7（精簡 SKILL.md 負向規則）** 之設計邊界保留：**可砍散文贅字，不可刪抗壓反駁理由**。 | 🔵 設計守則 | 🔵 設計守則／佐證保留 |
+
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `obra/superpowers`）**：
+> - **Repository**：<https://github.com/obra/superpowers>（HTTP 200 Active，`archived: false`，**340,902★**，最新 Release / Tag **`v7.1.0`** `2026-12-12T00:03:32Z`，`HEAD` `522986dabe61efd8bee711a6ffe30df679cf6195` / `522986da`，commit date `2026-12-12T00:00:15Z`，經中間版 `v7.0.2` `22f0b463e7a5e579904dd6211a520321035526f7` `2026-11-03T22:17:07Z`）。
+> - **關鍵演進摘要**：除上表 `S1`（`#2742` 嚴守 `<20KB`）、`S3`（`#2782`）、`S4`（`#2743`）外，`v7.0.2`–`v7.1.0` 另含 `#2736`（worktree 清理前保護未提交與 gitignored 檔案）、`#2740`（跳過每個 subagent task 後重複呼叫 `requesting-code-review`）、`#2737`（`SessionStart` 移除 heredoc 消解 macOS hang）與 `#2644`/`#2756`（`brainstorming` 減問與單訊息小修正捷徑）。
+> - **本機實況**：`S1`（3 份超 20KB + 3 份逼近 20KB）與 `S2`（`requesting-code-review/SKILL.md:55`）仍為未修活體缺陷；`S3`/`S4` 仍為 `⬜ 提案`；`S5` 已於 `.claude/skills/test-driven-development/SKILL.md:212-227` 保留為設計守則。
 
 #### 2.8 🔴 反方立場：Just Talk To It — Peter Steinberger
 
@@ -1508,8 +1530,8 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 1. ~~**🟢 context 主動巡航（ACE-FCA）**~~ ✅ **已完成（2026-12-13，Issue #269 / PR #270）**｜effort: 低｜價值: **高**
 
    - **他們怎麼做**：context 刻意壓在 **40–60%**；「context 視窗的內容是你唯一能影響輸出品質的槓桿」。
-   - **我們現況**：Token Gate 是**被動剎車**——`<60k` 正常 ／ `60–100k` 提示精簡 ／ `100–150k` 強制走 MCP 委派 ／ `>150k` 才強制 checkpoint 切 session。
-   - **🔴 差距**：我們允許 context 一路長到 150k 才動作。**問題是 agent 在 100k–150k 這段已經在高污染區工作了**——那些輸出照樣被 commit、照樣進 PR。等到 150k 才切 session，壞掉的產出早就落地。
+   - **我們現況**（`2026-08-15` 歷史描述；現已由 PR #270 升級為 `<40% / 40–60% / >60%`，見下方實況）：Token Gate 原為**被動剎車**——`<60k` 正常 ／ `60–100k` 提示精簡 ／ `100–150k` 強制走 MCP 委派 ／ `>150k` 才強制 checkpoint 切 session。
+   - **🔴 差距（2026-08-15 當時）**：當時允許 context 一路長到 150k 才動作。**問題是 agent 在 100k–150k 這段已經在高污染區工作了**——那些輸出照樣被 commit、照樣進 PR。等到 150k 才切 session，壞掉的產出早就落地。
    - **附帶價值**：這替一個既有現象提供了機制層面的解釋——**長流程後段品質下滑**。此前只能歸因於「後面的任務比較難」。
    - **判斷：值得做。** 本次研究**唯一的高價值新洞察**。不需新腳本，改 SKILL.md Token Gate 表格的閾值與行為即可。
    - **✅ 落地實況（2026-12-13，Issue #269 / PR #270）**：以 `references/token-budget-gate.md` 為單一事實來源改寫為三段視窗占比（正常區 `<40%`／巡航降載區 `40–60%`／超限區 `>60%`，僅該檔附 200k 換算），其餘 5 份 workflow 文件（`SKILL.md`、`execution-modes.md`、`workflow-parallel.md`、`delegation-and-parallel.md`、`state-machine.md`）統一以區間語彙引用；未改 `wf-state.sh` schema，補齊 STAGE 3 審查收斂、派發煞車例外與 `chore(wip): [<wf-id>][STAGE <N>]` 續接保護。
@@ -1560,14 +1582,14 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 
 | 順位 | 項目 | 類型 | effort | 理由 |
 |:---:|:---|:---|:---:|:---|
-| ~~**0**~~ | ~~**把 hook 的 `sys.exit(1)` 改成 `sys.exit(2)`**（**BUG-1**）~~ ✅ **已於 2026-08-17 完成** | 🔴 **修 bug** | 極低 | `.claude/hooks/wf-guard-stage-check.sh:111,126` 原用 exit 1，官方明載**非 blocking、動作照跑**。已改為 `exit 2` 並以四情境實測驗證（見文件開頭 BUG-1） |
-| **1** | **驗收 fresh session 衛生**（R2） | 🟢 新可學 | 極低 | 只餵 spec+測試+diff、修正後另起新 session。不需第二家廠牌即可吃到多數獨立性收益 |
-| **2** | **改寫機制 6 的理由**（R1） | 🔴 修正文件 | 極低 | 規則不動，理由從「能力不足」改為「同分佈熟悉度」。歪理由會導出錯誤簡化 |
-| **3** | 審查槓桿階層（原順位 1） | 🟢 新可學 | 極低 | 不變 |
-| ~~**4**~~ | ~~context 主動巡航（原順位 2）~~ ✅ **已於 2026-12-13 完成**（Issue #269 / PR #270） | 🟢 新可學 | 低 | 實作於 `token-budget-gate.md`（三段視窗占比 `<40% / 40–60% / >60%` 單一事實來源 + 其餘 5 份 workflow 檔統一區間引用，無新腳本，含 `workflow_id` 隔離之 WIP 交接與舊筆記人工確認） |
+| ~~**0**~~ | ~~**把 hook 的 `sys.exit(1)` 改成 `sys.exit(2)`**（**BUG-1**）~~ ✅ **已於 2026-08-17 完成** | 🔴 **修 bug** | 極低 | `.claude/hooks/wf-guard-stage-check.sh:111,126`（`2026-12-20 HEAD=cc5e7e0` 現為 `:112,128`）原用 exit 1，官方明載**非 blocking、動作照跑**。已改為 `exit 2` 並以四情境實測驗證（見文件開頭 BUG-1） |
+| **1** | **驗收 fresh session 衛生**（R2） | 🟢 新可學 | 極低 | 🟡 **部分隱含／未明文規範**（`2026-12-20` 實查：STAGE 2/3 已透過 `Workflow`/`Agent` 啟用新 subagent，但 `delegation-and-parallel.md` 尚未明文規定「修正後重新驗收必另起新 session 且不帶 build 歷史」） |
+| **2** | **改寫機制 6 的理由**（R1） | 🔴 修正文件 | 極低 | ⬜ **未實作**：規則不動，理由從「能力不足」改為「同分佈熟悉度」。歪理由會導出錯誤簡化 |
+| **3** | 審查槓桿階層（原順位 1） | 🟢 新可學 | 極低 | ⬜ **未實作**：STAGE 0b 暫停點尚未加入此提示 |
+| ~~**4**~~ | ~~context 主動巡航（原順位 2）~~ ✅ **已於 2026-12-13 完成**（Issue #269 / PR #270） | 🟢 新可學 | 低 | 實作於 `token-budget-gate.md`（46 行，三段視窗占比 `<40% / 40–60% / >60%` 單一事實來源 + 其餘 5 份 workflow 檔統一區間引用，無新腳本，含 `workflow_id` 隔離之 WIP 交接與舊筆記人工確認） |
 | ~~**5**~~ | ~~**確立 Hook Fail-Closed 防禦與退出碼校驗（否決 SubagentStart 阻斷）**（R3/R4）~~ ✅ **已於 2026-10-23 完成** | 🔴 **修正實作** | 低 | 查證證實 `SubagentStart` 屬觀察型事件（exit 2 無法阻擋 subagent 啟動），正式否決改掛 SubagentStart；改為在 `.claude/settings.json` 為 PreToolUse 配置 `"onFailure": "block"` 達成 fail-closed，並強化測試斷言（Issue #220） |
-| ~~**6**~~ | ~~Guide→Sensor：委派 cwd（原順位 3）~~ ✅ **已於 2026-08-19 完成** | 🟢 新可學 | 中 | `wf-guard-delegate-cwd.sh`：pre 端檢查派發 prompt 是否含目標 worktree 絕對路徑，缺失/不符即 `exit 2` 阻擋；post 端以 git status 差集偵測目標 worktree 以外的寫入與新增 commit（只告警不阻斷）。⚠️ **R5 的擴大範圍未做**——偵測建立在 git status 上，只涵蓋主 repo 與已知 worktree，寫入非 git 位置仍偵測不到（該檔檔頭已載明屬另案）。該另案即 §W2，已於 2026-08-30 實查重新定性為 ⏸ 降級待命（Issue #152） |
-| **7** | anti-slop（原順位 4） | 🟡 條件性 | 低 | 不變 |
+| ~~**6**~~ | ~~Guide→Sensor：委派 cwd（原順位 3）~~ ✅ **已於 2026-08-19 完成** | 🟢 新可學 | 中 | `wf-guard-delegate-cwd.sh`（`a557dfc`）：pre 端檢查派發 prompt 是否含目標 worktree 絕對路徑，缺失/不符即 `exit 2` 阻擋；post 端以 git status 差集偵測目標 worktree 以外的寫入與新增 commit（只告警不阻斷）。⚠️ **R5 的擴大範圍未做**——偵測建立在 git status 上，只涵蓋主 repo 與已知 worktree，寫入非 git 位置仍偵測不到（該檔檔頭已載明屬另案）。該另案即 §W2，已於 2026-08-30 實查重新定性為 ⏸ 降級待命（Issue #152） |
+| **7** | anti-slop（原順位 4） | 🟡 條件性 | 低 | 🟡 **僅被動過度工程檢查，無主動 anti-slop**（`2026-12-20` 實查：`reviewer.md` 與 `過度工程` lens 屬 STAGE 3 被動檢查，無 `pause_level=strict` 可選清理步驟） |
 
 > **為什麼順序變了**：原本四項全是「錦上添花」；第二輪查出的 R7 是**既有防護失效**、R1/R3 是**理由或實作錯誤**。
 > **修 bug 與修錯誤前提，永遠排在優化之前。**
@@ -1578,16 +1600,24 @@ Orchestrator 維護一份持續更新的 `progress.md`，記錄：已完成的 M
 
 | 項目 | 來源 | effort | 價值 | 一句話 |
 |:---|:---|:---:|:---:|:---|
-| **`confirmed_by: human\|auto`** | R11(c) | 極低 | 中 | state 檔目前分不出「人確認」與「autonomous 自動放行」 |
-| **迴圈偵測**（`issues_hash` 或修復次數上限 3） — ✅ 已完成（2026-11-22，Issue #255 / PR #256） | R12(a) | 低 | **高** | `3→2→3` 打轉目前只能靠人察覺，純機械可判。實作為次數上限：`rework_history` 滿 2 筆後第 3 次退回強制問人（不分 `pause_level`），未做 `issues_hash` |
+| **`confirmed_by: human\|auto`** | R11(c) | 極低 | 中 | ⬜ **未實作**：state 檔目前分不出「人確認」與「autonomous 自動放行」 |
+| **迴圈偵測**（`issues_hash` 或修復次數上限 2（`REWORK_CAP=2`，第 3 次退回強制問人）） — ✅ 已完成（2026-11-22，Issue #255 / PR #256） | R12(a) | 低 | **高** | `3→2→3` 打轉目前只能靠人察覺，純機械可判。實作為次數上限：`rework_history` 滿 2 筆後第 3 次退回強制問人（不分 `pause_level`），未做 `issues_hash` |
 | **三值裁決 `PASS/CONCERNS/FAIL`** — ✅ 已完成（2026-11-22，Issue #255 / PR #256） | R8 | 低 | 中 | 二值制下「可過但留案」只能假裝 PASS 或卡死。實作為 reviewer 首行 `REVIEW: <V>` 寫入 `review_verdict`，sequence 的 `3→4` 由腳本閘門強制 |
 | **退回邊帶 `--reason` 寫入 state** — ✅ 已完成（2026-11-22，Issue #255 / PR #256；計畫更新 2026-12-12，Issue #271 / PR #272） | R8 | 低 | 中 | 退回應是具名的一等公民，且要求產出「更新後的 plan」。`--reason` 已必填並記入 `rework_history`；「產出更新後的 plan」實作為進入 STAGE 3 快照計畫 SHA-256（`plan_sha256`），`3→2` 須計畫檔存在、非空且雜湊已變更，`--confirmed` 不可繞過，`plan == null` 豁免 |
-| **Falsifiable claims（封閉集合）** | R11(a) | 中 | **高** | 子 agent 只能說可機械驗證的話，取代散文回報 |
+| **Falsifiable claims（封閉集合）** | R11(a) | 中 | **高** | ⬜ **未實作**：子 agent 只能說可機械驗證的話，取代散文回報 |
+| **Delegation receipts（交付憑證閘門）** | R11(b) | 中 | 中 | `Rel(AI)Build`：transition guard 檢查委派收據與 `securityScan.status == "clean"`；⬜ **未實作**（註：`wf-dev-log.sh` 屬 R9 執行側錄，非狀態轉移收據閘門） |
 | **委派 dev log（append-only）** — ✅ 已完成（2026-12-06，Issue #257 / PR #258） | R9 | 中 | **高** | 稽核系統側錄的軌跡，而非 agent 自述。實作為 `.claude/hooks/wf-dev-log.sh`（`PostToolUse` + `PostToolUseFailure` / `Bash`，側錄 linked worktree 內 subagent 指令至 `<worktree>/.claude/workflow-state/dev-log.jsonl`，`syswrite` 原子追加並由 `persistedOutputPath` 補讀大輸出尾段）；STAGE 2 verifier 派發附 `DEV_LOG`、`SINCE` 與 implementer 回報（區分 `（自行執行）`／`（委派端回報）`），先跑 canary 再逐條對照（不符判 `FAIL: CODE`、側錄失效判 `FAIL: INFRA`）；`workflow-parallel.md` 隔離 worktree 路徑未接線 |
-| **worktree port 配置** | R12(b) | 低 | 中 | 只隔離了 state 檔，`flutter run` 仍會撞 port |
+| **worktree port 配置** | R12(b) | 低 | 中 | ⬜ **未實作**：只隔離了 state 檔，`flutter run` 仍會撞 port |
 
 > 🔴 **R11 三項（claims / receipts / confirmed_by）建議合併為一次改動**——
 > 它們都是「把驗證從人治變成 state 檔上的必要欄位」，拆開做會改三次 schema。
+>
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · §3.6 具名倉庫）**：
+> - **`bmad-code-org/BMAD-METHOD`（R8）**：<https://github.com/bmad-code-org/BMAD-METHOD>（HTTP 200 Active，`archived: false`，**57,040★**，`v7.2.1` `5b9138e610fb5f9d16e302b4be3f5f031f440864` `2026-12-07T02:39:26Z`，`HEAD` `466d3822ba28eeff215d08a52500b2aa4df06cf3` / `466d3822` `2026-12-13T02:48:06Z`）。v7.x 強化 `_bmad/` 工具腳本（`setup.py`、`migrate_v6.py`、`tickets.py`）；R8 兩項均已於我方落地（PR #256、PR #272）。
+> - **`dagger/container-use`（R9）**：<https://github.com/dagger/container-use>（HTTP 200 **`archived: true`**，**4,122★**，`v0.4.2` `89ebe7765ec067a07c51de104822056eb217c1b9` `2025-08-19`，`HEAD` `3d952216c982ee5ce26fcb9205b4cdb82212f4f2` / `3d952216` `2026-12-03T23:40:28Z`）。**2026-12 已正式封存停更**——驗證我方 R9 不引入 Dagger 重型容器、改以 `wf-dev-log.sh` 輕量 hook 側錄（PR #258）之架構判斷正確。
+> - **`villetakanen/asdlc-io`（R10）**：<https://github.com/villetakanen/asdlc-io>（HTTP 200 Active，`archived: false`，**51★**，`v0.27.2` `73b2bd7096cf612fc730501f5a300d0e3cf62b4b` `2026-10-08`，`HEAD` `79e840f5e271fb43e4127123389007332f0d029a` / `79e840f5` `2026-10-27T08:40:02Z`）；作者與 `adversarial-code-review` 主張維持有效。
+> - **`alecnielsen/adversarial-review`（R12a）**：<https://github.com/alecnielsen/adversarial-review>（HTTP 200 Active，`archived: false`，**53★**，無 Release/Tag，`HEAD` `1fc1f7a7afa59aafa3a3268547ac48386295e1fe` / `1fc1f7a7` `2026-01-22T18:46:40Z`）；自 `2026-01-22` 起靜止，`issues_hash` 概念仍有效（本專案已實作 `REWORK_CAP=2`）。
+> - **`devflowinc/uzi`（R12b）**：<https://github.com/devflowinc/uzi>（HTTP 200 Active，`archived: false`，**583★**，`v0.0.2` `70a47e202cfe58d9ea027edcc29da5717157f482` `2025-06-03`，`HEAD` `421685f65d66180152fb5f63128111ec12566ea5` / `421685f6` `2025-06-04T16:26:48Z`）；自 `2025-06-04` 起靜止，僅保留 worktree port 配置啟發。
 
 #### (C) 刻意不學——別人有但對本專案是過度工程或方向錯誤
 
@@ -1709,7 +1739,7 @@ docs/202607/update-brainstorm  → MISSING（本 docs 分支從 c1cd3d3 分出�
 **🔴 但實查原始碼後發現一個真實缺陷**，且正是 R3 指出的問題：
 
 ```python
-# .claude/hooks/wf-guard-stage-check.sh（main 分支）
+# .claude/hooks/wf-guard-stage-check.sh（main 分支，2026-08-16 歷史行號；2026-12-20 HEAD=cc5e7e0 現位於 :112, 128）
 sys.exit(1)   # 第 111 行：stage 未推進時的阻擋路徑
 sys.exit(1)   # 第 126 行：同上
 ```
@@ -1816,7 +1846,7 @@ sys.exit(1)   # 第 126 行：同上
 
 Spec Kit、Kiro Specs、Agent OS、Vibe Kanban、Claude Squad、Stately Agent (XState)、Claude Code Spec Workflow、Ralph (wiggumdev)、Vibe Engineering。
 
-**歸納結論**：這九項全數佐證我們的骨架，**但沒有一項的執行層比我們硬**——多數把階段順序寫在 markdown 或靠使用者不下指令來達成暫停（Claude Code Spec Workflow 是機制 2 的明確反例）。**Stately Agent (XState)** 是唯一在執行層同構的（in-process guard，模型只能在合法轉移中選擇），只是層級不同（in-process vs shell + state 檔）。
+**歸納結論**：這九項全數佐證我們的骨架，**但沒有一項的執行層比我們硬**——多數把階段順序寫在 markdown 或靠使用者不下指令來達成暫停（Claude Code Spec Workflow 是機制 2 的明確反例）。**Stately Agent (XState)** 是唯一在執行層同構的（in-process guard，模型只能在合法轉移中選擇），只是層級不同（in-process vs shell + state 檔）。（**2026-12-20 註**：本節 9 項為純名稱歸納，無 URL；維持靜態佐證清單，不另展開個別上游追蹤。）
 
 ### 4. Linus 式總評
 
@@ -1950,6 +1980,8 @@ state 檔 `mode=sequence stage=2`，原 repo 的已由 `promote` 刪除。
 `.claude/settings.local.json`（該檔為 gitignore 的本機設定，行號隨機器而異；
 2026-08-30 於本機實查為 `:252,272`）的 `PreToolUse` / `PostToolUse`
 （matcher `mcp__gemini-cli__ask-gemini`），在工具呼叫層攔截：
+
+> **📌 2026-12-20 實況對位（`HEAD=cc5e7e0`）**：自 B3（`2026-10-15`，PR #203）後，所有工作流 guard hooks 已搬入進版控的 **`.claude/settings.json`**（`78` 行，共 `7` 條 handler 註冊），**`.claude/settings.local.json`**（`24` 行）僅保留 `cbm-reindex-on-pr.sh`；另 **`.agents/hooks.json`**（`38` 行）目前僅存 `cbm-reindex-on-sync` 與 `wf-guard-stage-check` 共 `2` 條，尚缺 3 支護欄腳本共 4 條 handler（`wf-guard-delegate-cwd.sh` pre/post、`wf-guard-worktree-freeze.py`、`guard-dangerous-bash.py`；`wf-dev-log.sh` 2 條依 `delegation-and-parallel.md:61` 屬刻意僅掛 Claude Code），列為 `Drift-2` / `G5` 待修。另 `wf-state.sh` 現已演進為 **`578` 行**。
 
 | 端 | 實際行為 | 缺口 |
 |:---|:---|:---|
@@ -2121,6 +2153,8 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 
 **Effort**：trivial ｜ **價值**：⭐⭐⭐⭐（唯一有實際行為後果者）
 
+> **📌 2026-12-20 實況對位（B5 後續演進，`HEAD=cc5e7e0`）**：PR #165（`2026-09-13`）當時確曾在 `execution-modes.md` 補上 `effort: "xhigh"`；自 B5（`2026-10-01`，Issue #185 / PR #189）後，`effort:` 已正式寫回 8 個 active `.claude/agents/*.md` frontmatter，因此 `execution-modes.md:25` 與 `command-cheatsheet.md` 的 `Task(...)` 已統一**不再帶 `effort` 參數**（屬設計轉向，非遺漏）。
+
 ### §W5. `xhigh` 風險註記已過期，且其建議措施會誘導錯誤降級 — ✅ 已解決（2026-09-13 · PR #165）
 
 **問題**：`delegation-and-parallel.md:27-29` 把 `effort: 'xhigh'` 的 400 錯誤記為
@@ -2161,7 +2195,7 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 
 **Effort**：trivial ｜ **價值**：⭐⭐⭐（防止對著參數問題做無效 tier 升級 + 修掉自我矛盾的指引）
 
-> **⚠️ 三項皆為文件層面、不動程式碼**：`wf-state.sh`（421 行）查 `retry`／`tier`／`升級`
+> **⚠️ 三項皆為文件層面、不動程式碼**：`wf-state.sh`（421 行〔`2026-09-13` 當時；`2026-12-20 HEAD=cc5e7e0` 現為 `578` 行〕）查 `retry`／`tier`／`升級`
 > **零命中**——retry ladder 自始是給 orchestrator 讀的 markdown 指示，**無程式碼落點**，
 > 故 §W5 的修法是改規則文字而非加 bash 分支。
 > 這也順帶暴露一個結構事實（**本次不修，僅記錄**）：stage 轉移與暫停點棘輪都有
@@ -2176,7 +2210,9 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 > 1. **API 400 根因已由官方規範證實**：Anthropic Messages API 對 **Claude Opus 5 及更晚世代** 施加世代性組合約束（Combination Constraint），當 `output_config.effort` 為 `xhigh` 或 `max` 時嚴格要求 thinking 必須啟用；若在該模型上傳送 `thinking: {type: "disabled"}`，API 必然回傳 `400 output_config.effort 'xhigh' is not supported when thinking is disabled on this model`。
 > 2. **上游 Claude Code 追蹤狀態**：Issue [#79798](https://github.com/anthropics/claude-code/issues/79798)（WebSearch 內部請求因 hardcoded thinking disabled 碰撞 session effort 致 400）已於 **v2.1.221 修復 (Fixed)**；而 Issue [#76689](https://github.com/anthropics/claude-code/issues/76689)（使用者手動關閉 thinking 或組織策略停用 extended thinking 時帶 effort xhigh 致 400）**目前仍為 OPEN 狀態**。
 > 3. **Subagent Frontmatter 支援度澄清**：上游 Claude Code 官方文件明確支援在 subagent frontmatter 中宣告 `effort:`（`low`/`medium`/`high`/`xhigh`/`max`）。此前 commit `a6fcd29` 移除 subagent frontmatter 的 `effort:` 實為對 400 錯誤根因的**誤診與誤殺 (misattribution)**，誤將 API 組合約束當成 frontmatter 語法缺陷；且因 Claude Code CLI `Agent` tool 並無 `effort` 參數，frontmatter 實為目前唯一可行的宣告式分級途徑。
-========
+> 4. **2026-12-20 R1 複查確認**：Issue [#79798](https://github.com/anthropics/claude-code/issues/79798) 維持 **CLOSED**（`closed_at: 2026-08-25`）；Issue [#76689](https://github.com/anthropics/claude-code/issues/76689) 維持 **OPEN**（`updated_at: 2026-08-18`），與 `2026-10-03` 補記狀態完全一致。
+
+---
 ## 🟤 第五部分：addyosmani/agent-skills 開源 Skill 體系比對 (2026-09-17)
 
 > **來源**：<https://github.com/addyosmani/agent-skills>
@@ -2195,7 +2231,7 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 
 **addyosmani/agent-skills**：25 個 skills、9 個 slash commands、跨 10+ agent 平台（Claude Code、Cursor、Antigravity CLI、Gemini CLI、Windsurf、Kiro、Copilot、Codex、Command Code、OpenCode），並有 `npx skills add` CLI 一行安裝。
 
-**gen-dev-workflow**：61 個 skills、14 個 agent profiles、3 個 hooks、2 份 rules、`wf-state.sh` 狀態機，深度整合 GitHub Issue/PR/Worktree，綁定 Antigravity CLI + Flutter/Dart 生態。
+**gen-dev-workflow**：61 個 skills、14 個 agent profiles、3 個 hooks、2 份 rules、`wf-state.sh` 狀態機（`2026-09-17` 歷史快照；`2026-12-20 HEAD=cc5e7e0` 現為 **63 個 skills、15 對 agents [8 active + 7 孤兒 0 引用]、7 支 hooks + 10 支 hook tests、4 份 rules、`wf-state.sh` 578 行、`SKILL.md` 301 行**），深度整合 GitHub Issue/PR/Worktree，綁定 Antigravity CLI + Flutter/Dart 生態。
 
 ### 2. 架構比對矩陣
 
@@ -2261,7 +2297,7 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 | `references/` DRY checklist | 無 Linus 式品味判斷層 |
 | Context 自動偵測啟動 skill | 寬泛但淺，每個 skill 深度有限 |
 | Agent 角色定義（Build/Review/Spec/Plan） | 無 worktree/workspace 隔離 |
-| 語言/框架無關 | `references/` 單獨安裝不可用（#361） |
+| 語言/框架無關 | `references/` 單獨安裝不可用（#361，`2026-09-17` 當時；上游已於 `0.6.18` `#670` 以 `scripts/sync-shared-references.js` + CI `--check` 解決） |
 
 #### gen-dev-workflow
 
@@ -2342,12 +2378,14 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 
 > **📌 已知風險（Addy 自己踩到的）**：單獨安裝 skill 時 `references/` 不可用
 > （tracked as issue #361）。我們若走此路需確保 skill 在無 references/ 時仍能 fallback。
+>
+> **2026-12-20 上游更正（R1）**：上游已於 **`0.6.18`（`#670`）**透過 `scripts/sync-shared-references.js` + CI `--check`（維護根目錄 `references/` 單一來源並複製至各 skill 的 `references/shared/`，不用 symlink）徹底解決 `#361`。本專案同 repo 內共用較無單獨安裝失效問題，但此模式可作為跨端鏡像同步借鏡。
 
 ---
 
 #### (B) 🟡 中優先（3 項，值得規劃）
 
-##### B1. Release/Ship 完整流程 — 🟡 大致覆蓋（`gen-update-publish-info`，2026-10-15 實查）
+##### B1. Release/Ship 完整流程 — 🟡 大致覆蓋（`gen-update-publish-info`，2026-10-15 實查；2026-12-20 擴充核對）
 
 **缺口**：`finishing-a-development-branch` 只做到 PR 建立。缺少：
 - `gen changelog`（自動從 conventional commits 生成 CHANGELOG）
@@ -2356,8 +2394,7 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 
 **effort**：中 | **價值**：⭐⭐⭐（Flutter package 的 publish 流程確實需要）
 
-> **📌 注意**：`gen-update-publish-info` skill 已存在（見 skills 列表），
-> 需先確認其覆蓋範圍再決定要新增什麼。
+> **📌 注意（`2026-12-20 HEAD=cc5e7e0` 實況）**：`gen-update-publish-info/SKILL.md`（273 行）已於 `2026-12-17~20`（`a53dcae` / `3e0b0b7` / `b0e3956`）擴充為 **5 處版號同步**（新增 `README.zh-TW.md`）、截圖更新檢查與官網 `website/src/data/site.ts` 同步，但仍無從 conventional commits 自動生成 CHANGELOG / release notes；另 `test/version_test.dart`（96 行）尚漏測第 5 處 `README.zh-TW.md`（列為 `Drift-4`）。
 
 ##### B2. Context 自動偵測啟動 skill
 
@@ -2370,11 +2407,11 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 
 **effort**：中（需研究 Antigravity 的 hook 能力邊界）| **價值**：⭐⭐
 
-##### B3. Agent 角色簡化定義
+##### B3. Agent 角色簡化定義 — ⬜ 提案
 
 **Addy 做法**：Build Agent / Review Agent / Spec Agent / Plan Agent 四個高階角色，語意清晰。
 
-**我們的差異**：我們有 14 個 agent，粒度更細（planner, brancher, implementer, verifier, reviewer, publisher, responder...），角色分離更嚴格。但新手理解成本高。
+**我們的差異**：我們有 14 個 agent（`2026-09-17` 當時；`2026-12-20` 現為 15 對：8 active + 7 孤兒），粒度更細（planner, brancher, implementer, verifier, reviewer, publisher, responder...），角色分離更嚴格。但新手理解成本高。
 
 **建議**：不動既有 agent，而是加一層文件映射——讓使用者知道「Build = implementer + verifier」「Review = reviewer + responder」等。或在 `gen dev-workflow` 的文件中加入角色對照表。
 
@@ -2384,7 +2421,7 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 
 #### (C) 🔵 低優先（3 項，參考但非急需）
 
-##### C1. 通用性 Skills（安全、效能 Audit、重構、文件維護）
+##### C1. 通用性 Skills（安全、效能 Audit、重構、文件維護） — ⬜ 提案
 
 22 項功能對位中 9 項紅燈來自非功能面向。但本 package 是 Flutter inspector kit（非 Web App），
 安全面向（`security-and-input-validation`）的攻擊面完全不同，照搬無意義。
@@ -2397,12 +2434,12 @@ fs 層限制候選（上表三個 ❌ 項技術上同樣做得到，差別在採
 **不需要的**：web-performance-audit、accessibility-compliance、devops-and-infrastructure、
 database-and-data-layer、monitoring-and-alerting、logging-and-observability（本 package 無此需求）。
 
-##### C2. 跨平台安裝機制
+##### C2. 跨平台安裝機制 — ❌ 不採用／暫無需求
 
 Addy 的 `npx skills add` 是社群推廣工具。我們目前無此需求。
 留意 Antigravity CLI 的 plugin 機制即可。
 
-##### C3. `code-simplification` 主動 Skill
+##### C3. `code-simplification` 主動 Skill — ⬜ 提案
 
 Ponytail hook 在每次 write/edit 後被動檢查。
 可加一個 `gen simplify` 指令，主動對指定檔案/模組做簡化分析。
@@ -2413,7 +2450,7 @@ Ponytail hook 在每次 write/edit 後被動檢查。
 
 > **Addy 的系統有一個我們缺的好品味：UX 設計。**
 > 9 個 slash commands 把「使用者在開發流程的哪個階段」這個問題降維成一個動詞。
-> 我們的 61 個 skills 是程式設計師腦中的完美分類法——每個概念都精確、
+> 我們的 61 個 skills（`2026-09-17` 當時；`2026-12-20` 現為 `63` 個）是程式設計師腦中的完美分類法——每個概念都精確、
 > 每個邊界都清晰——但使用者要的不是分類法，是入口。
 > **把內部複雜度暴露成外部介面 = 爛設計。**
 >
@@ -2434,14 +2471,14 @@ Ponytail hook 在每次 write/edit 後被動檢查。
 
 ### 7. 建議動工順序
 
-| 順位 | 項目 | 理由 | effort | 價值 | 狀態（2026-10-15 實查） |
+| 順位 | 項目 | 理由 | effort | 價值 | 狀態（2026-10-15 實查 · 2026-12-20 對位） |
 |:---:|:-----|:-----|:---:|:---:|:---|
-| 1 | **A1 Slash Command 簡化入口** | 認知負擔是目前最大 UX 瓶頸 | 低 | ⭐⭐⭐ | 提案（`.claude/skills/` 無 `gen-spec`／`gen-plan`／`gen-build`／`gen-review`／`gen-ship`） |
-| 2 | **A2 `/build auto` 模式** | 解決 §2.1 痛點一的終極解法，且與 pause_level 正交 | 中 | ⭐⭐⭐ | 🟡 大致覆蓋：`pause_level=balanced` 只停 0b 計畫確認／2 實作完成／4 PR 發布前（`gen-dev-workflow/SKILL.md:226`），且「中途不要問我」等口語會自動對應（`:233-234`），非需手動 set。剩餘差距僅「2、4 仍停」 |
+| 1 | **A1 Slash Command 簡化入口** | 認知負擔是目前最大 UX 瓶頸 | 低 | ⭐⭐⭐ | ⬜ 提案（`.claude/skills/` 無 `gen-spec`／`gen-plan`／`gen-build`／`gen-review`／`gen-ship`；上游 `0.6.14 #714` 為 lifecycle commands 加上 `disable-model-invocation: true`） |
+| 2 | **A2 `/build auto` 模式** | 解決 §2.1 痛點一的終極解法，且與 pause_level 正交 | 中 | ⭐⭐⭐ | 🟡 大致覆蓋：`pause_level=balanced` 只停 0b 計畫確認／2 實作完成／4 PR 發布前（`gen-dev-workflow/SKILL.md:226` 舊行號；`2026-12-20` 301L 版現為 `:267`），且「中途不要問我」等口語會自動對應（`:233-234` → 現 `:276`），非需手動 set。剩餘差距僅「2、4 仍停」（註：上游 `0.6.16 #383` 導入 `Source spec:` 雜湊比對防計畫錯配） |
 | 3 | **A3 interview-me 模式** | 需求探索 UX 明顯缺口 | 低 | ⭐⭐⭐ | ✅ 由 C4 `gen-grill` 覆蓋（PR #167）：一次一問、偏好選擇題（`gen-grill/SKILL.md:14,53`）；「brainstorming 缺一問一答」的前提已實查證偽（`:61`） |
-| 4 | **A4 共享 references/ checklist** | DRY 原則，降低維護成本 | 低 | ⭐⭐ | 提案（僅個別 skill 自帶 `references/`，無共享層） |
-| 5 | B1 Release/Ship 流程 | Flutter package publish 確實需要 | 中 | ⭐⭐⭐ | 🟡 大致覆蓋：`gen-update-publish-info` 已涵蓋 4 處版號 bump + CHANGELOG + tag push。未涵蓋：從 conventional commits 自動生成 CHANGELOG、release notes |
-| 6 | B2 Context 自動偵測 | 降低手動選 skill 的負擔 | 中 | ⭐⭐ | 提案 |
+| 4 | **A4 共享 references/ checklist** | DRY 原則，降低維護成本 | 低 | ⭐⭐ | ⬜ 提案（僅個別 skill 自帶 `references/`，無共享層；註：上游 `#361` 已於 `0.6.18 #670` 透過 `sync-shared-references.js` + CI `--check` 解決） |
+| 5 | B1 Release/Ship 流程 | Flutter package publish 確實需要 | 中 | ⭐⭐⭐ | 🟡 大致覆蓋：`gen-update-publish-info`（273L）已於 `2026-12-17~20` 擴充為 5 處版號同步（含 `README.zh-TW.md`）+ CHANGELOG + tag push + 官網同步（註：`test/version_test.dart` 尚漏測第 5 處，列為 `Drift-4`）。未涵蓋：從 conventional commits 自動生成 CHANGELOG、release notes |
+| 6 | B2 Context 自動偵測 | 降低手動選 skill 的負擔 | 中 | ⭐⭐ | ⬜ 提案 |
 
 > **📌 2026-10-15 實查校正**：原註「四項截至此日全部仍是提案」已過期——A3 已由 C4 覆蓋，
 > A2、B1 已由既有機制大致覆蓋（見上表狀態欄）。仍是純提案的只剩 A1、A4、B2。
@@ -2488,6 +2525,7 @@ Ponytail hook 在每次 write/edit 後被動檢查。
 - **改法**：(1) SKILL.md 補第四處（表格加列、「三處都要改」→「四處」）；(2) `test/version_test.dart` 加兩行 expect（README `^$version`、CHANGELOG 首行 `## $version`）。
 - **關鍵**：無 CI，**測試套件是唯一能真正擋住的地方**。
 - **落地狀況（2026-09-24，PR #173）**：(1) `SKILL.md` 已補正為四處版號清單與 `git add` 完整檔案清單；(2) `test/version_test.dart` 擴充為四處版號全面驗證（pubspec SemVer 嚴格錨定、`packageVersion`、README 依賴完整版號比對、CHANGELOG 首章標題比對），CI 缺失下由測試套件嚴密守護。
+- **📌 2026-12-20 實況補充（`Drift-4`）**：`gen-update-publish-info/SKILL.md`（273 行）已於 `2026-12-17~20`（`a53dcae` / `3e0b0b7` / `b0e3956`）擴充為 5 處版號同步（新增 `README.zh-TW.md`）與官網 `website/src/data/site.ts` 同步，但 `test/version_test.dart`（96 行）仍只驗 4 處、尚未涵蓋 `README.zh-TW.md`（列為 `Drift-4` P2 待修）。
 
 ##### 🔴 B1. Bug 1.6 workaround 正在腐蝕 `--confirmed`（P0）— ✅ 已完成（2026-09-28，Issue #177 / PR #178）
 
@@ -2541,12 +2579,13 @@ Ponytail hook 在每次 write/edit 後被動檢查。
 > 2. **重構建議**：應修復 `a6fcd29` 的誤殺，重新將 `effort: xhigh` 與 `effort: max` 宣告回 `.claude/agents/*.md` frontmatter；同時於 PreToolUse Hook（`wf-guard-stage-check.sh`）建立計算式 Sensor，當偵測環境停用 thinking 時主動降級，根治 400 風險。
 
 
-##### 🟢 A1. skill frontmatter linter（P2 · 2026-10-25 隨上游演進擴充規格）
+##### 🟢 A1. skill frontmatter linter（P2 · 2026-10-25 隨上游演進擴充規格 · 2026-12-20 吸納 `0.6.14–0.6.20`）
 
-- **現況（2026-09-25 校正）**：`gen-rn-br/SKILL.md` 的 frontmatter 缺失**已於 2026-09-11 修復**（commit `f585027`，補上 `name` / `description`），個案不再中招。但此修復為手動一次性補正，**專案仍無系統性結構檢查**——58 個 skill 中若有其他缺漏仍會靜默失效、無任何訊號。本提案的價值由「修單檔」轉為「常態防線」。
-- **2026-10-25 上游演進補強（`addyosmani/agent-skills` `0.6.13` `aeac41d` + `mattpocock/skills` #911 + `superpowers` `v7.0.1`）**：
+- **現況（2026-09-25 校正）**：`gen-rn-br/SKILL.md` 的 frontmatter 缺失**已於 2026-09-11 修復**（commit `f585027`，補上 `name` / `description`），個案不再中招。但此修復為手動一次性補正，**專案仍無系統性結構檢查**——58 個 skill（`2026-09-25` 當時；`2026-12-20` 現為 **63 個 skills + 15 對 agents**）中若有其他缺漏仍會靜默失效、無任何訊號。本提案的價值由「修單檔」轉為「常態防線」。
+- **2026-10-25 與 2026-12-20 上游演進補強（`addyosmani/agent-skills` `0.6.13` → `0.6.20` + `mattpocock/skills` `#911` / `#1455` + `superpowers` `v7.1.0`）**：
   - 上游 `scripts/lib/skill-lint.js` 新增了 `lintPersonaContent`（`92101ae`，檢查 `agents/*.md` 的 frontmatter `name` 必須與檔名 stem 一致且含 `description`）、修補 YAML 註解與巢狀 key 解析（`1ab25ea`），並新增 `scripts/validate-reference-links.js`（檢查 skill 內部相對路徑與 markdown anchor 是否斷鏈，正好能擋下本文件 §W3 的斷鏈問題）。
-  - `mattpocock/skills`（`4f28947`）更實際踩到 YAML frontmatter `description` 含未加引號的 `: ` 導致 6 個 skill 靜默解析失敗。
+  - `0.6.14–0.6.20` 再補入實戰踩坑防線：`#822`（list item 縮排內 code fence 誤判）、`#826`（frontmatter 引號提前閉合）、`#782`/`#816`（`validate-reference-links.js` code-span 內 heading slug 與未同步共享路徑攔截）、`#881`（`validate-artifact-paths.js` 捕捉 `<name>` / `{name}` placeholder 背後的手寫路徑漂移）。
+  - `mattpocock/skills`（`4f28947`）更實際踩到 YAML frontmatter `description` 含未加引號的 `: ` 導致 6 個 skill 靜默解析失敗，並於 `#1455` 導入 strict YAML parser（`uniqueKeys: true`）。
 - **改法（整合版，約 60 行 shell）**：掛進 `Makefile` 與 `tests/`，一次鎖死五條硬不變式：
   1. `.claude/skills/*/SKILL.md` 與 `.claude/agents/*.md` 皆存在合法 YAML frontmatter（阻擋未加引號 `: ` 等語法錯誤），且 `name`/`description` 非空、`name` 與目錄/檔名相符。
   2. `SKILL.md` 內部引用的相對路徑（如 `references/*.md`、腳本路徑）在磁碟上真實存在（防斷鏈）。
@@ -2555,17 +2594,17 @@ Ponytail hook 在每次 write/edit 後被動檢查。
   5. `disable-model-invocation: true` 的 skill 不得被其他 skill 以 `Skill` 工具呼叫（見 §6.5 C2）。
 - **不抄**：上游 275 行版本的 required-sections（Overview/When to Use/Rationalizations/Red Flags/Verification）與豁免清單。我們沒有統一段落模板，為餵飽 linter 去發明一個再回改 58 個檔是本末倒置。
 
-##### 🟢 A5. `constraint-driven-development` 之 `floor-guard` Diff 降標感測器（P2 · 2026-10-25 新增）
+##### 🟢 A5. `constraint-driven-development` 之 `floor-guard` Diff 降標感測器（P2 · 2026-10-25 新增 · 2026-12-20 吸納 `#806` / `#694` / `#786` / `#872`）
 
-- **來源**：上游 `v0.6.13` 新增 `skills/constraint-driven-development/SKILL.md` 與 `references/floor-guard.md`（附 291 行契約測試 `scripts/floor-guard-reference-test.js`）。
+- **來源**：上游 `v0.6.13` 新增 `skills/constraint-driven-development/SKILL.md` 與 `references/floor-guard.md`（附 291 行契約測試 `scripts/floor-guard-reference-test.js`）；`0.6.15–0.6.20` 再以 `#694` / `#786` / `#806` / `#872` 強化閘門實效自證與輸出防洩漏。
 - **核心設計（"Tightening is silent, loosening is loud"）**：不靠散文勸說，直接對 `git diff merge-base` + `untracked files` 執行確定性掃描，專抓 AI Agent 為求綠燈而偷降標準的 **5 種作弊動作**：
   1. 測試弱化：新增 `.skip`（在 Dart 即 `skip:` 參數）、刪除既有 `*_test.dart` 檔案、或保留測試但拔掉 `expect(...)` 斷言。
-  2. 靜默檢查器：在 diff 新增 linter 抑制註解（在 Dart 即 `// ignore:` 或 `// ignore_for_file:`）。
+  2. 靜默檢查器：在 diff 新增 linter 抑制註解（在 Dart 即 `// ignore:` 或 `// ignore_for_file:`）。**上游 `#806`（`0.6.18`）強化**：違規輸出**只印 `file:line`、禁止回顯命中行原文**，防止掃描 `// ignore` 或殘留密鑰時將敏感內容洩漏進 transcript。
   3. 半成品殘留：新增未實作 stub（`UnimplementedError` / `TODO`）或空 `catch` 區塊。
   4. 調降門檻值或私自新增豁免列。
-  5. 退出碼遵循 fail-closed：`0` 乾淨、`1` 抓到降標違規、`2` 無法取得 merge-base（嚴禁把 `2` 當 `0` 放行）。
+  5. 退出碼遵循 fail-closed：`0` 乾淨、`1` 抓到降標違規、`2` 無法取得 merge-base（嚴禁把 `2` 當 `0` 放行）。**上游 `#694`/`#786`/`#872` 閘門自證契約**：任何外部 linter 或新設閘門必須先對故意違規跑出非零退出碼，防止工具默認 exit 0 假過關。
 - **為何值得借鏡**：這直接把 **§2.3 Kent Beck 抓到的「agent 刪測試/改弱測試作弊」** 轉化為 **§2.6 Böckeler 的計算式 Sensor**！本專案雖有 Verifier 跑 `flutter test` 與核對 `flutter analyze` 的 7-info 基線（A2），但若 Implementer 在代碼塞入 `// ignore: ...` 或在測試加上 `skip: true`，`flutter analyze` 與 `flutter test` 表面數字依然全綠，A2 的數量核對抓不到。
-- **改法**：在 STAGE 2/3 驗收腳本或 `verifier.md` 的機械檢查步驟加入一段 20 行 diff-scoped 掃描（檢查 `git diff` 新增行是否含 `// ignore:`、`// ignore_for_file:`、`skip:`、刪除 `test/` 下檔案或減少 `expect(` 次數），抓到即強制顯式列出並要求說明理由。
+- **改法**：在 STAGE 2/3 驗收腳本或 `verifier.md` 的機械檢查步驟加入一段 20 行 diff-scoped 掃描（檢查 `git diff` 新增行是否含 `// ignore:`、`// ignore_for_file:`、`skip:`、刪除 `test/` 下檔案或減少 `expect(` 次數），抓到即僅輸出 `file:line` 並要求說明理由（且以故意違規測試驗證門檻會 fail）。
 
 ##### 🟢 A2. verifier 加「證據形狀」（P2）— ✅ 已完成（2026-09-27，Issue #179）
 
@@ -2581,6 +2620,9 @@ Ponytail hook 在每次 write/edit 後被動檢查。
 - **關鍵是「引述」**：要求貼出實際輸出而非回報判斷。光有數字不夠——總數對但內容換掉（原 7 個改掉 2 個、新增 2 個）仍會漏。
 - **不抄**：上游 Rationalizations / Red Flags 三件套。Linus 模式與 Ponytail 已佔住「反駁藉口」這個位置。
 - **落地產物**：`docs/features/2026-09-27-verifier-evidence-shape.md`、`docs/plans/2026-09-27-verifier-evidence-shape.md`、`.claude/agents/verifier.md`、`.agents/agents/verifier.yaml`、`.claude/agents/implementer.md`。
+- **📌 2026-12-20 實況漂移補註（`Drift-1` P1 + 上游 `#795` / `#736`）**：
+  - 上文「606 tests」為 `2026-09-27` 當時歷史基準；目前 `CLAUDE.md:46` 及 `verifier.md:54` / `verifier.yaml:53` 已演進為 **`981 tests`**，但 **`.claude/agents/verifier.md:67,89`、`.agents/agents/verifier.yaml:66,88` 與 `.claude/skills/gen-dev-workflow/references/delegation-and-parallel.md:76` 仍殘留過期 `606 tests`**（列為 `Drift-1` P1 待修，可納入 `G5` 等價測試一併鎖死）。
+  - 另上游 `0.6.16 #736`（逐條對照 callers / guards / tests 並區分 base 既有缺陷）與 `0.6.17 #795`（跑測試與探針前先驗證 checkout clean 且位於被審 ref）可微幅補強 `verifier.md` / `reviewer.md`。
 
 ##### 🟢 A3. STAGE 3 依變更特徵驅動決定開幾個專門 lens（P2）— ✅ 已完成（2026-09-26，Issue #175）
 
@@ -2597,7 +2639,7 @@ Ponytail hook 在每次 write/edit 後被動檢查。
      - `測試覆蓋`：新增業務邏輯或分支條件時才派發。
   3. **主審兜底契約（Guard Clause Record）**：未派發專門 Lens 不等於放棄該維度。主 Reviewer（Opus）親自覆核兜底，並於最終審查報告明載前置免除理由。
   4. **Context 防衛**：逼近 100K 警戒時收斂為 2 個（`correctness` + `過度工程`），其餘主審速審。
-- **落地產物**：`docs/features/2026-09-25-feature-driven-review-lenses.md`、`references/workflow-parallel.md:48-93`、`.claude/agents/reviewer.md:14,27,34`。
+- **落地產物**：`docs/features/2026-09-25-feature-driven-review-lenses.md`、`references/workflow-parallel.md:48-93`（`2026-09-26` 舊行號；`2026-12-20` 現為 `:54-93`）、`.claude/agents/reviewer.md:14,27,34`（現為 `:16,31`）。
 
 #### 8.3 明確不建議抄
 
@@ -2606,13 +2648,15 @@ Ponytail hook 在每次 write/edit 後被動檢查。
 | Rationalizations 表 ×61 份 | Linus 模式 + Ponytail 已佔住「反駁藉口」位置，再加一層是重複 |
 | 多平台 adapter / npx installer / TF-IDF routing evals CI | 單人單 repo、無第二消費端、無 CI 可掛。那是 25 skill × 6 平台的規模才划算 |
 | observability / performance / a11y skill | 上游有、我們沒有，但這是單一 Flutter debug package，**缺得正確** |
-| B4 review checklist 改寫 | 使用者 2026-09-17 判定不需處理 |
+| B4 review checklist 改寫 | ❌ 不採用（使用者 2026-09-17 判定不需處理） |
 
 #### 8.4 附帶發現（非上游比較）
 
 `.claude/agents/` 有 **7 個孤兒 agent**（`sdd-planner` / `feature-worker` / `release-checker` / `interface-designer` / `context-collector` / `architecture-reviewer` / `test-worker`）：在 `gen-dev-workflow` 全文 **0 引用**（已核實），產出路徑（`docs/issues/`、`.agent-output/`）與主線（`docs/plans/`）不交集，最後一次實質改動是 bootstrap 那次。另 `context-collector` 同時存在 agent 與 skill 兩個同名實體。
 
 Ponytail 判準：**刪除優先**——先確認近期是否用過，沒用過就刪，問題自己消失。真要留則需在 `command-cheatsheet.md` 加 STAGE↔agent 對照表，並在該 7 檔各加一行「非 gen-dev-workflow 主線，僅手動叫用」。
+
+> **📌 2026-12-20 R2 實查確認（`HEAD=cc5e7e0`）**：本專案 `.claude/agents/*.md` 與 `.agents/agents/*.yaml` 現共 **15 對**（8 active + 上述 **7 個孤兒 agent**，且該 7 檔無 `effort:`/`tools:` 綁定）；以 `grep` 實查該 7 個孤兒在 `.claude/skills/gen-dev-workflow/` 全文依然 **0 引用**（狀態：`⬜ 未實作`，見 `G6` 與文末總表子表 D）。
 
 #### 8.5 建議動工順序
 
@@ -2623,12 +2667,12 @@ Ponytail 判準：**刪除優先**——先確認近期是否用過，沒用過�
 | 3 | **B3** 專案層 settings.json | 守衛在 clone 後靜默失效 | 極低 | ✅ 已完成（2026-10-15，Issue #202 / PR #203） |
 | 4 | **B2** total_tasks 閘門 | 移除假保護（活化或刪除，別留半殘） | 低 | ✅ 已完成（2026-10-01，Issue #183） |
 | 5 | **B5** effort 分層表 | 恢復 Agent frontmatter 的 effort 設定，並確立其會覆蓋 session | 低 | ✅ 已完成（2026-10-01，Issue #185 / 修正於 PR #189） |
-| 6 | **A1** skill/agent 結構與斷鏈 linter | 已知多起案例（缺 frontmatter、未引號冒號、斷鏈、`>20k` 腰斬、未跳脫 `$1`），寫一次永久擋住 | 低 | 提案（2026-10-25 擴充為 5 條硬不變式） |
-| 7 | A2 verifier 證據形狀 | 把「態度嚴格」補成「證據可查」 | 極低 | ✅ 已完成（2026-09-27，Issue #179） |
+| 6 | **A1** skill/agent 結構與斷鏈 linter | 已知多起案例（缺 frontmatter、未引號冒號、斷鏈、`>20k` 腰斬、未跳脫 `$1`），寫一次永久擋住 | 低 | ⬜ 提案（2026-10-25 擴充為 5 條硬不變式；2026-12-20 吸納 `0.6.14–0.6.20` `#822`/`#826`/`#782`/`#816`/`#881` 與 `#1455`） |
+| 7 | A2 verifier 證據形狀 | 把「態度嚴格」補成「證據可查」 | 極低 | ✅ 已完成（2026-09-27，Issue #179；註：基準數字 `606→981` 漂移見 `Drift-1`） |
 | 8 | **A3** lens 特徵判準 | 廢除純行數一刀切，特徵驅動衛語句 + 主審兜底 | 極低 | ✅ 已完成（2026-09-26，Issue #175） |
-| 9 | **A5** `floor-guard` Diff 降標感測器 | 掃描 `git diff` 抓測試 `skip:`、刪測試檔、拔斷言與新增 `// ignore:`（2026-10-25 新增） | 低 | 提案 |
+| 9 | **A5** `floor-guard` Diff 降標感測器 | 掃描 `git diff` 抓測試 `skip:`、刪測試檔、拔斷言與新增 `// ignore:`（2026-10-25 新增） | 低 | ⬜ 提案（2026-12-20 吸納 `#806` 只印 `file:line` 與 `#694`/`#786`/`#872` 自證 fail） |
 
-> **📌 9 項截至 2026-10-25 已完成 7 項（B6, A3, A2, B1, B2, B5, B3），其餘 2 項（A1, A5）為提案。**
+> **📌 9 項截至 2026-12-20 已完成 7 項（B6, A3, A2, B1, B2, B5, B3），其餘 2 項（A1, A5）為 ⬜ 提案。**
 > 任一項落地後應立即回寫本表，避免重蹈 §5 的 7 次狀態漂移。
 >
 > **📌 2026-10-25 追蹤更新（基準 `510259a` [2026-09-16] → 最新 `v0.6.13` `aeac41d` [2026-10-13]，+188 commits）**：
@@ -2636,6 +2680,12 @@ Ponytail 判準：**刪除優先**——先確認近期是否用過，沒用過�
 > 2. **Skill / Persona Linter 擴充**：`scripts/lib/skill-lint.js` 新增 `lintPersonaContent`（驗證 `agents/*.md` frontmatter 與 `## Composition` 段落）、`lintSkillLayout`（禁空目錄與非 kebab-case 附屬檔）、修補 YAML 註解與巢狀 key 解析（`1ab25ea`），並新增 `scripts/validate-reference-links.js`（360 行內部連結與 anchor 檢查）與 `scripts/validate-artifact-paths.js`（已併入 **A1** 規格）。
 > 3. **Context Diet（`references/` 拆分）**：`performance-optimization/SKILL.md`（-273 行 → `references/optimization-patterns.md`）與 `security-and-hardening/SKILL.md`（-480 行 → `references/hardening-patterns.md`）大幅瘦身，印證主 `SKILL.md` 保持精簡、長篇目錄下放 `references/` 的趨勢。
 > 4. **评测防造假與嚴重度對齊**：`scripts/run-evals.js`（`7abea51`）強制拒絕空白的評分證據（non-blank grading evidence）；`/review` 與 `/test` 明確定義於主對話執行並統一審查嚴重度標籤（`Critical / Required / Optional / Nit`，`2bdbe1f`）。
+>
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `addyosmani/agent-skills`）**：
+> - **Repository**：<https://github.com/addyosmani/agent-skills>（HTTP 200 Active，`archived: false`，**125,798★**，最新 Release / Tag **`0.6.20`** `2026-12-19T18:46:27Z` tag `260f292a`，`HEAD` `6d9652ef3c1d10676d2bd61284e66c86cd3c6b41` / `6d9652e` `2026-12-19T18:46:24Z`）。
+> - **自 `0.6.13` `aeac41d` 以來變化**：**+296 commits / +7 releases**（`0.6.14`–`0.6.20`），規模現為 **26 skills**（新增 Web/WCAG 向 `accessibility-engineering` + `/a11y`，維持 §8.3 單一 Flutter package 不納入界線）與 **10 commands**。
+> - **關鍵演進吸收**：`0.6.14 #714`（lifecycle commands 加 `disable-model-invocation: true` → 補強 **§5 A1**）、`0.6.16 #383`（Spec Evolution + `Source spec:` 防計畫漂移 → 補充 **§5 A2**）、`0.6.18 #670`（`scripts/sync-shared-references.js` + CI `--check` 正式解決 **#361** → 修正 **§5.4 / §5.7 A4**）、`#822`/`#826`/`#782`/`#816`/`#881`（補強 **§8.2 A1**）、`#806` & `#694`/`#786`/`#872`（強化 **§8.2 A5**）、`#795`/`#736`（補強 **§8.2 A2**）、`#743`/`#838`/`#667`（evals 環境隔離與斷尾拒絕）。
+> - **本機 R2 實況（`HEAD=cc5e7e0`）**：§5 中 `A3` ✅、`A2`/`B1` 🟡、`A1`/`A4`/`B2`/`B3`/`C1`/`C3` ⬜、`C2` ❌；§8.2 中 `B1`/`B2`/`B3`/`B5`/`B6`/`A2`/`A3` ✅、`B4` ❌、`A1`/`A5` 與 §8.4 7 孤兒 agent ⬜；另抓出 `Drift-1`（`606→981`）與 `Drift-4`（`test/version_test.dart` 漏測第 5 處 `README.zh-TW.md`）。
 
 ---
 
@@ -2654,7 +2704,7 @@ Ponytail 判準：**刪除優先**——先確認近期是否用過，沒用過�
 > **核心結論**：兩者不是同類競品，是**互補的兩半**。他賭「對齊」（把需求磨清楚、建領域語言），
 > 我們賭「執行」（把流程釘死在腳本上）。他全 repo 只有 4 個 script（2 個是模板、1 個可選 git
 > 護欄、1 個 dev-only symlink），**零 state 持久化、零 orchestrator hook**；我們有 421 行
-> `wf-state.sh`（45 個 die/exit）+ 2 個 blocking PreToolUse hook。
+> `wf-state.sh`（45 個 die/exit）+ 2 個 blocking PreToolUse hook（`2026-09-18` 歷史快照；`2026-12-20 HEAD=cc5e7e0` 現為 `578` 行 `wf-state.sh` + `7` 支 hooks 與 `10` 支 hook tests）。
 > 反過來說：**我們整條流程從 STAGE 0a 起就假設「需求已經清楚了」**，而他有整套 `grilling` /
 > `grill-with-docs` / `wait-what` 專攻「需求其實不清楚」。這是我們最大的缺口。
 
@@ -2666,19 +2716,19 @@ Ponytail 判準：**刪除優先**——先確認近期是否用過，沒用過�
 verbosity、broken code、architectural decay。
 
 **gen-dev-workflow**：61 個 skills、14 個 agent profiles、4 個 hooks、3 份 rules、
-421 行 `wf-state.sh` 狀態機（7 stages），深度整合 GitHub Issue/PR/Worktree。
+421 行 `wf-state.sh` 狀態機（7 stages）（`2026-09-18` 當時快照；`2026-12-20 HEAD=cc5e7e0` 現為 **63 個 skills、15 對 agents [8 active + 7 孤兒 0 引用]、7 支 hooks + 10 支 tests、4 份 rules、578 行 `wf-state.sh`、`SKILL.md` 301 行**），深度整合 GitHub Issue/PR/Worktree。
 
 ### 2. 機制對位矩陣
 
 | 面向 | mattpocock/skills | gen-dev-workflow | 判定 |
 |:---|:---|:---|:---|
-| **Skill 數** | 25 promoted + 12 in-progress + 4 misc | 61 skills（gen-dev-workflow 本體 1 主 + 8 references） | 平手（他組織更清楚） |
-| **Hook** | 1 個，opt-in，48 行（`block-dangerous-git.sh`） | 2 個 blocking PreToolUse（stage-check 131 行、delegate-cwd 390 行）+ 2 個 reindex | **我們大勝** |
-| **State 持久化** | **無**。零 state 檔、零 resume 概念 | `wf-state.sh` 421 行、45 個 die/exit、mode/pause_level/session 續接 | **我們大勝** |
+| **Skill 數** | 25 promoted + 12 in-progress + 4 misc | 61 skills（gen-dev-workflow 本體 1 主 + 8 references；`2026-09-18` 當時快照，`2026-12-20` 現為 63 skills） | 平手（他組織更清楚） |
+| **Hook** | 1 個，opt-in，48 行（`block-dangerous-git.sh`） | 2 個 blocking PreToolUse（stage-check 131 行、delegate-cwd 390 行）+ 2 個 reindex（`2026-09-18` 當時共 4 hooks；`2026-12-20` 現為 7 支 hooks + 10 支 tests） | **我們大勝** |
+| **State 持久化** | **無**。零 state 檔、零 resume 概念 | `wf-state.sh` 421 行（`2026-09-18` 當時；`2026-12-20` 現為 `578` 行）、45 個 die/exit、mode/pause_level/session 續接 | **我們大勝** |
 | **Script** | 4 個（2 模板、1 護欄、1 dev-only symlink） | wf-state.sh + prepare_issue_dev_workspace.sh + 2 reindex | **我們大勝** |
 | **CI** | changesets 自動發版 + `release.yml` | **無 CI**（CLAUDE.md 明載「本機嚴格驗證」） | **他勝** |
-| **版本管理** | `.changeset/` 逐項變更記錄 + `sync-plugin-version.mjs` | 手動 4 處版號同步（v1.6.0 已中招） | **他勝** |
-| **跨 harness** | **每個** skill 都配 `agents/openai.yaml` | 61 個 skill 中僅 5 個有，gen-dev-workflow 本體無 | **他勝** |
+| **版本管理** | `.changeset/` 逐項變更記錄 + `sync-plugin-version.mjs` | 手動 4 處版號同步（v1.6.0 已中招；`2026-09-18` 當時，現已擴充為 5 處同步） | **他勝** |
+| **跨 harness** | **每個** skill 都配 `agents/openai.yaml` | 61 個 skill（`2026-12-20` 現為 63 個）中僅 5 個有，gen-dev-workflow 本體無 | **他勝** |
 | **需求對齊** | `grilling`、`grill-with-docs`、`wait-what`、`to-questionnaire`、`domain-modeling` | STAGE 0a 直接開寫規格，無結構化盤問 | **他大勝** |
 | **暫停控制** | 純 prose 約定（"should" / "must"） | `should_pause()` 腳本判定 + 3 檔 pause_level + 棘輪 | **我們大勝** |
 | **超大工作** | `wayfinder`：issue tracker 當地圖、fog of war、decision ticket | batch 模式（各自 worktree 依序跑） | **他勝** |
@@ -2710,6 +2760,7 @@ verbosity、broken code、architectural decay。
 - **📌 2026-10-25 上游演進（`v1.3.0` · PR #1120 · commit `006a52b` / `d80fa0f`）**：上游已將全 repo 11 個 skill 中的 `CONTEXT.md` 全面更名為 **`GLOSSARY.md`**（多 bounded context 專案則搭配根目錄 `GLOSSARY-MAP.md`），並將格式規範定名為 `GLOSSARY-FORMAT.md`。原因極具好品味：`CONTEXT.md` 極易與 LLM 的 Context Window 或框架的 `BuildContext` 混淆，`GLOSSARY.md` 一眼即知是領域詞彙表。其標準條目格式為：
   - `**Term**: 1-2 sentences — opinionated, concrete, grounded in domain intent.`
   - `_Avoid_: "synonym1", "synonym2"`（明確列出禁止混用的同義詞黑名單）。
+- **📌 2026-12-20 上游更正（R1）**：上游 `#1565` 已刪除孤兒 `GLOSSARY-FORMAT.md`（單一 repo 採根目錄 `GLOSSARY.md` 即足，`#1485` 強調表達術語間關係，多 bounded context 才搭 `GLOSSARY-MAP.md`）；本機實查目前尚未建立 `GLOSSARY.md`（`C1` 仍為 `⬜ 提案`）。
 
 **我們的材料已存在但散落**：`mergedTimeline` 歸併、緩衝型 vs 即時查詢型分流、
 `onMutate` → `revision` 唯一變更通道、鏈推斷 vs 點查詢——散在 CLAUDE.md 與
@@ -2754,7 +2805,7 @@ verbosity、broken code、architectural decay。
 代價是人要記得它存在（cognitive load）。判準：**只有「agent 必須自己搆到」或「其他 skill 必須呼叫」
 才用 model-invoked**。
 
-**我們中招**：`gen-dev-workflow` 的 description 是 **13 行**（含 6 行觸發詞清單），每一輪都在燒，
+**我們中招**：`gen-dev-workflow` 的 description 是 **13 行**（`2026-09-18` 當時；`2026-12-20 HEAD=cc5e7e0` 現為 **8 行 `652 chars` YAML block**，仍屬全體 63 個 skill 中最長且含觸發詞清單），每一輪都在燒，
 而它**本來就只可能由人觸發**。
 
 #### 3.7 `wizard` 互動式 bash 精靈
@@ -2787,24 +2838,24 @@ vs **Out of scope**（超出目的地，永不畢業）的明確二分。
 
 | 順位 | 借鏡項 | 做法 | effort | 狀態 |
 |:---:|:---|:---|:---:|:---|
-| 1 | **C1** `GLOSSARY.md` 領域詞彙表（原 `CONTEXT.md`） | repo 根目錄新建 `GLOSSARY.md`（隨上游 v1.3.0 `006a52b` 更名，避免與 Context Window 混淆），採 `**Term**: 定義` + `_Avoid_: 禁用同義詞` 格式，收攏 `mergedTimeline`／緩衝型 vs 即時查詢型／`onMutate` 唯一變更通道／鏈推斷 等既有黑話 | 低 | 提案（2026-10-25 隨上游更名校準） |
-| 2 | **C2** `gen-dev-workflow` 改 user-invoked + 跨 skill 呼叫不變式 | frontmatter 加 `disable-model-invocation: true`，13 行 description 砍成 1 行；同時遵守上游 PR #878 / #880 不變式：model-invoked skill 統一以 `Call the Skill tool with "<name>"` 顯式觸發，且**嚴禁任何 skill 透過 Skill tool 呼叫 `user-invoked` skill** | 極低 | 提案（2026-10-25 擴充不變式） |
-| 3 | **C3** `.out-of-scope/` 拒絕決議 KB | 每個否決提案獨立一檔，STAGE 0a 先查（上游新增 `.out-of-scope/subagent-recursion.md` `4d04daa` 與 `lazy-load-writing-for-agents.md` `8267225` 為範例） | 低 | 提案 |
-| 4 | **C4** STAGE 0a 前插 grilling 關卡 | 新增一問一答 skill，盤問到需求收斂才進 planner | 中 | ✅ 已完成（2026-09-18，PR #167）|
-| 5 | **C5** `retro` + mechanical/judgement 二分 | 加 retro skill（上游 v1.3.0 `2aecca1` 已正式畢業入列 `engineering/` 並接在 `code-review` 後）；規則先問「能不能做成 lint/hook」，能就別寫進文件 | 中 | ✅ 已完成（2026-10-23，Issue #222） |
-| 6 | ~~**C6** coding standard 移交 reviewer~~ | ~~風格規則從 implementer 派發模板移到 verifier/reviewer~~ — ❌ 不排程（2026-09-25）：前提不成立。原構想借鑑人類團隊分工（developer 內化規範、reviewer 把關），但 LLM agent 無持久記憶——不在 context 裡 = 不存在。implementer 不載入 style guide 就會違反規範，reviewer 退回後重做的總 token 消耗反而更高。`always_on` 是正確選擇，implementer 需要在寫 code 的當下就知道規範，不能事後補救。PR #174 實測確認，已關閉 | ~~中~~ | ❌ |
-| 7 | **C7** negation → positive 重寫 | SKILL.md 裡「絕不 X」「禁止 X」改寫成正面目標（結合 §2.7 S5：可砍散文贅字，但須保留抗壓反駁理由於表格內） | 中 | 提案 |
-| 8 | **C8** 版號一致性自動檢查 | 一支 script 檢查 4 處版號（與 §8.5 的 B6 同源，已於 B6 完成） | 低 | ✅ 已完成（2026-09-24，PR #173）|
-| 9 | **C9** 核心 skill 補 `agents/openai.yaml` | 目前 61 個 skill 僅 5 個有（branch-diff-code-review、branch-ticket-issue-doc、branch-ticket-solution-advisor、issue-spec-prep、gen-dev-worktree），gen-dev-workflow 本體無 | 中 | 提案 |
-| 10 | **C10** `wayfinder` fog of war | 超大需求用 issue tracker 當地圖、decision ticket 逐一解 | 高 | 提案 |
+| 1 | **C1** `GLOSSARY.md` 領域詞彙表（原 `CONTEXT.md`） | repo 根目錄新建 `GLOSSARY.md`（隨上游 v1.3.0 `006a52b` 更名；`#1565` 已刪孤兒 `GLOSSARY-FORMAT.md`，單一 repo 不另建格式檔，`#1485` 強調表達術語間關係），採 `**Term**: 定義` + `_Avoid_: 禁用同義詞` 格式，收攏 `mergedTimeline`／緩衝型 vs 即時查詢型／`onMutate` 唯一變更通道／鏈推斷 等既有黑話 | 低 | ⬜ 提案（2026-12-20 核對：未建 `GLOSSARY.md`） |
+| 2 | **C2** `gen-dev-workflow` 改 user-invoked + 跨 skill 呼叫不變式 | frontmatter 加 `disable-model-invocation: true`，description（`2026-09-18` 原 13 行，`2026-12-20` 現為 8 行 `652 chars`）砍成 1 行；遵守上游 PR #878/#880 不變式（禁由 Skill tool 呼叫 `user-invoked` skill），並對齊 `#714` 與 `#1455`（`scripts/check-frontmatter.mjs` strict YAML `uniqueKeys: true` parser，結合 §8.2 A1） | 極低 | ⬜ 提案（2026-12-20 吸納 `#1455` / `#714`） |
+| 3 | **C3** `.out-of-scope/` 拒絕決議 KB | 每個否決提案獨立一檔，STAGE 0a 先查（上游增至 11 份 `.out-of-scope/*.md`，含 `#1607` `grilling-question-metadata.md`、`#1578` `doc-landing-flow.md`、`#1567` `harness-name-collisions.md` 為新範例） | 低 | ⬜ 提案（2026-12-20 核對：未建 `.out-of-scope/`） |
+| 4 | **C4** STAGE 0a 前插 grilling 關卡 | 新增一問一答 skill，盤問到需求收斂才進 planner（`2026-12-20` 上游 `#1553`/`#1574` 補「subagent 探索期不發問、可查事實全查完才叫 done」，可搭 `pstack` `#1324`/`#1326` `/reframe` 模糊需求定名作為選用前導） | 中 | ✅ 已完成（2026-09-18，PR #167）|
+| 5 | **C5** `retro` + mechanical/judgement 二分 | 加 retro skill（上游 v1.3.0 `2aecca1` 已畢業入列 `engineering/`，`#1363` `ea` 採「每 5 個 subagent 抽樣跑 1 次 retro，優先挑有 friction 者」作節奏參考）；規則先問「能不能做成 lint/hook」，能就別寫進文件 | 中 | ✅ 已完成（2026-10-23，Issue #222） |
+| 6 | ~~**C6** coding standard 移交 reviewer~~ | ~~風格規則從 implementer 派發模板移到 verifier/reviewer~~ — ❌ 不排程（2026-09-25）：前提不成立。原構想借鑑人類團隊分工（developer 內化規範、reviewer 把關），但 LLM agent 無持久記憶——不在 context 裡 = 不存在。implementer 不載入 style guide 就會違反規範，reviewer 退回後重做的總 token 消耗反而更高。`always_on` 是正確選擇，implementer 需要在寫 code 的當下就知道規範，不能事後補救。PR #174 實測確認，已關閉 | ~~中~~ | ❌ 不排程（2026-09-25，PR #174） |
+| 7 | **C7** negation → positive 重寫 | SKILL.md 裡「絕不 X」「禁止 X」改寫成正面目標（結合 §2.7 S5：可砍散文贅字，但須保留抗壓反駁理由於表格內） | 中 | ⬜ 提案 |
+| 8 | **C8** 版號一致性自動檢查 | 一支 script 檢查 4 處版號（與 §8.5 的 B6 同源，已於 B6 完成；`2026-12-20` 擴充為 5 處同步後 `test/version_test.dart` 漏測第 5 處列為 `Drift-4`） | 低 | ✅ 已完成（2026-09-24，PR #173）|
+| 9 | **C9** 核心 skill 補 `agents/openai.yaml` | 目前 61 個 skill（`2026-12-20` 現為 63 個）仍僅 5 個有（`branch-diff-code-review`、`branch-ticket-issue-doc`、`branch-ticket-solution-advisor`、`issue-spec-prep`、`gen-dev-worktree`），`gen-dev-workflow` 本體無 | 中 | ⬜ 提案 |
+| 10 | **C10** `wayfinder` fog of war | 超大需求用 issue tracker 當地圖、decision ticket 逐一解 | 高 | ⬜ 提案 |
 | 11 | **C11** `grilling` 預設同意問法（Yes-default framing） | 上游 `95249b0` / `85f83d3`：問題措辭設計成**使用者回 `yes` 即直接採納推薦選項 `➡️`**，且多題/追問以 `---` 分隔。已於 `d8bd1b8` 引入，並經 Issue #240 明文化與正面防護落實 | 極低 | ✅ 已完成（2026-11-03，Issue #240） |
-| 12 | **C12** `diagnosing-bugs` 強制突變 diff 證明與敏感資訊遮罩 | 上游 `f3fc563` / `efce423`：若為重現紅燈而手動改壞代碼或 fixture，**必須先與乾淨版本 `diff` 證明突變確實落地**才信紅燈；擷取 log 寫入報告時強制將 secret 遮罩為 `<REDACTED>` | 極低 | 提案（2026-10-25 新增） |
-| 13 | **C13** `tdd` 測試接縫（Seam）雙向標註 | 上游 `3f59913`：提議測試邊界時，每個 seam 強制附一行**「能抓到什麼／會漏掉什麼（what it catches and what it misses）」**，消滅「有寫測試但測錯層」的盲區 | 極低 | 提案（2026-10-25 新增） |
-| 14 | **C14** `chief-of-staff` 歷史事實標記紀律（消滅狀態欄漂移） | 上游 `5beb35b`：**"Write history, not the present: never write 'currently', 'now' or 'is' about code without a date or commit beside it."** 強制所有架構與腦力激盪文件描述程式碼現況時必帶日期或 `commit SHA`，從根源根治本文件累計發生 7 次的「狀態欄漂移」 | 極低 | 提案（2026-10-25 新增） |
+| 12 | **C12** `diagnosing-bugs` 強制突變 diff 證明與敏感資訊遮罩 | 上游 `f3fc563` / `efce423`：若為重現紅燈而手動改壞代碼或 fixture，**必須先與乾淨版本 `diff` 證明突變確實落地**才信紅燈；擷取 log 寫入報告時強制將 secret 遮罩為 `<REDACTED>` | 極低 | ⬜ 提案（2026-10-25 新增） |
+| 13 | **C13** `tdd` 測試接縫（Seam）雙向標註 + Mock Drift 防護 | 上游 `3f59913`：提議測試邊界時每個 seam 強制附一行**「能抓到什麼／會漏掉什麼」**；**`2026-12-20` 吸納 `#1580`（`5bcbaba`）第 4 種反模式 Mock drift**：boundary mock 嚴禁回傳/拋出真實依賴永遠不會發生的行為，mock 行為須源自錄製回應、真實型別或契約測試 | 極低 | ⬜ 提案（2026-10-25 新增；2026-12-20 吸納 `#1580`） |
+| 14 | **C14** `ea`（原 `chief-of-staff`）歷史事實標記紀律（消滅狀態欄漂移） | 上游 `5beb35b`（已於 `#1612` `4cf254e` 更名為 `skills/in-progress/ea/SKILL.md`）：**"Write history, not the present: never write 'currently', 'now' or 'is' about code without a date or commit beside it."** 強制所有架構與腦力激盪文件描述程式碼現況時必帶日期或 `commit SHA`，從根源根治狀態欄漂移 | 極低 | 🟡 部分口頭遵守、無規則強制（2026-12-20 R2 核對） |
 
 > **⚠️ C9 的命名陷阱**：`skills/<name>/agents/openai.yaml` 是**該 skill 的 Codex UI metadata**
 > （`interface.display_name`／`short_description`／`policy.allow_implicit_invocation`），
-> 與 `.claude/agents/*.md`（14 個 Claude Code **subagent** 定義：planner、implementer、reviewer…）
+> 與 `.claude/agents/*.md`（14 個〔`2026-12-20` 現為 15 對：8 active + 7 孤兒〕Claude Code **subagent** 定義：planner、implementer、reviewer…）
 > **是兩個無關的東西**，只是名字都叫 agents。補 C9 不會影響現有 subagent。
 
 ### 6. 刻意不學
@@ -2817,7 +2868,7 @@ vs **Out of scope**（超出目的地，永不畢業）的明確二分。
 | issue tracker 當 wayfinder 地圖（全面採用） | 本專案單人單 repo，C10 僅在真遇到超大需求時才值得 |
 | 專用 `resolving-merge-conflicts` skill | 上游於 `daa01d8` 自行刪除該 skill，證實原生 agent 即可處理 git merge 衝突，無須浪費專屬 skill |
 
-> **📌 C1–C14 共 14 項，截至 2026-11-03 已完成 4 項（C4, C5, C8/B6, C11）、1 項不排程（C6），其餘 9 項為提案（含 2026-10-25 新增之 C12–C14）。**
+> **📌 C1–C14 共 14 項，截至 2026-12-20 已完成 4 項（C4, C5, C8/B6, C11）、1 項不排程（C6）、1 項部分口頭遵守（C14 🟡），其餘 8 項為 ⬜ 提案（C1, C2, C3, C7, C9, C10, C12, C13）。**
 > 任一項落地後應立即回寫本表。C8 與 §8.5 的 B6 同源，已於 2026-09-24 透過 PR #173 合併落地完成；C5 於 2026-10-23 透過 PR #223 完成；C11 於 2026-11-03 透過 Issue #240 完成。
 >
 > **📌 2026-10-25 追蹤更新（基準 `c55ee46` [2026-09-18] → 最新 `v1.3.1` `5beb35b` [2026-10-19]，+74 commits）**：
@@ -2831,6 +2882,12 @@ vs **Out of scope**（超出目的地，永不畢業）的明確二分。
 > 故 `gen-grill` 不自帶問法、也不呼叫 `brainstorming`（後者終態是 `writing-plans`，不會回到呼叫端），
 > 只做三件事：判定五項判準是否齊備、盤問缺漏項、產出 brief。它**不產生任何文件**，
 > 唯一產出是印在對話裡的 brief。詳見 `docs/features/2026-09-18-grilling-gate.md`。
+>
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `mattpocock/skills`）**：
+> - **Repository**：<https://github.com/mattpocock/skills>（HTTP 200 Active，`archived: false`，**353,061★**，最新 Release / Tag **`v1.3.2`** `2026-10-29T10:27:41Z`，tag commit `d1478fcb140db0b93c0c8df17bcfd311844749d0` / `d1478fc`；`HEAD` `6634aff3416b6cd9cc6ac825ab68349096ff35eb` / `6634aff` `2026-12-19T08:54:59Z`）。
+> - **自 `v1.3.1` `5beb35b` 以來變化**：**+74 commits**（`v1.3.2` 佔 +4，`main` 未發版區 +70）；現為 **39 個 `SKILL.md`**（20 `engineering/` + 7 `productivity/` + 9 `in-progress/` + 3 `misc/`）與 11 個 `.out-of-scope/*.md`。
+> - **關鍵演進吸收**：`#1565` 刪除孤兒 `GLOSSARY-FORMAT.md`（修正 **C1**）、`#1455` 新增 `scripts/check-frontmatter.mjs` strict YAML `uniqueKeys: true` parser（補強 **C2** 與 **§8.2 A1**）、`#1607`/`#1578`/`#1567` 擴充 `.out-of-scope/`（補強 **C3**）、`#1553`/`#1574` `grilling` 探索期禁問與查證完才算 done（補充 **C4**）、`#1363` `ea` 每 5 個 subagent 抽樣 1 次 retro（補充 **C5**）、`#1580` **Mock drift** 反模式（併入 **C13**）、`#1612` (`4cf254e`) `chief-of-staff` 更名為 `skills/in-progress/ea/SKILL.md`（修正 **C14**）；另 `#1341` 強制 fresh subagent、`#1605` 移除 `code-review` 400 字上限、`#1554` `handoff` 強制壓日期。
+> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`C4`/`C5`/`C8`/`C11` ✅ 已完成、`C6` ❌ 不排程、`C14` 🟡 部分口頭遵守且無規則強制、`C1`/`C2`/`C3`/`C7`/`C9`/`C10`/`C12`/`C13` ⬜ 未實作（`GLOSSARY.md` 與 `.out-of-scope/` 皆未建立）。
 
 ---
 
@@ -2858,7 +2915,7 @@ vs **Out of scope**（超出目的地，永不畢業）的明確二分。
 （Haiku scout、Sonnet mech-executor、Sonnet executor、Opus plan-verifier、Opus verifier、Opus security 等），
 透過 `SessionStart` Hook 注入全域策略，並內建 Dispatch Brake 與基準測試套件。
 
-**gen-dev-workflow**：全週期確定性開發作業系統。狀態機 `wf-state.sh`（421 行原子寫入）、
+**gen-dev-workflow**：全週期確定性開發作業系統。狀態機 `wf-state.sh`（421 行原子寫入〔`2026-09-26` 歷史快照；`2026-12-20 HEAD=cc5e7e0` 現為 `578` 行〕）、
 Git Worktree 實體目錄隔離、PreToolUse/PostToolUse 阻斷與差集 Sensor、五視角審查矩陣、
 以及完整的 Issue → Worktree → PR → Review 回覆 → Worktree 清理閉環。
 
@@ -2867,7 +2924,7 @@ Git Worktree 實體目錄隔離、PreToolUse/PostToolUse 阻斷與差集 Sensor�
 | 面向 | Nanako0129/pilotfish | gen-dev-workflow | 判定 |
 |:---|:---|:---|:---|
 | **核心定位** | 單一 Session 內的微觀任務路由、模型經濟學與派發煞車 | 宏觀全生命週期 SDLC 開發作業系統 | 互補層次 |
-| **State 持久化** | **無**。零狀態檔，依賴 Session 上下文與 SessionStart 重新注入 | `wf-state.sh` 421 行原子寫入、Schema 校驗、棘輪狀態檔 | **我們完勝** |
+| **State 持久化** | **無**。零狀態檔，依賴 Session 上下文與 SessionStart 重新注入 | `wf-state.sh` 421 行（`2026-12-20` 現為 578 行）原子寫入、Schema 校驗、棘輪狀態檔 | **我們完勝** |
 | **工作區隔離** | **無**。單一預設目錄，多任務/多終端並行必定互踩代碼 | 物理 Git Worktree 隔離 + 獨立 state 檔，零衝突 | **我們完勝** |
 | **系統攔截防護** | 純 Prompt 政策軟約束（無 PreToolUse 阻斷腳本） | 實體 `Pre/PostToolUse` Bash 攔截（Git 差集 Sensor + Stage Check） | **我們完勝** |
 | **計畫前置審查** | `plan-verifier` (Opus) 對抗式審查，強制輸出 `READY` / `REVISE` | Stage 0b 產出計畫後直接暫停等人肉批准（易流於橡皮圖章） | **他大勝** |
@@ -2919,10 +2976,10 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 | 順位 | 借鏡項 | 做法 | effort | 狀態 |
 |:---:|:---|:---|:---:|:---|
-| 1 | **D1** STAGE 0b Plan 機器對抗初審 (`plan-verifier`) | Plan 產出後、問人確認前，自動起獨立 Opus 審查資料結構與回滾邊界，輸出 `READY`/`REVISE` | 中 | ✅ 已完成（2026-09-27 · Issue #181） |
+| 1 | **D1** STAGE 0b Plan 機器對抗初審 (`plan-verifier`) | Plan 產出後、問人確認前，自動起獨立 Opus 審查資料結構與回滾邊界，輸出 `READY`/`REVISE`（`2026-12-20` 上游 `v1.6.0 #101` 收斂為 4 類觸發條件 + intent 重述 + 兩次 `REVISE` 後逐條 disposition 熔斷，可作 token 成本調節參考） | 中 | ✅ 已完成（2026-09-27 · Issue #181） |
 | 2 | **D2** STAGE 2 引入「派發煞車」硬門檻 (`Dispatch Brake`) | 明定單檔 ≤ 20 行且無公共 API 變更之微任務強制主進程原地修改，不派發 subagent | 低 | ✅ 已完成（2026-10-01 · Issue #187） |
-| 3 | **D3** Verifier 驗收契約階層化 | 規範 STAGE 2/3 Verifier 必須以 `PASS / FAIL: CODE / FAIL: INFRA` 開頭且嚴禁修改代碼 | 低 | ✅ 已完成（2026-10-23 · Issue #218） |
-| 4 | **D4** `Agent` 執行期 `effort` 動態覆寫 + Reviewer 下限鎖定（Floor） | 在 `delegation-and-parallel.md` 補充 Claude Code ≥ 2.1.292 之 `Agent` runtime `effort` 觸發句式（`"Explicit instruction: ..."`）與 Verifier/Reviewer 不可降級之 Floor 鐵律（2026-10-25 新增） | 極低 | 提案 |
+| 3 | **D3** Verifier 驗收契約階層化 | 規範 STAGE 2/3 Verifier 必須以 `PASS / FAIL: CODE / FAIL: INFRA` 開頭且嚴禁修改代碼（`2026-12-20` 上游 `v1.6.0 #101/#102/#105` 明定無行為影響之 wording/count mismatch 降為 `P3` 非阻塞，與 `A2` 互補） | 低 | ✅ 已完成（2026-10-23 · Issue #218） |
+| 4 | **D4** `Agent` 執行期 `effort` 動態覆寫 + Reviewer 下限鎖定（Floor） | 在 `delegation-and-parallel.md` 補充 Claude Code ≥ 2.1.292 之 `Agent` runtime `effort` 觸發句式（`"Explicit instruction: ..."`）與 Verifier/Reviewer 不可降級之 Floor 鐵律；**`2026-12-20` 吸納 `#106` `docs/enforcement.md` `line 38`**：直接在既有 `PreToolUse(Agent)` hook（`wf-guard-stage-check.sh`）檢查 `model` 覆寫與 `effort` 下限，將 D4 從純文字 Guide 升級為 Sensor | 極低 | ⬜ 提案（2026-10-25 新增；2026-12-20 吸納 `#106`） |
 
 ### 6. 刻意不學（保持 Good Taste 的底線）
 
@@ -2933,11 +2990,17 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | 放棄狀態機走向純 Prompt 軟約束 | Prompt 的道德勸說在生產環境終會破防，作業系統級的 Exit 2 阻斷與磁碟原子狀態才是真防線。 |
 | **將阻斷守衛改掛 `SubagentStart`** | **實證否決「偽攔截 (False Interception)」**。官方文件與社群實證顯示 `SubagentStart` 是純觀察型生命週期事件，其 exit 2 退出碼與 deny 決策會被 Claude Code runtime 忽略，無法阻止 subagent 建立與執行。若盲目改掛，將使 STAGE 5 防線全面失效。堅守 `PreToolUse` 作為唯一阻斷點，並以 `"onFailure": "block"` 達成 fail-closed。 |
 
-> **📌 D1–D4 共 4 項：截至 2026-10-25 已完成 3 項（D1 於 2026-09-27、D2 於 2026-10-01、D3 於 2026-10-23 落地）、1 項為 2026-10-25 新增提案（D4）。**
+> **📌 D1–D4 共 4 項：截至 2026-12-20 已完成 3 項（D1 於 2026-09-27、D2 於 2026-10-01、D3 於 2026-10-23 落地）、1 項為 ⬜ 提案（D4）。**
 >
 > **📌 2026-10-25 追蹤更新（基準 `v1.4.2` `aa595da` [2026-09-26] → 最新 `v1.5.0` `40d170e` [2026-10-10]，+14 commits）**：
 > 1. **v1.4.3（PR #96 `168e5cd`）**：完成 Haiku 5.5 `scout` 實證基準測試（40/40），已更新於 §7.6。
 > 2. **v1.5.0（PR #98 `44a2140`、PR #99 `efbf386`）**：支援 Claude Code ≥ 2.1.292 逐次派發 `effort` 參數、Reviewer Floor 與 `"Explicit instruction:"` 觸發前綴（已收錄為 **D4** 並回補 §8.2 B5 註記）；macOS/Linux Plugin 移除 beta 標籤正式 GA。
+>
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `Nanako0129/pilotfish`）**：
+> - **Repository**：<https://github.com/Nanako0129/pilotfish>（HTTP 200 Active，`archived: false`，**723★**，最新 Release / Tag **`v1.8.0`** `2026-12-09T14:17:15Z`，tag commit `f80453ffa27d319098125d4913e0fe6e1e21c80a` / `f80453f`；`HEAD` `78ce4c3a705e6312932df2e09582013a02026c38` / `78ce4c3` `2026-12-18T02:58:34Z`）。
+> - **自 `v1.5.0` `40d170e` 以來變化**：**+74 commits / +4 releases**（`v1.6.0`–`v1.8.0` + post-`v1.8.0` `#112`–`#117`）。
+> - **關鍵演進吸收**：`v1.6.0 #101`（收斂 `plan-verifier` 為 4 類觸發 + intent 重述 + 2 次 `REVISE` disposition → 補充 **D1**）、`#101`/`#102`/`#105`（`P3` wording/count mismatch 非阻塞邊界 → 補充 **D3**）、`#106` `docs/enforcement.md`（SHA-256 8-hex digest 鎖定 37 條規則強制力，坦承 30/37 為純文字並指出 `line 38` 應在 `PreToolUse(Agent)` 強制檢查 `model` 覆寫與 `effort` 下限 → 併入 **D4** 於 `wf-guard-stage-check.sh` 落實）；`v1.7.0–v1.8.0` 新增 `plugin-agy`（`pilotfish-swarm` + `model-floor.sh` + `docs/agy-parity.md`）與 `plugin-pi`（`#112`–`#117` fail-closed 角色註冊與 placeholder 佔位）。
+> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`D1`（Issue #181）、`D2`（Issue #187）、`D3`（Issue #218）均已 ✅ 完成；`D4` 仍為 `⬜ 未實作`（`wf-guard-stage-check.sh` 尚未檢查 `model` 覆寫與 `effort` 下限）。
 
 ---
 
@@ -2966,8 +3029,8 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | 面向 | `cursor/plugins/pstack` (`v0.15.32`) | `gen-dev-workflow`（本專案） | 判定 |
 |:---|:---|:---|:---|
 | **核心哲學** | Write less, higher quality code (`laziness-protocol` + `subtract-before-you-add` + `foundational-thinking`) | Linus 模式（資料結構優先、消滅特殊情況）+ Ponytail（YAGNI、最短 diff） | **高度同構**（英雄所見略同） |
-| **入口體驗（UX）** | 單一 `/poteto-mode` 動詞入口 → 自動匹配 23 份 Playbooks 展開 todo list | `/gen-dev-workflow` 單一 6-stage 主線 + 60 個獨立功能型 skills | **他勝在劇本豐富度**（含 `hillclimb`、`runtime-forensics`、`babysit` 等特化劇本） |
-| **強制力機制（Guide vs Sensor）** | 以高密度 Prompt 紀律為主，輔以局部腳本（`check-plan.mjs` 205 行、`worktree-audit.sh` 134 行、`log.sh`）；**無 PreToolUse 阻斷 Hook** | `wf-state.sh` 421 行原子狀態機 + 2 支 `exit 2` Pre/PostToolUse 阻斷與 Git 差集 Sensor | **我們完勝於系統級阻斷** |
+| **入口體驗（UX）** | 單一 `/poteto-mode` 動詞入口 → 自動匹配 23 份 Playbooks 展開 todo list | `/gen-dev-workflow` 單一 6-stage 主線 + 60 個獨立功能型 skills（`2026-10-25` 當時；`2026-12-20 HEAD=cc5e7e0` 現為 **63 個 skills**） | **他勝在劇本豐富度**（含 `hillclimb`、`runtime-forensics`、`babysit` 等特化劇本） |
+| **強制力機制（Guide vs Sensor）** | 以高密度 Prompt 紀律為主，輔以局部腳本（`check-plan.mjs` 205 行〔`2026-12-20` 註：已於 `#1249` 刪除〕、`worktree-audit.sh` 134 行、`log.sh`）；**無 PreToolUse 阻斷 Hook** | `wf-state.sh` 421 行（`2026-12-20` 現為 `578` 行）原子狀態機 + 2 支 `exit 2` Pre/PostToolUse 阻斷與 Git 差集 Sensor（`2026-12-20` 現為 `7` 支 hooks） | **我們完勝於系統級阻斷** |
 | **多模型對抗審查** | **原生跨模型家族**（預設 `claude-opus-5-5-xhigh` + `grok-4.7-xhigh-fast`），`/interrogate` 產出 Agreement Map 與四桶裁決 | 支援透過 `gemini-mcp-tool` 委派外部模型，但 STAGE 3 預設仍在 Claude 家族內（Opus 審 Sonnet） | **他大勝**（直接落地本文件 §3.5 R1 跨訓練分佈對抗） |
 | **提問與自主權邊界** | 提問前強制「經驗性分叉分類」：可跑代碼觀測的事實嚴禁問人，直接寫 prototype 實測；僅不可逆操作暫停 | STAGE 0·grill 五項判準盤問 + `pause_level` 三檔棘輪 | **互補**（他的「可觀測事實不准問人」極值得學） |
 | **長任務決策軌跡與稽核** | `/show-me-your-work`：append-only `decisions.tsv` + 收尾強制對照 session JSONL transcript 稽核 + 跨模型掃描 | `workflow-state` JSON 記錄階段與 task 進度，尚無決策級 TSV 與自動對照 transcript 稽核 | **他勝**（完美實作本文件 §3.6 R9） |
@@ -2999,7 +3062,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 - **證據欄禁散文**：`evidence` 只准填 commit SHA、PR 編號、`file:line` 或測試產物路徑。
 - **多輪續接邊界（`phase=start`）**：新 session 接手時先讀檔尾，寫入一列 `phase=start` 標記前一個 run 的時間範圍與當前 agent ID。
 - **收尾雙重稽核（直接落地本文件 §3.5 R1 + §3.6 R9）**：
-  1. **對照磁碟 Transcript 自審**：讀取當前 workspace 的 session `.jsonl`，核對每一列決策是否真實發生、證據路徑是否可解析，並**補記被遺漏的失敗嘗試與方向轉折**（嚴禁塗改舊列，只能新增列覆寫）。
+  1. **對照磁碟 Transcript 自審**：讀取當前 workspace 的 session `.jsonl`（`2026-12-20` 註：上游 `#1249` 進一步鎖定只讀 active workspace `agent-transcripts/`，嚴禁跨專案 glob `~/.cursor/projects/*/`），核對每一列決策是否真實發生、證據路徑是否可解析，並**補記被遺漏的失敗嘗試與方向轉折**（嚴禁塗改舊列，只能新增列覆寫）。
   2. **跨模型家族複審**：派發**不同模型家族**的 subagent 對照 `decisions.tsv` 與 `.jsonl` transcript，專門掃描「證據薄弱的決策」與「宣稱已驗證但 transcript 無執行紀錄的跳步」，於回覆末段強制附上 `reviewed by <model>` 的 `Attention` 清單。
 
 #### 3.4 提問前「經驗性分叉（Empirical Fork）分類器」與「禁用 Subagent Resume」（`skills/poteto-mode/SKILL.md:20,101`）
@@ -3014,40 +3077,48 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 - **`worktree-audit.sh`（134 行 Bash）**：不刪任何檔案，一次聯集查詢 `git worktree`、`gh pr list`（解決 squash-merge 在 git history 中非 ancestor 的誤判）、`git status --porcelain`（精確區分 `wip:<N>` 已追蹤修改與 `scratch:<N>` 未追蹤暫存檔）以及**反查最近 4 天是否有 session `.jsonl` 出現該 worktree 路徑**，自動歸入 `hold-wip` / `hold-open-pr` / `verify-recent-chat` / `safe` / `review` 五桶。
 - **`bugbot-triage.md`**：為 PR 自動化審查留言建立 `fix / dismiss / ask` 三態分流與結構化模式庫（`Confidence: candidate | recurring | strong` + `Skip when` / `Do not skip when`），收錄了「契約測試漂移先跑測試再判（1 秒定真偽）」與「刻意窄化的錯誤條件（如 `ENOENT`）不可盲目放寬為 catch-all」等實戰結晶。
 
-#### 3.7 `/no-comments`（`comment-sicko`）與 `/why` 五級歷史認識論（`epistemics.md`）
+#### 3.7 `/no-comments`（`comment-sicko`）與 `/why` 五級歷史認識論（原 `epistemics.md`，已於 `#1236` 併入 `why/SKILL.md`）
 - **`comment-sicko`**：將「解釋自家代碼為何這麼怪的長篇註解」定性為**爛設計的自白書（_"A long justification without a proven keep-list exception is a confession"_）**，刪除註解並將該符號標記為 `MUST KILL` 逼迫重構；遇到 `// IMPORTANT: do not remove` 則強制提議轉化為型別、測試或 lint。
-- **`why/references/epistemics.md`**：嚴格禁止「拿代碼現狀當作作者當年意圖的證據」，將考古結論強制分為五級（`Direct` / `Supported` / `Inferred` / `Speculative` / `Unknown`），禁用 `"obviously"` / `"clearly"` / `"just"`，並防範順從使用者假設的「逢迎陷阱（Sycophancy Trap）」。
+- **`why/references/epistemics.md`**（**`2026-12-20` 事實更正**：原獨立檔案已於 `#1236` `bf0c7cd` `2026-11-15` 刪除，核心精神壓縮併入 11 行 `why/SKILL.md`）：嚴格禁止「拿代碼現狀當作作者當年意圖的證據」，將考古結論強制分為五級（`Direct` / `Supported` / `Inferred` / `Speculative` / `Unknown`），禁用 `"obviously"` / `"clearly"` / `"just"`，並防範順從使用者假設的「逢迎陷阱（Sycophancy Trap）」。
 
 ### 4. 我們的關鍵優勢（他沒有的）
 
-1. **作業系統級 Exit 2 阻斷與 Git 差集 Sensor vs 純散文契約**：`pstack` 雖有 `check-plan.mjs` 與 `worktree-audit.sh` 等輔助腳本，但**零 PreToolUse/PostToolUse Hook**；在 Claude Code 中跑 Read-Only Explore 時也只能靠在 brief 寫 `"do not edit files"` 事後人工 `git status`（見 `docs/harness/claude-code.md:21`）。我們的 `wf-guard-stage-check.sh` 與 `wf-guard-delegate-cwd.sh` 則是在工具呼叫前後自動觸發的確定性硬閘門。
+1. **作業系統級 Exit 2 阻斷與 Git 差集 Sensor vs 純散文契約**：`pstack` 雖有 `worktree-audit.sh` 與 `log.sh` 等輔助腳本（`2026-10-25` 尚含 `check-plan.mjs`，已於 `2026-11-16 #1249` 刪除），但**零 PreToolUse/PostToolUse Hook**；在 Claude Code 中跑 Read-Only Explore 時也只能靠在 brief 寫 `"do not edit files"` 事後人工 `git status`（見 `docs/harness/claude-code.md:21`）。我們的 `wf-guard-stage-check.sh` 與 `wf-guard-delegate-cwd.sh` 則是在工具呼叫前後自動觸發的確定性硬閘門。
 2. **確定性狀態機（`wf-state.sh`）vs 對話內 Todo List**：他的進度追蹤依賴對話內的 `TodoWrite` 與離線時手寫 `/tmp/<slug>-resume.md`（`playbooks/pause-safely.md:8`）；我們的 `wf-state.sh` 則是磁碟原子寫入的 JSON 狀態機，天然抗 compaction 與 crash。
 3. **前置規劃與架構規格文件沉澱**：他主張 `"personally, i don't believe in planning. the best spec is code"`（`README.md:271`），預設跳過獨立計畫檔直接寫碼；我們則透過 `docs/plans/` + `plan-verifier`（Opus 對抗初審）+ STAGE 0b 人類確認，在動手前攔截架構方向錯誤。
 
-### 5. 建議借鏡（按投報比排序，E1–E9）
+### 5. 建議借鏡（按投報比排序，E1–E10）
 
 | 順位 | 借鏡項 | 做法 | effort | 狀態 |
 |:---:|:---|:---|:---:|:---|
-| 1 | **E4** 提問前「經驗性分叉分類器」+ 禁用 Subagent Resume | (1) 在 `gen-grill` 與 `planner.md` 加入：「可透過跑代碼/測試觀測到的客觀事實，嚴禁問人類，自行實測決定」；(2) 在 `delegation-and-parallel.md` 明定修復輪一律派全新 subagent 並傳入合併 brief，避免 resume 靜默掉指令 | 極低 | 提案 |
-| 2 | **E5** `attack-the-premise`「兩敗質疑前提」熔斷律 | 在 STAGE 2/3 重試規範（`SKILL.md` / `implementer.md`）加入：同一閘門若連續 2 次共享同一前提的修復失敗，禁止直接寫第 3 個 fix，必須先寫下前提並跑觀測實驗證偽 | 極低 | 提案 |
-| 3 | **E1** `/correct` 四層防禦升級階梯 + 規則↔強制器配對表 | 擴充 C5 `retro` skill：將重複錯誤升級路徑細化為「架構消除 → 型別/指路型 Lint → 行為測試 → 文件規則墊底」，並在 `CLAUDE.md` 試辦「規則 ↔ 強制器」配對表與規則退場機制 | 低 | 提案 |
-| 4 | **E2** `/blast-radius` 單一安全事實 + 5 級實證階梯 | 嵌入 STAGE 3 `回歸風險` lens（`workflow-parallel.md` / `reviewer.md`）：要求點出「讓此變更安全的唯一關鍵事實」並標註驗證到第幾級（1 口頭 → 2 行號 → 3 推演 → 4 跑測試/腳本 → 5 實機），未達第 4 級標 `unproven` | 低 | 提案 |
-| 5 | **E6** `worktree-audit.sh` 唯讀 5 桶安全盤點技巧 | 升級 `worktree-close-cleanup` 與 `list-work-dir`：(1) 區分 `wip:<N>` 與 `scratch:<N>`；(2) 結合 `gh pr list` 識別 squash-merged 分支；(3) 反查 `~/.claude/projects/` 最近 4 天是否有活躍 session 引用該 worktree 路徑防誤砍 | 低 | 提案 |
-| 6 | **E7** `bugbot-triage.md` 機器審查三態分流與誤報模式庫 | 嵌入 STAGE 5（`gen-pr-reply`）：建立 `fix / dismiss / ask` 判準與「契約測試漂移先跑測試 1 秒驗真偽」、「刻意窄化錯誤條件（如 `ENOENT`）不盲目放寬」等判準 | 低 | 提案 |
-| 7 | **E8** `epistemics.md` 歷史考古五級證據標記與反逢迎 | 嵌入 STAGE 0a `explorer` 與 `context-collector`：區分代碼行為與作者意圖，結論標註五級證據（`Direct / Supported / Inferred / Speculative / Unknown`），禁用 `obviously / clearly / just` | 極低 | 提案 |
-| 8 | **E3** `/show-me-your-work` Append-Only TSV 決策軌跡 + Transcript 稽核 | 為 `autonomous` 模式引入輕量 `decisions.tsv`（`log.sh` 20 行）與收尾對照 session `.jsonl` 稽核（落地 §3.6 R9） | 低 | 提案 |
-| 9 | **E9** `comment-sicko`「長篇辯解註解 = `MUST KILL` 重構訊號」 | 與 `flutter-styles.md` §4.1 調合（保留公開 API `///`），在 STAGE 3 code review 加入：凡為自家怪異邏輯寫長篇行內辯解註解者標為重構目標，`IMPORTANT: do not remove` 強制轉為測試或型別約束 | 低 | 提案 |
+| 1 | **E4** 提問前「經驗性分叉分類器」+ 禁用 Subagent Resume | (1) 在 `gen-grill` 與 `planner.md` 加入：「可透過跑代碼/測試觀測到的客觀事實，嚴禁問人類，自行實測決定」；(2) 在 `delegation-and-parallel.md` 明定修復輪一律派全新 subagent 並傳入合併 brief，避免 resume 靜默掉指令（`2026-12-20` 上游 `#1249` 補 `worker.md` 統一底線概念，實作細則歸入 **E10**） | 極低 | ⬜ 提案 |
+| 2 | **E5** `attack-the-premise`「兩敗質疑前提」熔斷律 | 在 STAGE 2/3 重試規範（`SKILL.md` / `implementer.md`）加入：同一閘門若連續 2 次共享同一前提的修復失敗，禁止直接寫第 3 個 fix，必須先寫下前提並跑觀測實驗證偽 | 極低 | ⬜ 提案 |
+| 3 | **E1** `/correct` 四層防禦升級階梯 + 規則↔強制器配對表 | 擴充 C5 `retro` skill：將重複錯誤升級路徑細化為「架構消除 → 型別/指路型 Lint → 行為測試 → 文件規則墊底」，並在 `CLAUDE.md` 試辦「規則 ↔ 強制器」配對表與規則退場機制 | 低 | ⬜ 提案 |
+| 4 | **E2** `/blast-radius` 單一安全事實 + 5 級實證階梯 | 嵌入 STAGE 3 `回歸風險` lens（`workflow-parallel.md` / `reviewer.md`）：要求點出「讓此變更安全的唯一關鍵事實」並標註驗證到第幾級（1 口頭 → 2 行號 → 3 推演 → 4 跑測試/腳本 → 5 實機），未達第 4 級標 `unproven` | 低 | ⬜ 提案 |
+| 5 | **E6** `worktree-audit.sh` 唯讀 5 桶安全盤點技巧 | 升級 `worktree-close-cleanup` 與 `list-work-dir`：(1) 區分 `wip:<N>` 與 `scratch:<N>`；(2) 結合 `gh pr list` 識別 squash-merged 分支；(3) 反查 `~/.claude/projects/` 最近 4 天是否有活躍 session 引用該 worktree 路徑防誤砍（`#805` 並提醒 GNU `stat`/`date` 跨平台相容性） | 低 | ⬜ 提案 |
+| 6 | **E7** `bugbot-triage.md` 機器審查三態分流與誤報模式庫 | 嵌入 STAGE 5（`gen-pr-reply`）：建立 `fix / dismiss / ask` 判準與「契約測試漂移先跑測試 1 秒驗真偽」、「刻意窄化錯誤條件（如 `ENOENT`）不盲目放寬」等判準 | 低 | ⬜ 提案 |
+| 7 | **E8** 歷史考古五級證據標記與反逢迎（原 `epistemics.md`，已併入 `why/SKILL.md`） | 嵌入 STAGE 0a `explorer` 與 `context-collector`：區分代碼行為與作者意圖，結論標註五級證據（`Direct / Supported / Inferred / Speculative / Unknown`），禁用 `obviously / clearly / just`（**`2026-12-20` 註**：上游原檔 `why/references/epistemics.md` 已於 `#1236` `bf0c7cd` 刪除，核心規則壓縮進 11 行 `why/SKILL.md`；提案本身仍有效） | 極低 | ⬜ 提案 |
+| 8 | **E3** `/show-me-your-work` Append-Only TSV 決策軌跡 + Transcript 稽核 | 為 `autonomous` 模式引入輕量 `decisions.tsv`（`log.sh` 20 行）與收尾對照 session `.jsonl` 稽核（落地 §3.6 R9；**`2026-12-20` 吸納 `#1249`**：只讀 active workspace `agent-transcripts/`，嚴禁跨專案 glob） | 低 | ⬜ 提案 |
+| 9 | **E9** `comment-sicko`「長篇辯解註解 = `MUST KILL` 重構訊號」 | 與 `flutter-styles.md` §4.1 調合（保留公開 API `///`），在 STAGE 3 code review 加入：凡為自家怪異邏輯寫長篇行內辯解註解者標為重構目標，`IMPORTANT: do not remove` 強制轉為測試或型別約束 | 低 | ⬜ 提案 |
+| 10 | **E10** `/no-prose` 規則退場消融與 `worker.md` 極簡統一子進程契約（`2026-12-20` 新增） | 來源 `#1422` (`aa9d1df`) & `#1249` (`2f87c85`)：(1) 任何規則一旦轉為 `wf-state.sh`/hook/linter 強制後，必須立即刪除 `SKILL.md`/`CLAUDE.md` 重複散文（無法機械化者需證實影響，附 `eval.md` 盲測防洩漏與 `agent-transcripts/` 實讀核對紀律）；(2) 將所有 subagent 共用不可覆寫底線抽成極短 `worker.md`，避免每次派發重複貼規範 | 低 | ⬜ 提案（2026-12-20 新增） |
 
 ### 6. 刻意不學（保持 Good Taste 的底線）
 
 | 上游有、我們不採用 | 理由 |
 |:---|:---|
-| **「不相信規劃，最好的規格就是程式碼」（預設跳過獨立 Plan 檔）** | `poteto-mode` 在單一功能開發預設不落盤 plan 檔直接動工，這依賴作者本人的即時監控與短回饋迴圈；本專案面對跨 session 續接與 150k context 上限，STAGE 0b 的計畫檔與 `plan-verifier` 對抗初審是防止方向走偏的最高槓桿。況且 `pstack` 在超大型任務（`autopilot-full`）也寫了 205 行 `check-plan.mjs` 強制檢查計畫結構，證明規模放大後計畫檔不可或缺。 |
+| **「不相信規劃，最好的規格就是程式碼」（預設跳過獨立 Plan 檔）** | `poteto-mode` 在單一功能開發預設不落盤 plan 檔直接動工，這依賴作者本人的即時監控與短回饋迴圈；本專案面對跨 session 續接與 150k context 上限（`2026-10-25` 當時；`2026-12-20 HEAD=cc5e7e0` 現已升級為 `token-budget-gate.md` `<40% / 40–60% / >60%` 視窗上限），STAGE 0b 的計畫檔與 `plan-verifier` 對抗初審是防止方向走偏的最高槓桿。~~況且 `pstack` 在超大型任務（`autopilot-full`）也寫了 205 行 `check-plan.mjs` 強制檢查計畫結構，證明規模放大後計畫檔不可或缺。~~（**2026-12-20 事實更正**：此佐證已過期——上游已於 `#1249` `2f87c85` [`2026-11-16`] 刪除 `check-plan.mjs`、`check-plan.test.ts` 與 `orchestrate.md`，並於 `#1043` `c742dd6` 刪除 `scripts/orch/*.ts`，全面回歸純 agentic；但本專案基於「跨 session 續接 + `token-budget-gate` 視窗上限 + `plan-verifier` 前置攔截」之自身工程需求，仍獨立維持獨立計畫檔架構。） |
 | **`principle-never-block-on-the-human` 預設全自動推進外部操作** | 他預設連發訊息、改 ticket、直接實作都不暫停問人；我們的 `pause_level` 三檔（預設 `balanced` 守住 0b 計畫、2 實作、4 發 PR 三關）把自主權開放程度交給使用者決定，安全邊界更清晰。 |
-| **把 24 條工程原則拆成 24 個獨立 `skills/principle-*/SKILL.md` 目錄** | 在本專案會導致 `.claude/skills/` 從 60 個暴增至 84 個目錄，造成檔案樹碎片化與檢索雜訊。本專案的原則已高度內聚於 `.agents/rules/expert-rules.md` 與 `flutter-styles.md`，只需將具體觸發器（如 E5 `attack-the-premise`）內嵌至對應 stage。 |
+| **把 24 條工程原則拆成 24 個獨立 `skills/principle-*/SKILL.md` 目錄** | 在本專案會導致 `.claude/skills/` 從 60 個（`2026-10-25` 當時；`2026-12-20` 現已有 **63 個**）暴增至 84+ 個目錄，造成檔案樹碎片化與檢索雜訊。本專案的原則已高度內聚於 `.agents/rules/expert-rules.md` 與 `flutter-styles.md`，只需將具體觸發器（如 E5 `attack-the-premise`）內嵌至對應 stage。 |
 | **`statechart` 完整 TLA+ / TLC 形式化驗證工具鏈（19 支 `.mjs` + 自動下載 305MB Java/TLC）** | 對分散式協定或共識演算法極有價值，但本 package 為單機記憶體內 Flutter debug 工具，引入 305MB Java/TLC 屬於過度工程（Over-engineering），以 Dart 單元測試與狀態機測試覆蓋即可。 |
 
-> **📌 E1–E9 共 9 項為 2026-10-25 新增提案，其中 E4、E5、E8 為極低成本（幾行文字即可嵌入既有 skill/agent），落地後應即時回寫本表。**
+> **📌 E1–E10 共 10 項（其中 E1–E9 為 2026-10-25 新增提案、E10 為 2026-12-20 新增提案），目前全數為 ⬜ 未實作，落地後應即時回寫本表。**
+>
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `cursor/plugins/pstack`）**：
+> - **Repository**：<https://github.com/cursor/plugins/tree/main/pstack>（monorepo <https://github.com/cursor/plugins>，HTTP 200 Active，`archived: false`，**26,436★**，無 GitHub Releases；`pstack/plugin.json`、`.cursor-plugin/plugin.json` 與 `harness/pstack/claude-code` 均為 **`0.15.51`**）。
+> - **最新 Commit**：Monorepo `HEAD` `37a77f767cd0a409a746e00bff005f6a9166d218` / `37a77f7`（`2026-12-19T00:03:45Z`）；`pstack/` 最新 commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb` / `aa9d1df`（`2026-12-04T02:00:21Z`，`#1422`）。
+> - **自 `v0.15.32` `9580c23` 以來變化**：monorepo **+410 commits**、`pstack/` 觸及 **17 commits**（自 `b1a1298` 計 **25 commits**）；現含 `60` 份 `skills/*/SKILL.md`（加 `automations/benny/skills/` 3 份共 `63` 份）與 `22` 份 playbooks。
+> - **關鍵演進吸收**：`#1043` (`c742dd6`) 刪除 `scripts/orch/*.ts`；`#1236` (`bf0c7cd`, `2026-11-15`) 刪除 `why/references/epistemics.md` 併入 11 行 `why/SKILL.md`（修正 **E8** 引用）；`#1249` (`2f87c85`, `2026-11-16`) 刪除 `check-plan.mjs`、`check-plan.test.ts` 與 `orchestrate.md`（修正 **§8.6** 過期佐證），限定 `agent-transcripts/` 僅讀 active workspace（補強 **E3**），並新增極簡共用 `worker.md`；`#1324`/`#1326` 新增 `/reframe` 模糊需求定名（可供 **C4** `gen-grill` 前導參考）；`#1422` (`aa9d1df`, `2026-12-04`) 新增 `/no-prose` 規則退場消融與強化 `eval.md` 盲測防洩漏（與 `worker.md` 一併收錄為 **E10**）。
+> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`E1–E10` 目前全數為 `⬜ 未實作`。
 
 ---
 
@@ -3070,18 +3141,18 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 3. **Claude / Codex Hook 引擎（`templates/hooks/`、`templates/codex/hooks/`）**：綁定 `SessionStart`（`startup|clear|compact`）、`UserPromptSubmit`（`workflow-state.js` `.turns.json` 迴圈偵測 + `skill-router.js` `intentGuard`）與 `PreToolUse(Bash|Agent)`（`subagent-context.js` `updatedInput` 注入），另為 Codex 提供 `ccg-workflow.py` 自適應風險檢查與 subagent 防遞迴通知。
 4. **策略引擎與 `dsh-ccg/` 重寫層**：`/ccg:go` 以 7×3 矩陣路由至 10 套策略（S 級免建任務資料夾；M/L/XL 走 `full-collaborate.md` 六階段 + `MAX_ROUNDS=3` Ralph Loop）；`dsh-ccg/` 則針對 Claude Code 實戰痛點重寫出 `pathsCollide()` 硬拒絕與 `crosscheck` 不平均多模型面板。
 
-**`gen-dev-workflow`（本專案 `2026-11-18` `0bc03b7` 實況）**：**63 個 skills**、**15 個 `.claude/agents/*.md`**（同步對應 15 個 `.agents/agents/*.yaml`，含 8 個主流程角色與 7 個獨立/未引用 profile）、**4 份 `.claude/rules/`**、**`SKILL.md`（281 行，15,373 chars / 26,423 bytes）+ 8 份 `references/`**、**430 行 `wf-state.sh`**（含 `done→5`/`done→6` 轉移與 `total_tasks` 閘門）、**4 支 hooks + 5 支 hook 測試**（`.claude/settings.json` 掛載 `wf-guard-stage-check.sh` 與 `wf-guard-delegate-cwd.sh`，PR #220 加上 `"onFailure": "block"`）、`CLAUDE.md` 基線 **981 tests**（無 `.github/` CI）。
+**`gen-dev-workflow`（本專案 `2026-11-18` `0bc03b7` 實況）**：**63 個 skills**、**15 個 `.claude/agents/*.md`**（同步對應 15 個 `.agents/agents/*.yaml`，含 8 個主流程角色與 7 個獨立/未引用 profile）、**4 份 `.claude/rules/`**、**`SKILL.md`（281 行，15,373 chars / 26,423 bytes）+ 8 份 `references/`**、**430 行 `wf-state.sh`**（含 `done→5`/`done→6` 轉移與 `total_tasks` 閘門）、**4 支 hooks + 5 支 hook 測試**（`.claude/settings.json` 掛載 `wf-guard-stage-check.sh` 與 `wf-guard-delegate-cwd.sh`，PR #220 加上 `"onFailure": "block"`）、`CLAUDE.md` 基線 **981 tests**（無 `.github/` CI）。（**`2026-12-20 HEAD=cc5e7e0` 對位**：`SKILL.md` 現為 **301 行 / 16,951 chars / 28,927 bytes**、`wf-state.sh` 現為 **578 行**、**7 支 hooks + 10 支 hook 測試**，且已透過 PR #256 落地 `R12(a)` `REWORK_CAP=2` 與三值裁決、PR #270 落地 `token-budget-gate.md` 46L。）
 
 ### 2. 機制對位矩陣
 
 | 面向 | `fengshao1227/ccg-workflow` (`v3.7.4`) | `gen-dev-workflow`（本專案 `2026-11-18`） | 判定 |
 |:---|:---|:---|:---|
 | **跨模型架構** | Go 5.16.0 wrapper 驅動 7 家外部 CLI（`codeagent-wrapper`）+ `dsh-ccg` API 直連面板 | Claude 原生 `Agent` + `gemini-mcp-tool@1.1.8` MCP 單一外部橋接 | 各擅勝場（他廣、我們零外部二進位依賴） |
-| **狀態持久化與生命週期** | `.ccg/tasks/*/task.json` + `.turns.json` + 歸檔；另有 `.context/` 與 `openspec/` 並存 | 單一 `wf-state.sh`（430 行 `jq` 原子寫入）+ `legal_transition()` 棘輪（涵蓋 STAGE 0a–6 與 `done→5`/`6`） | **我們更內聚且無多套 state 漂移** |
+| **狀態持久化與生命週期** | `.ccg/tasks/*/task.json` + `.turns.json` + 歸檔；另有 `.context/` 與 `openspec/` 並存 | 單一 `wf-state.sh`（430 行〔`2026-12-20` 現為 `578` 行〕`jq` 原子寫入）+ `legal_transition()` 棘輪（涵蓋 STAGE 0a–6 與 `done→5`/`6`） | **我們更內聚且無多套 state 漂移** |
 | **Subagent 上下文注入** | `PreToolUse(Bash|Agent)` `subagent-context.js` 用 `updatedInput` 直接改寫 `toolInput.prompt` 並依 role 過濾 `context.jsonl` | 僅 `PreToolUse(ask-gemini)` 檢查 prompt 是否含目標 worktree 路徑；`Agent` 派發全靠主模型手寫 prompt | **他大勝**（Claude `additionalContext` 不進 teammate，他精準破局） |
 | **Compaction / `/clear` 續接** | `SessionStart` (`startup\|clear\|compact`) 自動重注入 `<ccg-session>` 活躍任務與 git 狀態 | 無 `SessionStart` hook；`batch` 手動 `/clear` 後需人喊「繼續批次」或手動跑 `wf-state.sh` | **他勝** |
 | **工作區與檔案衝突隔離** | 無內建強制 worktree（`/ccg:worktree` 為可選）；但 `dsh-ccg` 有 `pathsCollide()` 機械拒絕同目錄所有權重疊 | 強制實體 Git Worktree + `wf-guard-delegate-cwd.sh` 雙端 Git 差集監控；但**同 worktree 內並行**靠散文規則防互踩 | **互補**（我們缺並行 `owns` 碰撞檢查） |
-| **迴圈與卡死偵測** | `workflow-state.js` `.turns.json` 連 3 輪同 `phase\|nextAction` 觸發 `BREAK-LOOP PROTOCOL` | 既有待辦 **§3.6 R12(a)**（`issues_hash`/上限 3）與 **E5**（兩敗質疑前提），尚未寫成 `UserPromptSubmit` hook | **同向設計**（他的 `.turns.json` 可作 **R12(a)** 實作參考） |
+| **迴圈與卡死偵測** | `workflow-state.js` `.turns.json` 連 3 輪同 `phase\|nextAction` 觸發 `BREAK-LOOP PROTOCOL` | 既有待辦 **§3.6 R12(a)**（`2026-11-18` 當時；`2026-11-22` PR #256 已實作 `REWORK_CAP=2` 第 3 次退回強制問人，未做 `issues_hash`）與 **E5**（兩敗質疑前提），尚未寫成 `UserPromptSubmit` hook | **同向設計**（他的 `.turns.json` 可作 **R12(a)** `issues_hash` 擴充參考） |
 | **PR / Review / 清理閉環** | 有 `/ccg:commit`、`/ccg:rollback`（對應 **§3 提案 2**）、`/ccg:clean-branches`，缺結構化 PR review 回覆機 | 完整 STAGE 4（`publisher` `@me` + Project `In Progress`）→ 5（`responder` hook 守門）→ 6（同步文件 + 清理 + `/retro`） | **我們完勝** |
 | **靜態檢查與安全閘門** | `quality_checker.js`（非 `.py` 只查行數）、`security_scanner.js`（15 條 regex）、`change_analyzer.js`（對應 **§8.2 A5**） | Dart 官方靜態分析 `flutter analyze` + 981 tests + `verifier` 三態契約（`PASS / FAIL: CODE / FAIL: INFRA`） | **我們完勝**（他屬脆弱 regex 假把式） |
 
@@ -3101,7 +3172,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 #### 3.4 外部模型唯讀 Unified Diff Patch + 強制重寫與副作用審查（`templates/commands/spec-impl.md`）
 `spec-impl.md` 規定：所有外部模型（如 Codex/Gemini）產出實作時**嚴禁寫檔權限**，一律強制輸出 `Unified Diff Patch format ONLY`；主模型必須將外部產出的 prototype 依專案風格**重寫為生產級程式碼**，並執行 Side-Effect Review 檢查表後才落地。同方向亦見於 `dsh-ccg/src/crosscheck.js`（`ccg.panel/1`）：明確禁止對多模型結果投票或平均（_"Nothing here votes or synthesises... every answer comes back verbatim"_），把真實分歧完整保留給持有上下文的協調者。
-- **對位本專案（與 `§W2:2012, 2039` 邊界對齊）**：本專案在 `§W2` 已明確將「全面限制外部委派僅做唯讀分析」標為 `⏸ 保留`（避免自廢 STAGE 2 `implementer` 與 `token-budget-gate.md:9` 100k–150k 委派寫碼能力），且認定提示詞無法取代 `wf-guard-delegate-cwd.sh` Sensor 的安全邊界（`§W2:2039`）。因此借鏡此機制時，**嚴格限縮於「選用之跨模型 Prototype / 實作建議諮詢模式」**（不取代 STAGE 2 主力寫檔委派）：作為輸出格式契約要求回傳 Unified Diff + 主端依 `flutter-styles.md` 重寫與執行副作用檢查（與 **H5** 的「無工具架構/除錯諮詢 3 次上限」分工互補）。
+- **對位本專案（與 `§W2:2045, 2041` 邊界對齊）**：本專案在 `§W2` 已明確將「全面限制外部委派僅做唯讀分析」標為 `⏸ 保留`（`§W2:2045`，避免自廢 STAGE 2 `implementer` 與 `token-budget-gate.md:9` 100k–150k 委派寫碼能力〔`2026-12-20` 現已改為 `<40% / 40–60% / >60%`〕），且認定提示詞無法取代 `wf-guard-delegate-cwd.sh` Sensor 的安全邊界（`§W2:2041`）。因此借鏡此機制時，**嚴格限縮於「選用之跨模型 Prototype / 實作建議諮詢模式」**（不取代 STAGE 2 主力寫檔委派）：作為輸出格式契約要求回傳 Unified Diff + 主端依 `flutter-styles.md` 重寫與執行副作用檢查（與 **H5** 的「無工具架構/除錯諮詢 3 次上限」分工互補）。
 
 #### 3.5 與既有待辦交疊之機制對照（不重複開號）
 - **`.turns.json` 3 輪同態 `BREAK-LOOP PROTOCOL`**（`workflow-state.js`）：可作為既有 **§3.6 R12(a)**（`issues_hash` / 3 次上限）在 `UserPromptSubmit` hook 層的實作參考；
@@ -3112,7 +3183,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 ### 4. 我們的關鍵優勢（他沒有的）
 
-1. **單一狀態機檔案 + 強資料結構收斂 vs 三套重疊上下文系統**：`ccg-workflow` 同時維護 `.ccg/tasks/` + `.ccg/spec/`、`.context/`（`prefs/` + `history/commits.jsonl`）與 `openspec/` 三套機制，且文件承認 `CLAUDE.md` 與 `planner.md` 殘留舊版 `{{MCP_SEARCH_TOOL}}` / `.claude/plan/` 漂移；我們只有單一 `wf-state.sh`（430 行）與 `docs/{features,plans}/`，零多頭馬車。
+1. **單一狀態機檔案 + 強資料結構收斂 vs 三套重疊上下文系統**：`ccg-workflow` 同時維護 `.ccg/tasks/` + `.ccg/spec/`、`.context/`（`prefs/` + `history/commits.jsonl`）與 `openspec/` 三套機制，且文件承認 `CLAUDE.md` 與 `planner.md` 殘留舊版 `{{MCP_SEARCH_TOOL}}` / `.claude/plan/` 漂移；我們只有單一 `wf-state.sh`（430 行〔`2026-12-20` 現為 `578` 行〕）與 `docs/{features,plans}/`，零多頭馬車。
 2. **實體 Git Worktree 強制隔離 + Git 差集 Sensor**：我們的 `brancher.md` 強制 M/L/XL 任務建立物理 worktree（含 `git hash-object` 逐檔雜湊驗證搬移），並由 `wf-guard-delegate-cwd.sh` 實測前後工作樹差集；`ccg-workflow` 主流程 `/ccg:go` 將 worktree 留作可選指令，多數任務仍在同一工作樹執行。
 3. **Hook 層 Fail-Closed（`exit 2` + `"onFailure": "block"`）與無狀態殘留**：`.claude/settings.json` 已透過 PR #220 鎖死 `"onFailure": "block"`，且 `wf-guard-stage-check.sh` 實測 `exit 2` 攔截越級派發；反之 `ccg-workflow` 雖在 `templates/codex/hooks/ccg-workflow.py:68-116` 設計了風險守衛，該檔 `has_test_output` 卻永遠維持 `False`（死狀態旗標）。
 4. **語言級真實靜態分析 + 981 Tests 門檻**：Dart 原生 `flutter analyze` 與 981 個單元/Widget 測試遠勝 `ccg-workflow` 僅對 Python 有效、對其他語言只數行數的 `quality_checker.js` 與 regex 版 `security_scanner.js`。
@@ -3124,7 +3195,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | 1 | **F1** `PreToolUse(Agent)` `updatedInput` 角色上下文自動注入 | 擴充 `.claude/hooks/`：偵測 `Agent` 派發時依當前 active `wf-state` JSON 自動以 `updatedInput` 在 `toolInput.prompt` 前端注入目標 worktree 絕對路徑、對應 `spec`/`plan` 路徑與角色邊界（取代只靠 lead 手動貼路徑），同時注意不誤覆蓋唯讀工具權限 | 低 | ⬜ 提案 |
 | 2 | **F2** `SessionStart (startup\|clear\|compact)` 狀態自動重注入 Hook | 於 `.claude/settings.json` 註冊輕量 `SessionStart` hook：檢查當前 git branch 是否有未達 `done` 的 `wf-state` 檔或 `.batch-*.json`，自動吐出精簡 `<wf-session>` 狀態與下一步提示（並偵測 subagent 跳過注入，防工人誤認自己為主指揮） | 低 | ⬜ 提案 |
 | 3 | **F3** 並行子任務「檔案所有權衝突機械拒絕」（`pathsCollide`） | 在 `wf-state.sh` 新增或於 STAGE 2 並行派發前執行路徑正規化檢查：同一批 parallel tasks 宣告之目標檔案/glob 若發生交集即拒絕同時派發，消除 `delegation-and-parallel.md` 僅靠散文維持「並行三規則」的盲區 | 低 | ⬜ 提案 |
-| 4 | **F4** 跨模型 Prototype 諮詢「唯讀 Unified Diff + 強制重寫與副作用檢查」 | 在 `mcp-delegation-discipline.md` 與 `delegation-and-parallel.md` 新增選用之「Prototype Diff 諮詢模式」（保留 STAGE 2 正常寫檔委派，不觸犯 `§W2:2012`）：當請求 `gemini-mcp-tool` 產出實作原型建議時，作為輸出格式契約（非取代 Sensor 安全邊界，`§W2:2039`）要求僅輸出 Unified Diff，由 Claude 側依 `flutter-styles.md` 重寫並檢查副作用（與 **H5** 架構諮詢上限互補） | 極低 | ⬜ 提案 |
+| 4 | **F4** 跨模型 Prototype 諮詢「唯讀 Unified Diff + 強制重寫與副作用檢查」 | 在 `mcp-delegation-discipline.md` 與 `delegation-and-parallel.md` 新增選用之「Prototype Diff 諮詢模式」（保留 STAGE 2 正常寫檔委派，不觸犯 `§W2:2045`）：當請求 `gemini-mcp-tool` 產出實作原型建議時，作為輸出格式契約（非取代 Sensor 安全邊界，`§W2:2041`）要求僅輸出 Unified Diff，由 Claude 側依 `flutter-styles.md` 重寫並檢查副作用（與 **H5** 架構諮詢上限互補） | 極低 | ⬜ 提案 |
 | 5 | **F5** STAGE 0b 計畫補入 PBT 不變式與證偽策略欄位 | 在 `planner.md` 與 `plan-verifier.md`（D1）針對狀態機/資料模型類變更增列 `[INVARIANT] → [FALSIFICATION STRATEGY]` 檢核項，要求寫出至少一條可測性質與證偽手段，與 C13 測試接縫標註互補 | 極低 | ⬜ 提案 |
 | 6 | **F6** 執行期環境前置健檢腳本（`wf-doctor`） | 參考 `doctor-checks.ts` 產出單一唯讀檢查腳本（可併入或並列於 `§8.2 A1` 靜態 linter）：一次檢查 `jq`、`gh auth status`（含 `project` scope）、孤立 `alwaysThinkingEnabled: true` 殘留、`.claude/settings.json` hook 執行權限與未結案 orphan state | 低 | ⬜ 提案 |
 
@@ -3138,7 +3209,13 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | **`override-refusal`（`/hi` 改寫對話 `.jsonl` transcript 繞過安全拒答）** | 屬於高風險對話竄改工具（直接修改 `.claude/projects/*.jsonl` 與 `.codex/sessions/*.jsonl`），與工程嚴謹性與稽核可信度原則相牴觸，堅決不納入。 |
 | **全域 `~/.claude/` 安裝器與 `npm` 模板變數注入管線** | 本專案是 repo-local 工作流，直接隨專案版控演進，不需要跨電腦全域模板替換器與多餘的安裝狀態機。 |
 
-> **📌 F1–F6 共 6 項為 2026-11-18 新增待辦提案（均已排除與 `§3 提案 2`、`§3.6 R9/R12(a)`、`§5 B2`、`§8.2 A1/A5`、`C5`、`D1`、`E1/E3/E5` 之重複）；依 C14 紀律，本節所有實況錨定於本專案 `0bc03b7` 與 `ccg-workflow` `2f12cc5`（`2026-11-18`），任一項落地後應即時回寫本表。**
+> **📌 F1–F6 共 6 項為 2026-11-18 新增待辦提案（均已排除與 `§3 提案 2`、`§3.6 R9/R12(a)`、`§5 B2`、`§8.2 A1/A5`、`C5`、`D1`、`E1/E3/E5` 之重複）；依 C14 紀律，本節原對位基準為本專案 `0bc03b7` 與 `ccg-workflow` `2f12cc5`（`2026-11-18`），最新對位見下方 `2026-12-20` 校正。**
+>
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `fengshao1227/ccg-workflow`）**：
+> - **Repository**：<https://github.com/fengshao1227/ccg-workflow>（HTTP 200 Active，`archived: false`，**6,004★**，`/releases/latest` 回傳 HTTP 404〔僅 binary release tag `preset`〕，最新 Git Tag **`v3.8.4`**，`HEAD` `998c9e0add3f6afc849cc482c40b9f077c539587` / `998c9e0a` `2026-12-15T03:21:50Z`）。
+> - **自 `v3.7.4` `2f12cc5f` 以來變化**：**+74 commits**（`v3.7.5`–`v3.8.4`）。
+> - **關鍵演進摘要**：`v3.8.0`（`5873a493`）新增選用 `templates/hooks/session-guards.js`（仍採**預設關閉 `CCG_GUARDS=all` + fail-open**，反證我方在 `.claude/settings.json` 預設啟用與 PR #220 `"onFailure": "block"` 更嚴謹）；`codeagent-wrapper 5.17.0` 支援 `--review-effort` 與 per-backend `<backend>=` 模型路由（`agy` 預設 `--dangerously-skip-permissions`）；修正 `settings.json` hook timeout 單位誤寫毫秒（`10000`→`10` / `5` / `15` 秒）；hook 呼叫 `git` 改從 PATH 解析絕對路徑並設 `NoDefaultCurrentDirectoryInExePath=1`（撰寫跨平台 hook 時具安全性參考）；新增 `ccg backup`、`ccg update` 與 binary `SHA256SUMS` 校驗（維持不引入 Go wrapper 之結論）。
+> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`wf-state.sh` 已演進至 **578 行**、`SKILL.md` **301 行**、**7 支 hooks + 10 支 hook 測試**、`R12(a)` 已於 PR #256 落地 `REWORK_CAP=2`；`F1–F6` 全數維持 **`⬜ 提案`**。
 
 ---
 
@@ -3161,14 +3238,14 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 3. **兩類確定性 Hooks（`careful`/`freeze` + `hosts/claude/hooks/`）**：`PreToolUse` 的 `check-careful.sh`（分級 `deny`/`ask` + `$IFS`/base64 混淆偵測）與 `check-freeze.sh`（詞法 + 物理 `readlink` 40 層雙解析 + `EXIT` trap fail-closed）；`Stop` / `SubagentStop` / `UserPromptSubmit` 則含 `skill-route-hook.ts`、`skill-contract-stop-hook.ts`、`ceo-review-gate.ts`、`autoplan-stop-gate.ts`。
 4. **全套角色 Skills、雙軌瀏覽器與三層評測**：涵蓋 `office-hours` → `autoplan` → `review` → `qa` → `verify`（`.gstack/pregate.json`）→ `ship`（22 步 + `tree` 雜湊快取）→ `cso` → `retro`；瀏覽器採 macOS Aside（`egress.jsonl` hash-chain 稽核）+ Bun headless Chromium daemon（`$B`，ARIA `@e1` ref + L1–L6 防間接注入）；測試分 Tier 1 免費分片 + `EVALS=1` 真實 CLI 付費評測，並以 `ETHOS.md` §9 + `gstack-inventory --check` 淘汰無效 skill 膨脹。
 
-**`gen-dev-workflow`（本專案 `2026-11-18` `0bc03b7` 實況）**：**63 個 skills**、**15 個 `.claude/agents/*.md`** 與 **15 個 `.agents/agents/*.yaml`**、430 行 `wf-state.sh`、4 支 `.claude/hooks/*.sh`（僅覆蓋 `PreToolUse(Agent)` 的 `responder` 檢查與 `ask-gemini` 路徑檢查，**無 `Edit`/`Write`/`Bash` 守衛、無 `Stop` hook**）、5 支 hook 測試、981 個 Dart/Flutter 測試基線。
+**`gen-dev-workflow`（本專案 `2026-11-18` `0bc03b7` 實況）**：**63 個 skills**、**15 個 `.claude/agents/*.md`** 與 **15 個 `.agents/agents/*.yaml`**、430 行 `wf-state.sh`、4 支 `.claude/hooks/*.sh`（僅覆蓋 `PreToolUse(Agent)` 的 `responder` 檢查與 `ask-gemini` 路徑檢查，**無 `Edit`/`Write`/`Bash` 守衛、無 `Stop` hook**）、5 支 hook 測試、981 個 Dart/Flutter 測試基線。（**`2026-12-20 HEAD=cc5e7e0` 對位**：`wf-state.sh` 現為 **578 行**、`SKILL.md` **301 行**、已透過 Issue #259 / PR #260 補齊 `wf-guard-worktree-freeze.py` 與 `guard-dangerous-bash.py` 及 `MISSING COVERAGE` 契約〔`G1`/`G4` ✅〕，連同 `wf-dev-log.sh` 共 **7 支 hooks + 10 支 hook 測試**；`.agents/hooks.json` 仍缺 3 支護欄腳本共 4 條 handler，見 `Drift-2` / `G5`。）
 
 ### 2. 機制對位矩陣
 
 | 面向 | `garrytan/gstack` (`v1.100.0.0`) | `gen-dev-workflow`（本專案 `2026-11-18`） | 判定 |
 |:---|:---|:---|:---|
-| **階段狀態機控制** | 以檔案產物（`ceo-plans/`、`autoplan` phase marker、外部 `ship` invocation record）+ Stop gates 串接，無單一中央狀態機 | 單一 `wf-state.sh`（430 行 `jq` 原子寫入 + `legal_transition()` 棘輪 + `pause_level` 三檔） | **我們更簡潔統一** |
-| **主對話 `Edit/Write` 與 `Bash` 護欄** | `/guard` = `check-freeze.sh`（詞法+物理路徑雙驗 + `EXIT` trap fail-closed）+ `check-careful.sh`（混淆偵測 + `deny`/`ask`） | 僅 `PreToolUse(ask-gemini)` 事後檢查 worktree 差集；**主對話 `Edit`/`Write` 與 `Bash` 零 hook 攔截** | **他大勝** |
+| **階段狀態機控制** | 以檔案產物（`ceo-plans/`、`autoplan` phase marker、外部 `ship` invocation record）+ Stop gates 串接，無單一中央狀態機 | 單一 `wf-state.sh`（430 行〔`2026-12-20` 現為 `578` 行〕`jq` 原子寫入 + `legal_transition()` 棘輪 + `pause_level` 三檔） | **我們更簡潔統一** |
+| **主對話 `Edit/Write` 與 `Bash` 護欄** | `/guard` = `check-freeze.sh`（詞法+物理路徑雙驗 + `EXIT` trap fail-closed）+ `check-careful.sh`（混淆偵測 + `deny`/`ask`） | 僅 `PreToolUse(ask-gemini)` 事後檢查 worktree 差集；**主對話 `Edit`/`Write` 與 `Bash` 零 hook 攔截**（`2026-11-18` 當時；`2026-11-21` PR #260 已補齊 `G1`，`.agents/hooks.json` 跨宿主同步見 `Drift-2`） | **他大勝**（`G1` 已補平 Claude 側） |
 | **`Stop` 結束合約檢查** | `readSettledTranscript` 等 flush ≤2s、只檢 `isFinalTurn`、有限次阻擋（`MAX_BLOCKS`）+ 未知格式 canary fail-open | **零 `Stop` hook**；`SKILL.md` 的 `alwaysThinkingEnabled` 移除與 STAGE 6 收尾靠散文提醒（`command-cheatsheet.md` 明載無兜底） | **他大勝** |
 | **多宿主同步與等價驗證** | `.tmpl` → 15 宿主單源編譯 + `skill-check.ts` freshness + `state-root-parity.test.ts` | `.agents/{skills,hooks,rules}` 用 symlink 共用，但 `.claude/agents/*.md` vs `.agents/agents/*.yaml`（15 對）與 `settings.json` vs `hooks.json` **無等價檢查** | **他大勝** |
 | **Prompt / Catalog Token 控管** | `preamble-hoist.ts`（`sharedId` 指標，對應 **§2.7 S1** / **§5 A4**）+ `applyCatalogTrim`（`description ≤ 230`）+ `ETHOS` §9 剪枝 | 63 支 skill 中僅 `retro` 已設 `disable-model-invocation: true`、`C2` 僅擬處理 `gen-dev-workflow`；剩餘 **61 支常駐 model-invoked skill catalog 與 7 個孤兒 agent（§8.4）無預算控管** | **他大勝** |
@@ -3189,7 +3266,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 1. **`readSettledTranscript()`**：最多輪詢等待 2 秒，確認最後一則 assistant message 已落地才評估；
 2. **`isFinalTurn()` + 背景 Agent 檢查**：若該輪是在對人類提問或仍有背景 subagent 運行（未逾 `AGENT_STALL_MS`）則直接放行，絕不打斷正常對話；
 3. **原子有界阻擋 + Canary Fail-Open**：每個 skill 最多阻擋 1 次（`MAX_BLOCKS = 1`；`ceo-review-gate` 上限 3 次），計數原子寫入 `skill-contracts/<session>.json`；若遭遇未預期的 JSONL schema 則遞增 canary 計數並 **fail-open**，確保 Claude Code 改版不會鎖死工作區。
-- **對位本專案**：正好能安全修補 `SKILL.md:19-23, 154-156, 172, 188`（`alwaysThinkingEnabled` 遺忘清理）與 `command-cheatsheet.md` 標註的「STAGE 6 無 hook 兜底」風險。
+- **對位本專案**：正好能安全修補 `SKILL.md:19-23, 154-156, 172, 188`（`2026-11-18` 舊行號；`2026-12-20` 301L 版現為 `:172-174, 190, 206`；`alwaysThinkingEnabled` 遺忘清理）與 `command-cheatsheet.md` 標註的「STAGE 6 無 hook 兜底」風險。
 
 #### 3.3 `tree` 雜湊免重測與 `origin/<base>` 不可變 Gate 基準（`ship/SKILL.md.tmpl`、`docs/pregate.md`）
 - **`READY_FOR_SHIP tree=<tree>`**：`/verify` 產出帶 git tree hash 的驗證結果，`/ship` 比對當前工作樹雜湊若未異動即直接免除冗餘重跑（只在異動時觸發）。本專案 `flutter test` 現已有 981 tests，透過 `git write-tree` 收據即可在 STAGE 3 驗通過且 STAGE 4 未改檔時零風險免重跑。
@@ -3197,11 +3274,11 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 #### 3.4 跨模型/平行通道 `MISSING COVERAGE` 與雙層 Timeout 契約（`codex/SKILL.md.tmpl`、`scripts/resolvers/outside-voice.ts`）
 `gstack` 呼叫跨模型意見前會跑三道防線：(1) `outsideVoiceGuard` 檢查宿主環境變數，禁止 Claude 呼叫 Claude 或 Codex 呼叫 Codex（`exit 78`）；(2) `gstack-codex-probe` 預檢 auth/model/sandbox 可用性；(3) 外層 Bash timeout 嚴格大於內層 `run-with-timeout`（`360s > 330s` / `600s > 540s`）確保超時可被診斷為 `exit 124`。**最重要的是結果契約**：一旦外部意見逾時或回傳空白，**嚴禁靜默忽略並宣稱整體 `PASS`**，必須明確標示 **`MISSING COVERAGE`**。
-- **對位本專案**：我們的 `mcp-delegation-discipline.md`（14 行）明記「無 `--print-timeout` 限制」，且 STAGE 3 多 angle `verifier` 或 `ask-gemini` 若某一路徑異常空回或超時，現制缺少強制區分「全部過關 (`PASS`)」與「部分視角缺席 (`MISSING COVERAGE`)」的明確合約。
+- **對位本專案**：我們的 `mcp-delegation-discipline.md`（14 行〔`2026-11-18` 當時；`2026-12-20 HEAD=cc5e7e0` 現為 `16` 行〕）明記「無 `--print-timeout` 限制」，且 STAGE 3 多 angle `verifier` 或 `ask-gemini` 若某一路徑異常空回或超時，現制（`2026-11-18` 當時）缺少強制區分「全部過關 (`PASS`)」與「部分視角缺席 (`MISSING COVERAGE`)」的明確合約（`2026-11-21` **G4** Issue #259 / PR #260 已補上 `MISSING COVERAGE` 標記契約，雙層 timeout 依 spec 排除）。
 
 #### 3.5 `ETHOS.md` 原則 9「Earn Its Place」與雙宿主等價測試（`ETHOS.md`、`bin/gstack-inventory --check`、`test/state-root-parity.test.ts`）
 - **元件減法與 Catalog 預算**：`ETHOS.md` 原則 9 明定每個 skill/步驟都消耗 token 與模型注意力，定期跑 "Why null?" 檢視保留、修正或刪除；並以 `applyCatalogTrim()` 將 model-invoked `description` 限制在 `230` 字元內。本專案實查已累積 **63 個 skills** 與 **7 個從未被 `gen-dev-workflow` 引用的孤兒 `.claude/agents/*.md`**（§8.4 已點名但未立項清點），正是引入此紀律的最佳時機。
-- **雙語言 / 雙宿主等價測試**：`state-root-parity.test.ts` 與 `skill-check.ts` 用測試鎖死多端設定與文件不漂移。本專案同時維護 15 份 `.claude/agents/*.md` 與 15 份 `.agents/agents/*.yaml`、`.claude/settings.json` 與 `.agents/hooks.json`，且已實查出 `verifier.md` 與 `delegation-and-parallel.md` 仍殘留舊基線 `606`（vs `CLAUDE.md` `981`）、`docs/architecture/` 與現況 `effort:` 漂移（`r1_1 §1.3(D)`），亟需等價驗證測試鎖死。
+- **雙語言 / 雙宿主等價測試**：`state-root-parity.test.ts` 與 `skill-check.ts` 用測試鎖死多端設定與文件不漂移。本專案同時維護 15 份 `.claude/agents/*.md` 與 15 份 `.agents/agents/*.yaml`、`.claude/settings.json` 與 `.agents/hooks.json`，且已實查出 `verifier.md`、`verifier.yaml` 與 `delegation-and-parallel.md` 仍殘留舊基線 `606`（vs `CLAUDE.md` `981`，列為 `Drift-1`）、`docs/architecture/2026-12-13-gen-dev-workflow-analysis.md` 與 `docs/architecture/2026-12-12-wf-state-harness-guardrail.md` 之內部漂移（列為 `Drift-3`），以及 `.agents/hooks.json` 僅存 2 條之跨宿主防護落差（列為 `Drift-2`），亟需等價驗證測試鎖死。
 
 #### 3.6 與既有待辦交疊之機制對照（不重複開號）
 - **`preamble-hoist.ts`**（`sections/preamble.md` + `sharedId` 防重讀）：精準對應既有 **§2.7 S1**（`<20k` 截斷防線，目前 `subagent-driven-development` 32KB、`writing-skills` 26KB 仍未修）與 **§5 A4**（共享 `references/` DRY）；
@@ -3214,19 +3291,19 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 ### 4. 我們的關鍵優勢（他沒有的）
 
-1. **高內聚單一狀態機（`wf-state.sh`）vs 分散式檔標記**：`gstack` 跨 `/office-hours` → `/autoplan` → `/review` → `/verify` → `/ship` 仰賴多處獨立標記檔與 `stop-gate` 串接；我們以 430 行 `wf-state.sh` 統一管理 `0a→0b→1→2→3→4→5→6→done` 與 `done→5`/`6` 重入，且以 `set -C` 防併發認領，狀態轉換一目了然。
-2. **輕量單 repo 實戰 vs 巨型多棧基礎設施**：我們的 `gen-dev-workflow` 主體僅 `SKILL.md`（281 行）+ 8 份 `references/` + 4 支精悍 hooks，零 Bun binary 編譯與瀏覽器 daemon 維護負擔，專為 `flutter_inspector` 單人開發者設計。
+1. **高內聚單一狀態機（`wf-state.sh`）vs 分散式檔標記**：`gstack` 跨 `/office-hours` → `/autoplan` → `/review` → `/verify` → `/ship` 仰賴多處獨立標記檔與 `stop-gate` 串接；我們以 430 行（`2026-12-20` 現為 `578` 行）`wf-state.sh` 統一管理 `0a→0b→1→2→3→4→5→6→done` 與 `done→5`/`6` 重入，且以 `set -C` 防併發認領，狀態轉換一目了然。
+2. **輕量單 repo 實戰 vs 巨型多棧基礎設施**：我們的 `gen-dev-workflow` 主體僅 `SKILL.md`（281 行〔`2026-12-20` 現為 `301` 行〕）+ 8 份 `references/` + 4 支精悍 hooks（`2026-12-20` 現為 `7` 支 hooks），零 Bun binary 編譯與瀏覽器 daemon 維護負擔，專為 `flutter_inspector` 單人開發者設計。
 3. **STAGE 1→6 完整 GitHub Issue / PR Review 自動化閉環**：我們在 PR #246 已統一 `brancher` 建 Issue（`--assignee @me` + Project `In Progress`）、`publisher` 建 PR、STAGE 5 `responder`（`wf-guard-stage-check.sh` 硬擋未切狀態派發）與 STAGE 6 同步文件與清理 Worktree。
 
 ### 5. 建議借鏡（按投報比排序，G1–G6）
 
 | 順位 | 借鏡項 | 做法 | effort | 狀態 |
 |:---:|:---|:---|:---:|:---|
-| 1 | **G1** `PreToolUse(Edit\|Write\|Bash)` 主對話 Worktree 凍結與危險指令護欄 | 借鏡 `check-freeze.sh` + `check-careful.sh`：(1) 當 active `wf-state` 綁定 worktree 時，主對話 `Edit`/`Write` 須經詞法與物理 `readlink` 雙解析落於該 worktree 內（附 `EXIT` trap fail-closed）；(2) `Bash` 攔截 `rm -rf ~`、`git push --force main`、`git reset --hard` 與 `$IFS`/base64 混淆（補足 `wf-guard-delegate-cwd.sh` 只防 `ask-gemini` 之盲區） | 中 | ✅ 已完成（2026-11-21，Issue #259）；未做：`$IFS`／base64 混淆偵測（規格 §5.2 排除） |
-| 2 | **G4** 跨模型/並行視角 `MISSING COVERAGE` 誠實退化與雙層 Timeout | 更新 `mcp-delegation-discipline.md` 與 `delegation-and-parallel.md`：(1) 派發前驗證同家族隔離與 auth 就緒；(2) 外層超時嚴格大於內層以保留可診斷退出碼；(3) 任一審查 lens 或 `ask-gemini` 逾時/空回應時**嚴禁靜默宣告 `PASS`**，強制於報告標記 `MISSING COVERAGE` 區分於 `FAIL: INFRA` 重試 | 極低 | ✅ 已完成（2026-11-21，Issue #259）；未做：同家族隔離、雙層 timeout（規格 §5.2 排除） |
-| 3 | **G5** 雙 Harness 結構等價測試 + 寫前 Prompt Injection / Secret 掃描 | (1) 在 `.claude/hooks/tests/` 新增等價檢查：驗證 `.claude/agents/*.md` ↔ `.agents/agents/*.yaml`（角色與 `effort`）、`.claude/settings.json` ↔ `.agents/hooks.json` 關鍵守衛一致（擴展 `test_project_settings_hooks.sh`）；(2) 在 `retro` / 未來 `E3` 持久記憶寫入前加入簡易類指令注入與機密關鍵字掃描（擴充 `C12` 僅限 bug log 範圍） | 低 | ⬜ 提案 |
-| 4 | **G3** `git write-tree` 驗收雜湊收據 + `origin/main` 不可變門檻基準 | (1) `verifier` 於 STAGE 2/3 全綠通過時將 `git write-tree` 雜湊寫入 `wf-state`（`wf-state.sh` 白名單欄位）；STAGE 4 發布前若樹雜湊未變即免重跑 981 tests；(2) 分析與測試執行腳本/門檻基準以 `origin/main` 為準，防止 PR 分支自行降低標準（與 `§8.2 A5` diff 降標檢查互補） | 低 | ⬜ 提案 |
-| 5 | **G2** 基於 `readSettledTranscript` 與有界阻擋的 `Stop` 收尾守衛 | 在 `.claude/settings.json` 評估掛載輕量 `Stop` hook：僅在 `isFinalTurn()` 且等 JSONL flush ≤2s 後檢查 `alwaysThinkingEnabled: true` 是否於 STAGE 4/5/6 結束時忘記移除或 STAGE 6 是否漏跑清理；嚴格設定 `MAX_BLOCKS = 1` + 未知 transcript schema canary fail-open 防鎖死 | 中 | ⬜ 提案 |
+| 1 | **G1** `PreToolUse(Edit\|Write\|Bash)` 主對話 Worktree 凍結與危險指令護欄 | 借鏡 `check-freeze.sh` + `check-careful.sh`：(1) 當 active `wf-state` 綁定 worktree 時，主對話 `Edit`/`Write` 須經詞法與物理 `readlink` 雙解析落於該 worktree 內（附 `EXIT` trap fail-closed）；(2) `Bash` 攔截 `rm -rf ~`、`git push --force main`、`git reset --hard` 與 `$IFS`/base64 混淆（補足 `wf-guard-delegate-cwd.sh` 只防 `ask-gemini` 之盲區） | 中 | ✅ 已完成（2026-11-21，Issue #259 / PR #260）；未做：`$IFS`／base64 混淆偵測（規格 §5.2 排除） |
+| 2 | **G4** 跨模型/並行視角 `MISSING COVERAGE` 誠實退化與雙層 Timeout | 更新 `mcp-delegation-discipline.md` 與 `delegation-and-parallel.md`：(1) 派發前驗證同家族隔離與 auth 就緒；(2) 外層超時嚴格大於內層以保留可診斷退出碼；(3) 任一審查 lens 或 `ask-gemini` 逾時/空回應時**嚴禁靜默宣告 `PASS`**，強制於報告標記 `MISSING COVERAGE` 區分於 `FAIL: INFRA` 重試 | 極低 | ✅ 已完成（2026-11-21，Issue #259 / PR #260）；未做：同家族隔離、雙層 timeout（規格 §5.2 排除） |
+| 3 | **G5** 雙 Harness 結構等價測試 + 寫前 Prompt Injection / Secret 掃描 + `.agents/hooks.json` 跨宿主護欄補齊（`Drift-2`） | (1) 在 `.claude/hooks/tests/` 新增等價檢查：驗證 `.claude/agents/*.md` ↔ `.agents/agents/*.yaml`（角色與 `effort`）、`verifier.*` 測試基線一致（鎖定 `Drift-1` `606→981`）、以及 `.claude/settings.json` ↔ `.agents/hooks.json` 護欄一致（擴展 `test_project_settings_hooks.sh`）；**`2026-12-20` R2 掛載 `Drift-2` P1 修復**：補齊 `.agents/hooks.json`（38L 目前僅 2 條）缺少的 **3 支護欄腳本共 4 條 handler**（`wf-guard-delegate-cwd.sh` pre/post、`wf-guard-worktree-freeze.py`、`guard-dangerous-bash.py`；`wf-dev-log.sh` 2 條依 `delegation-and-parallel.md:61` 屬刻意僅掛 Claude Code）；(2) 在 `retro` / 未來 `E3` 持久記憶寫入前加入簡易類指令注入與機密關鍵字掃描；**`2026-12-20` 吸納上游**：借鏡 `test/hook-entrypoint-await.test.ts` 與 `bin/gstack-ablation-audit` 確保 hook entrypoint 與 transcript 稽核不靜默 fail-open | 低 | ⬜ 提案（含 `Drift-2` P1 修復） |
+| 4 | **G3** `git write-tree` 驗收雜湊收據 + `origin/main` 不可變門檻基準 | (1) `verifier` 於 STAGE 2/3 全綠通過時將 `git write-tree` 雜湊寫入 `wf-state`（`wf-state.sh` 白名單欄位）；STAGE 4 發布前若樹雜湊未變即免重跑 981 tests（`2026-12-20` 吸納 `v1.111–v1.113` `(commit, tree)` 延續與 `ruled edit:<path>` 裁決語意）；(2) 分析與測試執行腳本/門檻基準以 `origin/main` 為準，防止 PR 分支自行降低標準（與 `§8.2 A5` diff 降標檢查互補） | 低 | ⬜ 提案 |
+| 5 | **G2** 基於 `readSettledTranscript` 與有界阻擋的 `Stop` 收尾守衛 | 在 `.claude/settings.json` 評估掛載輕量 `Stop` hook：僅在 `isFinalTurn()` 且等 JSONL flush ≤2s 後檢查 `alwaysThinkingEnabled: true` 是否於 STAGE 4/5/6 結束時忘記移除或 STAGE 6 是否漏跑清理；嚴格設定 `MAX_BLOCKS = 1` + 未知 transcript schema canary fail-open 防鎖死（**`2026-12-20` 吸納 `#5199` / `#4801` / `#4802`**：強制 `await stdin`/flush/`if (import.meta.main)` 防 fail-open，並忽略 subagent `<agent-message>` 區塊防誤觸發） | 中 | ⬜ 提案 |
 | 6 | **G6** `Earn Its Place` 元件盤點與 63-Skill Catalog 預算剪枝 | 依 `ETHOS.md` §9 與 `applyCatalogTrim` 原則：(1) 定期審查 `§8.4` 點名之 7 個孤兒 `.claude/agents/*.md` 決定收編或移除；(2) 盤點現有 62 支 model-invoked skill（63 支扣除已設 `disable-model-invocation: true` 之 `retro`），為 `gen-dev-workflow`（**C2**）以外剩餘 61 支訂定 `description` 字元上限（如 `≤ 250` chars）並核對是否可改 `disable-model-invocation: true` | 低 | ⬜ 提案 |
 
 ### 6. 刻意不學（保持 Good Taste 的底線）
@@ -3236,9 +3313,15 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | **200+ `bin/gstack-*` + 5,277 行 `setup` + `.tmpl` 15 宿主編譯器** | `gstack` 是跨 15 個 AI CLI 平台公開發行的通用套件，故需要龐大安裝腳本與多宿主轉譯器；本專案僅服務單一 repo 內的 Claude Code + Antigravity（且已透過 symlink 共用 `skills`/`hooks`/`rules`），引入 5,000+ 行 bash 與編譯管線是純粹的過度工程。 |
 | **Bun headless Chromium `$B` daemon + Aside / ngrok tunnel + `make-pdf` / `ios-qa` / `design`** | 本專案為純 Flutter/Dart 開發工具 package，UI 除錯自有 `flutter_inspector` / Dart MCP，無需為工作流額外維護 Chromium daemon、50K 環形緩衝與 L4 ONNX Sidecar。 |
 | **`gstack-telemetry-log` 社群遙測上報與 `crew/` 多車道 merge train** | 單人單 repo 開發不需要匿名社群遙測收集管線，也不需要多工程師自動合併車道。 |
-| **依賴 1,000+ 測試與 `EVALS=1` 付費 LLM-as-judge CI 才敢開通的默認關閉 Hooks** | 本專案無 `.github/` CI 與專職評測 API 預算；我們以高內聚的少數確定性 shell/python hooks 搭配本機 5 支確定性測試直接預設啟用，成本結構完全不同。 |
+| **依賴 1,000+ 測試與 `EVALS=1` 付費 LLM-as-judge CI 才敢開通的默認關閉 Hooks** | 本專案無 `.github/` CI 與專職評測 API 預算；我們以高內聚的少數確定性 shell/python hooks 搭配本機 5 支確定性測試（`2026-11-18` 當時；`2026-12-20 HEAD=cc5e7e0` 現為 **10 支測試，10/10 PASS**）直接預設啟用，成本結構完全不同。 |
 
-> **📌 G1–G6 共 6 項為 2026-11-18 新增待辦提案（均已避開與 `§2.7 S1`、`§3.6 R9/R12(a)`、`§5 A4/B2`、`§8.2 A1/A5`、`C2/C3/C12`、`E3/E4/E5/E7`、`F6` 之重複）；依 C14 紀律，本節對位基準為 `gen-dev-workflow` `0bc03b7` 與 `gstack` `v1.100.0.0` (`fda9dea`)，任一項落地後應即時回寫本表。**
+> **📌 G1–G6 共 6 項：截至 2026-12-20 已完成 2 項（G1, G4 於 Issue #259 / PR #260 落地），其餘 4 項（G2, G3, G5, G6）為 ⬜ 提案（均已避開與 `§2.7 S1`、`§3.6 R9/R12(a)`、`§5 A4/B2`、`§8.2 A1/A5`、`C2/C3/C12`、`E3/E4/E5/E7`、`F6` 之重複）；依 C14 紀律，本節原對位基準為 `gen-dev-workflow` `0bc03b7` 與 `gstack` `v1.100.0.0` (`fda9dea`)，最新對位見下方 `2026-12-20` 校正。**
+>
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `garrytan/gstack`）**：
+> - **Repository**：<https://github.com/garrytan/gstack>（HTTP 200 Active，`archived: false`，**145,013★**，最新 Release / Tag **`v1.113.1.0`** `2026-12-18T21:24:00Z` tag `5f8995cc2232539f9e991e1f7c05064f63d2663a`；`HEAD` `ec10f54671f1d97c79c4933e3393202dd7867395` / `ec10f546` `2026-12-19T22:31:33Z`）。
+> - **自 `v1.100.0.0` `fda9dea7` 以來變化**：**+761 commits**（自 `v1.113.1.0` 起 +12 commits）。
+> - **關鍵演進吸收**：`#5199` 修復 `destructive-guard-hook.ts` 未 `await stdin` 致 fail-open 並以 `if (import.meta.main)` + stdout flush 鎖定 17 支 entrypoint 與 `test/hook-entrypoint-await.test.ts`（補強 **G2** 與 **G5**）；`#4801`/`#4802` `skill-route-hook.ts` 忽略 `<agent-message>` 防誤觸發（補充 **G2**）；`#4827` 同 repo `git worktree list` 跨 worktree `rm` 鬆綁（保留目錄/.git/symlink/glob/`rm -r` 嚴格阻擋）；`v1.104.4`/`5` 同家族 second-model review 拒絕；`v1.111–v1.113` `(commit, tree)` review continuity 與 `ruled edit:<path>` 裁決（補強 **G3**）；**`ETHOS` Principle 12**（*A Failed Evaluation Is an Engineering Lead*，以明確呼叫端上限 + 非阻擋 `$1,000` 告警取代預設 $150/24h 上限）與 `bin/gstack-ablation-audit`（補充 **G5**）。
+> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`G1`、`G4` ✅ 已完成（Issue #259 / PR #260，依 spec 排除 `$IFS`/base64 混淆與同家族／雙層 timeout）；`G2`、`G3`、`G5`（掛載 `Drift-2` P1：`.agents/hooks.json` 缺 3 支護欄腳本共 4 條 handler）、`G6` 維持 **`⬜ 提案`**。
 
 ---
 
@@ -3254,7 +3337,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 >
 > **定位與前幾部分的差異**：這四個公開專案構成了一個明確的**「高價架構師／主席（Fable / Opus）+ 廉價／異質執行車道（Sonnet / Grok / DeepSeek）」Token 經濟學與多工防呆模式群**——核心不在生命週期狀態機或 PR 流程，而在**極端壓縮昂貴主指揮的 context 消耗與避免主模型「親自下場寫碼或半途空談停頓」**。
 >
-> **核心結論**：這 4 個專案幾乎不具備工程級跨階段狀態機或工作樹隔離（多靠提示詞與單點 hook 防呆），我們在 SDLC 流程、Worktree 隔離與審查深度遠勝；但其中提煉出的 **40 行 Subagent 回報上限 + 原證落盤**、**主指揮 200 行預消化規則與 5 分鐘 Prompt Cache 密集回合**、**Exit-First `^STATUS:` 尾行解析 + 禁止對唯讀 Agent 誤傳 `name` 剝奪白名單**、**活躍計畫反半途空談 `Stop` 守衛**、以及**無工具外部裁判次數上限**，恰好切中本專案 `150k` context 膨脹與工具權限邊界的實務痛點。
+> **核心結論**：這 4 個專案幾乎不具備工程級跨階段狀態機或工作樹隔離（多靠提示詞與單點 hook 防呆），我們在 SDLC 流程、Worktree 隔離與審查深度遠勝；但其中提煉出的 **40 行 Subagent 回報上限 + 原證落盤**、**主指揮 200 行預消化規則與 5 分鐘 Prompt Cache 密集回合**、**Exit-First `^STATUS:` 尾行解析 + 禁止對唯讀 Agent 誤傳 `name` 剝奪白名單**、**活躍計畫反半途空談 `Stop` 守衛**、以及**無工具外部裁判次數上限**，恰好切中本專案 `150k` context 膨脹（`2026-11-18` 當時；`2026-12-20 HEAD=cc5e7e0` 現已升級為 `token-budget-gate.md` `<40% / 40–60% / >60%` 視窗制）與工具權限邊界的實務痛點。
 
 ### 1. 系統概覽
 
@@ -3264,7 +3347,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 3. **`Rylaa/fable5.2-opus5.5-orchestrator`（86★，`f061e453`）**：Claude Code「主席 / 工人」插件。`SessionStart`（`inject_instructions.py`）自動依 `ps` 祖先鏈/`--model`/marker 切換 Fable/Opus 且跳過 `--agent-id` 子進程；`PreToolUse`（`solo_guard.py`）在無 spawn 紀錄時於第 3 次產品寫入單次 deny 提醒委派，並對 prompt ≥1,500 字元無 `name` 之派發單次 deny 強制進 tmux pane；`playbook/SKILL.md` 強制工人原證寫入 `./.workflow/scratch/`、回報 ≤ 40 行；`SessionEnd` 清理孤立 tmux panes。
 4. **`BuildContext/fable-orchestrator`（4★，`ff39e8cb`）**：針對 RN/Expo + `grok-implementer` 的強硬派護欄。`block-architect-product-write.py` 無條件禁止架構師寫入 `src/`/`ios/`/`android/`/`package.json`；`block-named-cli-lane.py` **反向禁止對 CLI 工人傳入 `name`**（防止 Claude Code 將其轉為 in-process teammate 並剝奪 agent 工具白名單）；`run-grok-headless.sh` 實作 Exit-First `^STATUS:` 解析與 300–900s stall watchdog。
 
-**`gen-dev-workflow`（本專案 `2026-11-18` `0bc03b7` 實況）**：已具備實證化的模型分級（`delegation-and-parallel.md` 4 級分層 + D2 `Dispatch Brake` 主進程原地修 ≤20 行）與 `token-budget-gate.md`（60k/100k/150k 分級踩剎車），但在 **Subagent 回報體積上限**、**主指揮讀取原檔前先預消化**、**5 分鐘 Prompt Cache 批次節奏**與 **Agent `name` 參數對工具白名單的隱性破壞**上尚無防護。
+**`gen-dev-workflow`（本專案 `2026-11-18` `0bc03b7` 實況）**：已具備實證化的模型分級（`delegation-and-parallel.md` 4 級分層 + D2 `Dispatch Brake` 主進程原地修 ≤20 行）與 `token-budget-gate.md`（60k/100k/150k 分級踩剎車〔`2026-11-18` 歷史行數 `41` 行；`2026-12-20 HEAD=cc5e7e0` PR #270 後現為 `46` 行、`<40% / 40–60% / >60%` 區間制，且 `SKILL.md` 現為 `301` 行、`wf-state.sh` `578` 行、`7` 支 hooks + `10` 支 hook 測試〕），但在 **Subagent 回報體積上限**、**主指揮讀取原檔前先預消化**、**5 分鐘 Prompt Cache 批次節奏**與 **Agent `name` 參數對工具白名單的隱性破壞**上尚無防護。
 
 ### 2. 機制對位矩陣
 
@@ -3272,7 +3355,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 |:---|:---|:---|:---|
 | **裸名稱與單一事實來源** | GitHub 無 `Fable-Orchestrator/Fable-Orchestrator`（404）；公開生態分散為 4 個理念相近但實作各異的獨立倉庫 | 單一倉庫內聚演進（`SKILL.md` + 8 `references/` + `wf-state.sh`） | **我們完勝於架構一致性** |
 | **微任務 vs 委派邊界** | `BuildContext` 無條件禁寫產品碼；`Rylaa` 第 3 次編輯單次提醒（不區分修改大小） | **D2 `Dispatch Brake`**（單檔 ≤20 行且無公共 API 變更強制主進程原地修，消除冷啟動浪費） | **我們大勝**（他的禁寫破壞 D2） |
-| **Context 與回報體積控制** | `Rylaa` 規定原證寫 `./.workflow/scratch/`、回報 **≤40 行**；`100yenadmin` 規定主指揮不直讀 **>200 行** raw diff/log | `token-budget-gate.md` 管「總量到 60k/100k/150k 後怎麼辦」；缺「單次輸入/回報上限」的源頭節流（**§3 提案 3** 只管 shell 截斷） | **他大勝** |
+| **Context 與回報體積控制** | `Rylaa` 規定原證寫 `./.workflow/scratch/`、回報 **≤40 行**；`100yenadmin` 規定主指揮不直讀 **>200 行** raw diff/log | `token-budget-gate.md` 管「總量到 60k/100k/150k 後怎麼辦」（`2026-11-18` 當時；`2026-12-20` 現為 `<40% / 40–60% / >60%`）；缺「單次輸入/回報上限」的源頭節流（**§3 提案 3** 只管 shell 截斷） | **他大勝** |
 | **Prompt Cache 經濟學** | `100yenadmin` 明文化 5 分鐘 TTL（1.25× 寫 vs 0.1× 讀）之「密集回合」批次策略 + `keepalive_tick.sh` | 未針對 5 分鐘 Cache TTL 設計派發集中節奏（heartbeat/keepalive 則屬 **§5.6** 刻意不學） | **他的密集回合洞見勝** |
 | **Teammate `name` 參數陷阱** | `BuildContext/hooks/block-named-cli-lane.py` 實測發現對 `Agent` 傳 `name` 會轉 teammate 並剝奪 agent 工具白名單 | `.claude/agents/{verifier,reviewer}.md` 仰賴 `tools: [Bash, Read, Glob, Grep]`（對應 `.agents/agents/*.yaml` 之 `enable_write_tools: false`）防「球員兼裁判」，但未防派發時誤加 `name` | **他抓到關鍵平台地雷** |
 | **無頭狀態解析抗誤殺** | `BuildContext/scripts/run-grok-headless.sh` 實作 **Exit-First `^STATUS:` 解析**（絕不在串流中途關鍵字誤殺） | **D3** 首行頂格契約明確，但尚未對未來外部無頭腳本明定 Exit-First 與靜默 watchdog 原則 | **他勝於串流邊界防呆** |
@@ -3283,7 +3366,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 #### 3.1 `Rylaa` 40 行回報上限 + 原證落盤（`Rylaa/fable5.2-opus5.5-orchestrator` · `skills/playbook/SKILL.md`）
 `Rylaa` 規定所有子代理人：凡超過 10 行的測試輸出、diff 或長日誌，一律寫入工作區暫存路徑（如 `./.workflow/scratch/`），回傳給主指揮的最終訊息**嚴格不得超過 40 行**，只含狀態結論、關鍵指標與原證檔案路徑。
-- **對位本專案**：我們的 `token-budget-gate.md`（41 行）是在累積到 `60k/100k/150k` 後進行降載或 WIP commit，屬於「事後煞車」；`Rylaa` 的規則則是從每個 subagent 回報源頭節流（與 **§3 提案 3 `wf-truncate.sh`** 專注截斷 shell stdout 互補），能讓 Opus 主指揮多撐數輪才觸及 `100k` 降載線。
+- **對位本專案**：我們的 `token-budget-gate.md`（41 行〔`2026-11-18` 當時；`2026-12-20` 現為 `46` 行〕）是在累積到 `60k/100k/150k`（現已改為 `<40% / 40–60% / >60%` 視窗占比）後進行降載或 WIP commit，屬於「事後煞車」；`Rylaa` 的規則則是從每個 subagent 回報源頭節流（與 **§3 提案 3 `wf-truncate.sh`** 專注截斷 shell stdout 互補），能讓 Opus 主指揮多撐數輪才觸及 `100k` 降載線（現 `40–60%` 巡航區）。
 
 #### 3.2 `100yenadmin` 200 行預消化規則與 5 分鐘 Prompt Cache 密集回合（`100yenadmin/fable-token-saving-skills-orchestrator` · `docs/dense-turns.md`, `docs/keepalive-economics.md`, `skills/fable-orchestrator-router/SKILL.md`）
 1. **200 行預消化規則**：高階架構模型不直接讀取超過 ~200 行的 raw diff、測試 log 或龐大檔案，必先由探索/驗證子任務預先摘要或精準 `StartLine..EndLine` 切片讀取。
@@ -3301,7 +3384,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 #### 3.6 與既有待辦與前兩節交疊之機制對照（不重複開號）
 - **`Rylaa` `inject_instructions.py` 依 `--agent-id` 跳過主席指令注入 + `resume` 增量注入**：已直接併入 **F2**（`SessionStart` hook 必須跳過 subagent 子進程），不另開重複項目；
-- **`codejunkie99` 無工具外部諮詢（H5）與 `ccg-workflow` Unified Diff 原型模式（F4）之分工**：兩者皆寫入 `mcp-delegation-discipline.md` 且皆不取代 STAGE 2 主力寫檔委派（`§W2:2012`），但職責正交——**F4** 規範「請求程式碼原型建議時之 Unified Diff 輸出格式 + 主端依 `flutter-styles.md` 重寫與副作用檢查」，**H5** 規範「架構裁決／除錯盲點諮詢時之無狀態最小封包與單任務最多 3 次呼叫上限」；
+- **`codejunkie99` 無工具外部諮詢（H5）與 `ccg-workflow` Unified Diff 原型模式（F4）之分工**：兩者皆寫入 `mcp-delegation-discipline.md` 且皆不取代 STAGE 2 主力寫檔委派（`§W2:2045`），但職責正交——**F4** 規範「請求程式碼原型建議時之 Unified Diff 輸出格式 + 主端依 `flutter-styles.md` 重寫與副作用檢查」，**H5** 規範「架構裁決／除錯盲點諮詢時之無狀態最小封包與單任務最多 3 次呼叫上限」；
 - **`BuildContext` `docs/LEDGER.md` 與 `NO_DIFF` 閘門**：分別對應本專案既有的 `wf-state` 進度追蹤與 **D3** `verifier`；
 - **`Rylaa` `solo_guard.py` 與 `BuildContext` `block-architect-product-write.py`**：與本專案已落地之 **D2 `Dispatch Brake`** 衝突，移列刻意不學。
 
@@ -3315,7 +3398,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 | 順位 | 借鏡項 | 做法 | effort | 狀態 |
 |:---:|:---|:---|:---:|:---|
-| 1 | **H1** Subagent 回報「40 行上限 + 暫存原證落盤」契約 | 在 STAGE 0a `Explore`（`workflow-parallel.md`）與 `implementer`/`verifier`/`reviewer` agent 定義及 `delegation-and-parallel.md` 明定：超過 10 行的長測試 stdout/diff 原證寫入暫存路徑（保留 **§8.2 A2** `verifier.md` 必填之 `flutter analyze` 終端原文引述於 40 行額度內），回傳主指揮的訊息嚴格壓在 **≤ 40 行**（含結論、測試數、analyze 原文與原證路徑），從源頭延緩觸及 `token-budget-gate.md` 100k/150k 紅線（與 **§3 提案 3** 腳本截斷互補） | 極低 | ⬜ 提案 |
+| 1 | **H1** Subagent 回報「40 行上限 + 暫存原證落盤」契約 | 在 STAGE 0a `Explore`（`workflow-parallel.md`）與 `implementer`/`verifier`/`reviewer` agent 定義及 `delegation-and-parallel.md` 明定：超過 10 行的長測試 stdout/diff 原證寫入暫存路徑（保留 **§8.2 A2** `verifier.md` 必填之 `flutter analyze` 終端原文引述於 40 行額度內），回傳主指揮的訊息嚴格壓在 **≤ 40 行**（含結論、測試數、analyze 原文與原證路徑），從源頭延緩觸及 `token-budget-gate.md` 100k/150k 紅線（`2026-12-20` 現為 `40–60% / >60%` 紅線；與 **§3 提案 3** 腳本截斷互補） | 極低 | ⬜ 提案 |
 | 2 | **H3** 「Exit-First `^STATUS:` 解析原則」+ 禁止對唯讀 Agent 誤傳 `name` | (1) 在 `delegation-and-parallel.md` 明文警告 Claude Code `Agent(name=...)` 轉 teammate 可能覆寫工具白名單，禁止對唯讀 `verifier`/`reviewer`/`plan-verifier` 傳入 `name`（可在 **F1** Hook 一併防呆）；(2) 明定任何外部腳本/無頭工具狀態解析一律採進程退出後尾行或首行頂格（Exit-First），嚴禁串流中途關鍵字誤殺 | 極低 | ⬜ 提案 |
 | 3 | **H2** 主指揮「200 行預消化規則」與「5 分鐘 Cache 密集回合」指引 | 在 `SKILL.md` / `token-budget-gate.md` 補充兩條低成本紀律：(1) 主指揮不直接全檔讀取 >200 行 raw log/diff，改用 STAGE 0a `Explore` 子代理摘要或 `StartLine..EndLine` 分段切片；(2) 同階段獨立唯讀探索與同批派發盡量在同一回合集中送出，吃滿 5 分鐘 Prompt Cache `0.1×` 讀取紅利 | 極低 | ⬜ 提案 |
 | 4 | **H5** 跨模型顧問「無工具最小封包 + 3 次呼叫上限」紀律 | 在 `mcp-delegation-discipline.md` 補入（與 **F4** Prototype Unified Diff 模式分工互補）：呼叫外部模型（`ask-gemini`）做架構裁決或除錯盲點諮詢時，組裝無狀態自包含精簡封包、明禁其修改工作樹，並設單一任務最多 3 次諮詢上限（超出即收斂或轉人決策），避免無限來回消耗額度 | 極低 | ⬜ 提案 |
@@ -3331,4 +3414,172 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | **為省額度將大量實作硬路由至未驗證穩定性的便宜外部模型（如 DeepSeek V4 / Grok 4.5）** | `flutter_inspector` 是重型別安全與生命週期的單一 Dart package，核心品質仰賴 `flutter-styles.md` 與精準資料結構；外部模型維持輔助探索/跨分佈對抗（`gemini-mcp-tool`），不盲目取代主力實作與驗收閉環。 |
 
 > **📌 H1–H5 共 5 項為 2026-11-18 新增待辦提案（均已避開與 `D2`、`D3`、`§3 提案 3`、`§5.6`、`F1/F2`、`G2` 之重複）；同時完整記錄了 `Fable-Orchestrator` 裸名稱 GitHub 404 查證依據與 4 個公開 `*/fable-orchestrator` 倉庫實測邊界。依 C14 紀律，任一項落地後應即時回寫本表。**
+>
+> **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `Fable-Orchestrator` 與公開生態系，全數 7 個對象實查）**：
+> 1. **`Fable-Orchestrator`（裸名稱：`users/Fable-Orchestrator`、`Fable-Orchestrator/Fable-Orchestrator`）**：**HTTP 404 / GraphQL `Could not resolve`**（與 `2026-11-18` 一致，維持不可存取，不對未知私有目標作臆測）。
+> 2. **`codejunkie99/fable-orchestrator`**（<https://github.com/codejunkie99/fable-orchestrator>）：HTTP 200 Active（`archived: false`），**615★**，無 Release/Tag，`HEAD` `e6345e56d3a6fc7456cda0dd352a6f6c993b1125` / `e6345e56`（`2026-09-04T19:49:42Z`），程式碼無異動。
+> 3. **`100yenadmin/fable-token-saving-skills-orchestrator`**（<https://github.com/100yenadmin/fable-token-saving-skills-orchestrator>）：HTTP 200 **`archived: true`**（**重大變化：已正式封存**），**94★**，無 Release/Tag，`HEAD` `cf1d9a31b1ef1d123d64e9ed825fbab0322c17b0` / `cf1d9a31`（`2026-07-04T13:52:56Z`；封存前 `2026-11-14` 曾推未合併分支 `security/t_f3c25e59-action-pins` `f85879c0`）。
+> 4. **`Rylaa/fable5.2-opus5.5-orchestrator`**（<https://github.com/Rylaa/fable5.2-opus5.5-orchestrator>）：HTTP 200 Active（`archived: false`），**87★**，無 Release、Tag `v0.17.2`（`92e4f42e`），`HEAD` `f061e453c1bf378cde4a9b67aa216ecc30c74dd1` / `f061e453`（`2026-11-11T10:08:01Z`），程式碼無異動。
+> 5. **`BuildContext/fable-orchestrator`**（<https://github.com/BuildContext/fable-orchestrator>）：HTTP 200 Active（`archived: false`），**4★**，無 Release/Tag，`HEAD` `ff39e8cb756ce681f4bf3ae5a538b67743717b8b` / `ff39e8cb`（`2026-07-20T07:44:47Z`），無異動。
+> 6. **`DannyMac180/fable-advisor`**（<https://github.com/DannyMac180/fable-advisor>）：HTTP 200 Active（`archived: false`），**1,161★**，`v5.0.0`（`2026-09-02T17:49:30Z`），`HEAD` `200c2a39b1989d820d7f83a20c853f09df15a6be` / `200c2a39`（`2026-12-05T13:12:36Z`），僅 README 贊助更新（實質測量停在 `2026-11-15` `0adef0c7`）。
+> 7. **`Atman36/fable-orchestrator`**（生態掃描補充，<https://github.com/Atman36/fable-orchestrator>）：HTTP 200 Active（`archived: false`），**3★**，`v2.61.0`，`main` `afe7d4e203a084f8f986a80cf595ff29c1283bf5` / `afe7d4e2`（`2026-11-03`）、分支 `docs/deferred-gate` `7b8d899a8e49ed33fd7882cf92aff810ed384f0f`（`2026-12-19T17:00:31Z`），為生態掃描 Top-4 外唯一近期仍有推支者；整體熱潮明顯降溫，`H1–H5` 設計模式已收斂。
+> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`token-budget-gate.md` 已演進為 **46 行**（`<40% / 40–60% / >60%` 區間制，PR #270）；`H1–H5` 全數維持 **`⬜ 提案`**。
+
+---
+
+## 📊 全案狀態與可開發項目總表（2026-12-20 核對基準）
+
+> **權威索引**：本總表彙整 `2026-12-20` R1 上游查證（22 個外部追蹤對象）與 R2 本機對位（`HEAD=cc5e7e0`，63 skills、15 對 agents〔8 active + 7 孤兒 0 引用〕、`SKILL.md` 301L / 16,951 chars / 28,927B + 8 `references/` 925L、`wf-state.sh` 578L〔15 子命令 / 14 `case` 分支 / 18 欄 schema / 18 條轉移 / `REWORK_CAP=2`〕、7 支 hooks + 10 支測試 10/10 PASS、`CLAUDE.md:46` 981 tests）。全文件所有項目之最新權威狀態均以本表為準，並與各節內文與小表 100% 同步。
+
+### 子表 A：已完成／需求已覆蓋項目
+
+| 章節 / 編號 | 項目名稱 | 狀態 | 完成日期與 PR / Issue / Commit | 本地實證檔案路徑 |
+|:---|:---|:---|:---|:---|
+| 開頭 `BUG-1`（§3.5 `R7` / §3(B) 順位 `0`） | `wf-guard-stage-check.sh` `sys.exit(1)` 改 `sys.exit(2)` | ✅ 已完成 | `2026-08-17` | `.claude/hooks/wf-guard-stage-check.sh:112,128` |
+| Part 1 `Bug 1.1` | `shift 2` crash under `set -e` | ✅ 已完成 | `2026-07-21` | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh` |
+| Part 1 `Bug 1.2` | `set` 無 `=` 致 JSON 損毀 | ✅ 已完成 | `2026-07-21` | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh` |
+| Part 1 `Bug 1.3` | `jq_val` 負數被錯轉字串 | ✅ 已完成 | `2026-07-21` | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh` |
+| Part 1 `Bug 1.4` | 原子寫入失敗殘留暫存檔 | ✅ 已完成 | `2026-07-21` | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh` |
+| Part 1 `Bug 1.5` | `advance` 校驗移除多餘 `local` 宣告 | ✅ 已完成 | `2026-07-21` | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh` |
+| Part 1 `Bug 1.6` | Quick→Sequence / Promote 狀態推進 | ✅ 已完成 | `2026-09-28`（Issue #177 / PR #178，見 §8.2 `B1`） | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh`、`references/state-machine.md` |
+| Part 1 `Gap 2.1` | Cross-Worktree State Blindness | ✅ 已完成 | `2026-07-21` | `.claude/skills/gen-dev-workflow/SKILL.md` |
+| Part 1 `Gap 2.2` | Quick→Sequence 隔離逃逸（後於 §W1 改為收工重來） | ✅ 已完成 | `2026-07-21`（`2026-08-26` `2929e2b` 演進為收工重來） | `.claude/skills/gen-dev-workflow/references/execution-modes.md` |
+| Part 1 `Gap 2.3` | 缺任務完成校驗（`completed_tasks`） | ✅ 已完成 | `2026-07-21` | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh` |
+| Part 1 `Gap 2.4` | STAGE 5 缺 `reviewer→responder` 退回 | ✅ 已完成 | `2026-07-21` | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh` |
+| Part 1 `Gap 2.5` | 廢棄 `.pending-*.json` `prune` GC | ✅ 已完成 | `2026-07-21` | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh` |
+| Part 1 `Gap 2.6` | 獨立入口（STAGE 5/6）狀態防護 + `done→5`/`6` 重入 | ✅ 已完成 | `2026-08-14`；`2026-08-17` `BUG-1`；`2026-11-09` PR #246 | `.claude/hooks/wf-guard-stage-check.sh:112,128`、`wf-state.sh`、`test_wf_state_done_reentry.sh` |
+| Part 1 `§7` | Worktree 啟動搬移規劃文件（`commit` 後比對 blob hash 刪原檔） | ✅ 已完成 | `2026-08-06`（後續演進為 hash 比對刪除） | `.claude/skills/gen-dev-workflow/references/branch-worktree-rules.md:30-60` |
+| Part 2 `§3 提案 1` | `pause_level` 暫停粒度控制 | ✅ 已完成 | `2026-08-06`（`9bce068`） | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh`、`SKILL.md` |
+| Part 2 `批次佇列` | `batch-init`/`get`/`next`/`done`/`fail`/`abort` | ✅ 已完成 | `2026-08-06`（`9bce068`） | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh`、`references/execution-modes.md` |
+| Part 2 `§5.1` | STAGE 0a 平行化勘查 | ✅ 已完成 | `2026-08-06` 實查確認 | `.claude/skills/gen-dev-workflow/SKILL.md`、`references/workflow-parallel.md` |
+| Part 2 `§5.2` | STAGE 2 Fresh Subagent Per Task（`Workflow pipeline()` + `isolation: 'worktree'`） | ✅ 已完成 | `2026-08-06` 實查確認 | `.claude/skills/gen-dev-workflow/SKILL.md`、`references/workflow-parallel.md`、`references/delegation-and-parallel.md` |
+| Part 2 `§5.3` | STAGE 3 對抗式 Challenger 驗證（多 lens 平行對抗 + `verifier`/`reviewer` 收斂） | ✅ 已完成 | `2026-08-06` 實查確認 | `.claude/skills/gen-dev-workflow/SKILL.md`、`references/workflow-parallel.md`、`.claude/agents/verifier.md`、`.claude/agents/reviewer.md` |
+| Part 2 `§5.4` | 動態 Model 分級（4 級推論等級表；B5 後由 agent frontmatter 承載 `effort`） | ✅ 已完成 | `2026-08-06` 實查確認（`2026-10-01` B5 演進） | `.claude/skills/gen-dev-workflow/references/delegation-and-parallel.md`、`.claude/agents/*.md` |
+| Part 2 `§5.5` | Handoff 交接機制（改由 state 檔 + WIP commit 覆蓋） | ✅ 需求已覆蓋 | `2026-08-06` 實查確認（不採 `HANDOFF.md`） | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh`、`references/token-budget-gate.md` |
+| Part 3 `§3(B) 順位 4` | `context` 主動巡航（ACE-FCA `<40% / 40–60% / >60%`） | ✅ 已完成 | `2026-12-13`（Issue #269 / PR #270） | `.claude/skills/gen-dev-workflow/references/token-budget-gate.md`（46L）及 5 份 workflow 檔 |
+| Part 3 `§3(B) 順位 5` | Hook fail-closed（否決 `SubagentStart`，加 `"onFailure": "block"`） | ✅ 已完成 | `2026-10-23`（Issue #220） | `.claude/settings.json`、`.claude/hooks/tests/` |
+| Part 3 `§3(B) 順位 6` | Guide→Sensor 委派 cwd 雙端防線 | ✅ 已完成 | `2026-08-19` / `2026-08-21`（`a557dfc` / Issue #134 / PR #135） | `.claude/hooks/wf-guard-delegate-cwd.sh`、`tests/test_delegate_cwd_logic.py` |
+| Part 3 `§3.6 R8` | 退回邊帶 `--reason`、三值裁決 `PASS/CONCERNS/FAIL` 與 `plan_sha256` 閘門 | ✅ 已完成 | `2026-11-22`（Issue #255 / PR #256）；`2026-12-12`（Issue #271 / PR #272） | `wf-state.sh`、`test_wf_state_rework_verdict.sh`、`test_wf_state_rework_plan_gate.sh` |
+| Part 3 `§3.6 R9` | 委派 `dev-log.jsonl` append-only 側錄與 canary 對照 | ✅ 已完成 | `2026-12-06`（Issue #257 / PR #258；`workflow-parallel.md` 隔離 worktree 未接線） | `.claude/hooks/wf-dev-log.sh`、`.claude/settings.json`、`test_wf_dev_log.sh` |
+| Part 3 `§3.6 R12(a)` | 迴圈偵測修復次數上限（`REWORK_CAP=2`，未做 `issues_hash`） | ✅ 已完成 | `2026-11-22`（Issue #255 / PR #256） | `.claude/skills/gen-dev-workflow/scripts/wf-state.sh:13`、`test_wf_state_rework_verdict.sh` |
+| Part 4 `§W1` | 移除 `wf-state.sh upgrade`，改「超出範圍時收工重來」 | ✅ 已完成 | `2026-08-26`（`2929e2b`） | `wf-state.sh`、`references/execution-modes.md`、`command-cheatsheet.md` |
+| Part 4 `§W3` | 修正 `delegation-and-parallel.md:4` 交叉指涉斷裂 | ✅ 已完成 | `2026-09-13`（PR #165 / `cde203e`） | `.claude/skills/gen-dev-workflow/references/delegation-and-parallel.md` |
+| Part 4 `§W4` | quick 模式 reviewer 派發 effort 校正（B5 後統一由 frontmatter 承載） | ✅ 已完成 | `2026-09-13`（PR #165）；B5 `2026-10-01`（PR #185 / #189） | `.claude/agents/*.md`、`references/execution-modes.md:25` |
+| Part 4 `§W5` | `xhigh` 組合約束與 retry ladder 錯誤分類 | ✅ 已完成 | `2026-09-13`（PR #165）；`2026-10-03` & `2026-12-20` R1 複查 | `references/delegation-and-parallel.md`、`docs/architecture/orchestration-model-effort-analysis.md` |
+| Part 5 `§5 A3` | `interview-me` 一問一答需求探索 | ✅ 需求已覆蓋 | `2026-09-18`（PR #167，由 `C4` `gen-grill` 覆蓋） | `.claude/skills/gen-grill/SKILL.md` |
+| Part 5 `§8.2 B6` | release 版號同步與版本測試（第 5 處漏測列於子表 C `Drift-4`） | ✅ 已完成 | `2026-09-24`（PR #173） | `.claude/skills/gen-update-publish-info/SKILL.md`、`test/version_test.dart` |
+| Part 5 `§8.2 B1` | `promote` 寫入 `.stage = "1"` 消除假報 `--confirmed` | ✅ 已完成 | `2026-09-28`（Issue #177 / PR #178） | `wf-state.sh`、`references/state-machine.md` |
+| Part 5 `§8.2 B3` | 專案層 `.claude/settings.json` 掛載守衛並進版控 | ✅ 已完成 | `2026-10-15`（Issue #202 / PR #203） | `.claude/settings.json`、`tests/test_project_settings_hooks.sh` |
+| Part 5 `§8.2 B2` | 活化 STAGE 3 `total_tasks` 完成度閘門 | ✅ 已完成 | `2026-10-01`（Issue #183）；`2026-11-09` PR #246 修測試隔離 | `wf-state.sh`、`SKILL.md`、`test_wf_state_total_tasks.sh` |
+| Part 5 `§8.2 B5` | 恢復 8 個 active `.claude/agents/*.md` `effort:` frontmatter | ✅ 已完成 | `2026-10-01`（Issue #185 / PR #189） | `.claude/agents/*.md`、`references/delegation-and-parallel.md` |
+| Part 5 `§8.2 A2` | verifier 證據形狀契約（基準數字 `606→981` 漂移列於子表 C `Drift-1`） | ✅ 已完成 | `2026-09-27`（Issue #179） | `.claude/agents/verifier.md`、`.agents/agents/verifier.yaml`、`.claude/agents/implementer.md` |
+| Part 5 `§8.2 A3` | STAGE 3 特徵驅動 review lens 與主審兜底 | ✅ 已完成 | `2026-09-26`（Issue #175） | `references/workflow-parallel.md:54-93`、`.claude/agents/reviewer.md:16,31` |
+| Part 6 `C4` | `gen-grill` STAGE 0 前置五項收斂關卡 | ✅ 已完成 | `2026-09-18`（PR #167） | `.claude/skills/gen-grill/SKILL.md`、`docs/features/2026-09-18-grilling-gate.md` |
+| Part 6 `C5` | `retro` 環境回顧 + mechanical/judgement 二分 | ✅ 已完成 | `2026-10-23`（Issue #222 / PR #223） | `.claude/skills/retro/SKILL.md`、`.claude/hooks/tests/test_retro_skill.sh` |
+| Part 6 `C8` | 版號一致性自動檢查（與 `§8.2 B6` 同源） | ✅ 已完成 | `2026-09-24`（PR #173） | `.claude/skills/gen-update-publish-info/SKILL.md`、`test/version_test.dart` |
+| Part 6 `C11` | `grilling` 預設同意問法（Yes-default framing） | ✅ 已完成 | `2026-11-03`（Issue #240） | `.claude/skills/gen-grill/SKILL.md` |
+| Part 7 `D1` | STAGE 0b `plan-verifier` 機器對抗初審 | ✅ 已完成 | `2026-09-27`（Issue #181） | `.claude/agents/plan-verifier.md`、`.agents/agents/plan-verifier.yaml` |
+| Part 7 `D2` | STAGE 2 `Dispatch Brake`（≤20 行單檔原地修改） | ✅ 已完成 | `2026-10-01`（Issue #187） | `.claude/skills/gen-dev-workflow/SKILL.md`、`references/delegation-and-parallel.md` |
+| Part 7 `D3` | Verifier 驗收階層契約（`PASS / FAIL: CODE / FAIL: INFRA`） | ✅ 已完成 | `2026-10-23`（Issue #218） | `.claude/agents/verifier.md`、`.agents/agents/verifier.yaml` |
+| Part 10 `G1` | `PreToolUse(Edit\|Write\|Bash)` Worktree 凍結與危險指令護欄（`$IFS`/base64 依 spec 排除） | ✅ 已完成 | `2026-11-21`（Issue #259 / PR #260） | `.claude/hooks/wf-guard-worktree-freeze.py`、`.claude/hooks/guard-dangerous-bash.py`、`test_worktree_freeze.sh`、`test_dangerous_bash.sh` |
+| Part 10 `G4` | `MISSING COVERAGE` 誠實退化契約（同家族隔離／雙層 timeout 依 spec 排除） | ✅ 已完成 | `2026-11-21`（Issue #259 / PR #260） | `references/mcp-delegation-discipline.md`、`references/delegation-and-parallel.md` |
+
+### 子表 B：已否決／不排程／降級待命／設計守則保留項目
+
+| 章節 / 編號 | 項目名稱 | 狀態 | 決議／保留日期與理由 | 本地實證／佐證位置 |
+|:---|:---|:---|:---|:---|
+| Part 2 `§3 提案 4` | `wf-exec.sh`（headless CLI wrapper） | ❌ 不採用 | `2026-08-10` 定案：傳輸層已改走 `gemini-mcp-tool` MCP，無 bash `$?` 對應物，改由驗收紀律覆蓋 | `.claude/agents/implementer.md`、`SKILL.md` |
+| Part 5 `§5 C2` | `npx skills add` 跨平台安裝機制 | ❌ 不採用／暫無需求 | `2026-09-17` 定案（`2026-12-20` 維持）：單人單 repo，無 plugin/npm 分發需求 | `docs/brainstorm/2026-12-20-workflow-brainstorm.md`（§5.7 C2） |
+| Part 5 `§8.2 B4` | `review` checklist 改寫 | ❌ 不採用 | `2026-09-17` 使用者實查判定不需處理 | `docs/brainstorm/2026-12-20-workflow-brainstorm.md`（§8.3） |
+| Part 6 `C6` | coding standard 移交 reviewer 承載 | ❌ 不排程 | `2026-09-25`（PR #174 實測後關閉）：LLM 無持久記憶，implementer 不載入 `flutter-styles.md` 反而造成更多退回重做 token 浪費 | PR #174（已關閉） |
+| Part 4 `§W2` | 委派非 git 位置之 fs-level 觀察（`fswatch`/`eBPF`/`sandbox-exec`） | ⏸ 降級待命 | `2026-08-30`（Issue #152）：`ask-gemini` 使用量趨近於零、`cwd-violations.log` 零命中，複雜度與嚴重度不匹配；滿足重啟條件再重評 | `.claude/hooks/wf-guard-delegate-cwd.sh` |
+| Part 3 `§2.7 S5` | TDD 反藉口表（Rationalization Table）內聯論證 | 🔵 設計守則／佐證保留 | 執行 `C7` 精簡 `SKILL.md` 負向規則時之不可刪除底線（可砍散文贅字，不可刪抗壓反駁理由） | `.claude/skills/test-driven-development/SKILL.md:212-227` |
+
+### 子表 C：活體缺陷與本地漂移待修清單（P1/P2 優先）
+
+| 編號 | 類型／關聯項 | 優先級 | 實查缺陷／漂移事實與精確路徑（`HEAD=cc5e7e0`） | 建議處置 |
+|:---|:---|:---:|:---|:---|
+| **`S1`** | 活體隱患（`§2.7 S1`） | 🔴 P1 | 3 份 `SKILL.md` 超出 20,000 bytes compaction 截斷防線：`.claude/skills/subagent-driven-development/SKILL.md`（`32,339 B / 32,120 chars / 568L`）、`.claude/skills/writing-skills/SKILL.md`（`26,360 B / 26,260 chars / 679L`）、`.claude/skills/gen-dev-workflow/SKILL.md`（`28,927 B / 16,951 chars / 301L`）；另有 3 檔逼近 20KB：`gen-update-publish-info/SKILL.md`（`19,873 B`）、`dart-migrate-to-checks-package/SKILL.md`（`19,324 B`）、`dart-setup-ffi-assets/SKILL.md`（`18,899 B`） | 同步 `superpowers v7.1.0` 瘦身下放 `references/`，並納入 `§8.2 A1` 硬檢查 |
+| **`S2`** | 活體 Bug（`§2.7 S2`） | 🔴 P1 | `.claude/skills/requesting-code-review/SKILL.md:55` 仍含未跳脫 `$1`：`BASE_SHA=$(git log --oneline \| grep "Task 1" \| head -1 \| awk '{print $1}')`，帶參數呼叫時必壞 | 立即改為 `cut -d' ' -f1`，並由 `§8.2 A1` 掃描禁用未防護 `$1` |
+| **`Drift-1`** | 測試基線漂移（關聯 `§8.2 A2` / `G5`） | 🔴 P1 | `.claude/agents/verifier.md:67,89`、`.agents/agents/verifier.yaml:66,88`、`.claude/skills/gen-dev-workflow/references/delegation-and-parallel.md:76` 仍寫 `606 tests`，與 `CLAUDE.md:46` 及 `verifier.md:54` / `verifier.yaml:53` 的 `981 tests` 矛盾 | 統一更新為 `981 tests`（或改引用 `CLAUDE.md` 單一來源）並納入 `G5` 等價測試鎖死 |
+| **`Drift-2`** | 跨宿主防護落差（關聯 `G5`） | 🔴 P1 | `.claude/settings.json`（78L）共有 7 條 handler（5 支腳本），而 `.agents/hooks.json`（38L）僅有 `cbm-reindex-on-sync` 與 `wf-guard-stage-check` 2 條，**缺少 3 支護欄腳本共 4 條 handler**：`wf-guard-delegate-cwd.sh` pre/post（2 條）、`wf-guard-worktree-freeze.py`（1 條）、`guard-dangerous-bash.py`（1 條）（註：`wf-dev-log.sh` 2 條依 `delegation-and-parallel.md:61` 屬刻意僅掛 Claude Code） | 補齊 `.agents/hooks.json` 對應轉譯 matcher 與 handler，並納入 `G5` `test_project_settings_hooks.sh` 鎖死 |
+| **`Drift-3`** | 架構文件內部漂移 | 🟡 P2 | `docs/architecture/2026-12-13-gen-dev-workflow-analysis.md`（`:33,65,84,104,130,149,170,191,210,304-319,452` 舊 `effort` 移除說法、`:259,475` 已移除之 `upgrade`、`:476,497` `settings.local.json` 舊位置、`:14,118` STAGE 1 文件留待 STAGE 2 commit）與 `docs/architecture/2026-12-12-wf-state-harness-guardrail.md`（`:18` 仍寫 `wf-state.sh` `439 行, daadf03`、`:27` §1.1 仍列已移除的 `upgrade`） | 後續透過 `/gen-sync-docs-by-branchs` 獨立修訂架構文件 |
+| **`Drift-4`** | 版本測試覆蓋缺口（關聯 `§8.2 B6` / `§5 B1`） | 🟡 P2 | `gen-update-publish-info/SKILL.md`（273L）已於 `2026-12-17~20` 擴充為 5 處版號同步（含 `README.zh-TW.md`）與官網同步，但 `test/version_test.dart`（96L）仍只測 4 處、漏測 `README.zh-TW.md` | 於 `test/version_test.dart` 補齊 `README.zh-TW.md` 第 5 處斷言 |
+
+### 子表 D：剩餘可開發與待推進項目清單（依部分完成與 Effort 分層）
+
+> 註：Part 3 `§3.6 R13`（9 項純名稱歸納，無 URL）維持靜態佐證清單，不列為待開發項目；§5.8.3 / §6.6 / §7.6 / §8.6 / §9.6 / §10.6 / §11.6 明確排除之「刻意不學」項亦不列於此。
+
+#### D-1. 部分完成／待補強項目（`🟡`，5 項）
+
+| 編號 | 項目名稱 | Effort | 現行狀態與剩餘差距 |
+|:---|:---|:---:|:---|
+| `§3(B) 順位 1`（`R2`） | 驗收 fresh session 衛生 | 極低 | 🟡 部分隱含／未明文規範：STAGE 2/3 已派發新 subagent，但 `delegation-and-parallel.md` 尚未明文規定「修正後重新驗收必另起新 session 且不帶 build 歷史」 |
+| `§3(B) 順位 7`（`anti-slop`） | 主動 anti-slop session（Hashimoto） | 低 | 🟡 僅被動過度工程檢查（`reviewer.md`），無 `pause_level=strict` 下之主動清理可選步驟 |
+| `§5 A2` | `/build auto` 自動執行模式 | 中 | 🟡 大致覆蓋：`pause_level=balanced` 與口語觸發已覆蓋大部分流程，僅「2、4 仍停」與 `0.6.16 #383` `Source spec:` 防計畫錯配待評估 |
+| `§5 B1` | Release/Ship 完整流程 | 中 | 🟡 大致覆蓋：`gen-update-publish-info`（273L）已涵蓋 5 處版號同步 + 官網同步 + tag push，仍缺從 conventional commits 自動生成 CHANGELOG 與 release notes（測試缺口見 `Drift-4`） |
+| `§6 C14` | `ea`（原 `chief-of-staff`）歷史事實標記紀律 | 極低 | 🟡 部分口頭遵守、無規則強制（上游 `#1612` 已更名為 `skills/in-progress/ea/SKILL.md`） |
+
+#### D-2. 極低／低 Effort 待開發項目（`⬜`，40 項）
+
+| 編號 | 項目名稱 | Effort | 狀態 | 來源／核對摘要 |
+|:---|:---|:---:|:---|:---|
+| `§3(B) 順位 2`（`R1`） | 改寫機制 6 理由（「能力不足」→「同分佈熟悉度」） | 極低 | ⬜ 未實作 | `delegation-and-parallel.md` 尚未修正理由敘述 |
+| `§3(B) 順位 3` | 審查槓桿階層（STAGE 0b 暫停點提示文字） | 極低 | ⬜ 未實作 | STAGE 0b 尚未明示應優先細審 research/plan |
+| `§3.6 R11(c)` | `confirmed_by: human\|auto` 稽核欄位 | 極低 | ⬜ 未實作 | `wf-state.sh` schema 尚無 `confirmed_by`（建議與 `R11(a)`/`R11(b)` 併案） |
+| `§3.6 R12(b)` | worktree port 配置（避開 `flutter run`/server 撞 port） | 低 | ⬜ 未實作 | 尚未於 `wf-state.sh` 配置 port range |
+| `§2.7 S3` | `writing-plans` 決策導向精簡計畫 + `Review Focus`（`#2782` 純路徑化） | 低 | ⬜ 提案 | 尚未同步至 `.claude/skills/writing-plans/SKILL.md` 與 `planner.md` |
+| `§5 A1` | Slash Command 簡化入口（`gen spec`/`plan`/`build`/`review`/`ship`） | 低 | ⬜ 提案 | 尚未建立；未來建立時須對齊 `#714` 加 `disable-model-invocation: true` |
+| `§5 A4` | 共享 `references/` checklist 機制（對齊 `#670` `sync-shared-references.js` 模式） | 低 | ⬜ 提案 | 尚無跨 skill 共用 checklist 層 |
+| `§5 B3` | Agent 角色簡化定義（15 對 agent 之文件對照映射） | 極低 | ⬜ 提案 | 尚未於 `gen-dev-workflow` 加設 Build/Review 抽象對照表 |
+| `§8.2 A1` | skill/agent 結構與斷鏈 linter（含 `0.6.14–0.6.20` 與 `#1455` strict YAML） | 低 | ⬜ 提案 | 5 條硬不變式尚未實作；可同時鎖死 `S1`/`S2`/`C2` |
+| `§8.2 A5` | `floor-guard` Diff 降標感測器（含 `#806` 只印 `file:line` 與 `#694`/`#872` 自證 fail） | 低 | ⬜ 提案 | 尚未實作 `// ignore:`/`skip:`/刪斷言之 diff 掃描 |
+| `§6 C1` | `GLOSSARY.md` 領域詞彙表（`#1565` 刪 `GLOSSARY-FORMAT.md`，根目錄單檔即可） | 低 | ⬜ 提案 | 專案根目錄尚無 `GLOSSARY.md` |
+| `§6 C2` | `gen-dev-workflow` 加 `disable-model-invocation: true` + 跨 skill 呼叫不變式 | 極低 | ⬜ 提案 | 8 行 `652 chars` description 仍常駐 context |
+| `§6 C3` | `.out-of-scope/` 被拒絕決議知識庫（參考 11 份上游範例） | 低 | ⬜ 提案 | repo 尚無 `.out-of-scope/` |
+| `§6 C12` | `diagnosing-bugs` 強制突變 diff 證明與 `<REDACTED>` 遮罩 | 極低 | ⬜ 提案 | 尚未建立 |
+| `§6 C13` | `tdd` 測試接縫（Seam）雙向標註 + `#1580` Mock drift 反模式 | 極低 | ⬜ 提案 | 尚未嵌入 `test-driven-development/SKILL.md` |
+| `§7 D4` | `PreToolUse(Agent)` 檢查 `model` 覆寫與 `effort` 下限（吸納 `#106` `line 38`） | 極低 | ⬜ 提案 | 可直接整合進 `.claude/hooks/wf-guard-stage-check.sh` |
+| `§8 E1` | `/correct` 四層防禦升級階梯 + 規則↔強制器配對表 | 低 | ⬜ 提案 | 尚未擴充至 `retro` 與 `CLAUDE.md` |
+| `§8 E2` | `/blast-radius` 單一安全事實 + 5 級實證階梯 | 低 | ⬜ 提案 | 尚未嵌入 STAGE 3 `回歸風險` lens |
+| `§8 E3` | `/show-me-your-work` TSV 決策軌跡 + active workspace `agent-transcripts/` 稽核 | 低 | ⬜ 提案 | 尚未於 `autonomous` 模式導入 `decisions.tsv` |
+| `§8 E4` | 提問前經驗性分叉分類器 + 禁用 Subagent Resume | 極低 | ⬜ 提案 | 尚未明文嵌入 `gen-grill` / `planner.md` / `delegation-and-parallel.md` |
+| `§8 E5` | `attack-the-premise`「兩敗質疑前提」熔斷律 | 極低 | ⬜ 提案 | 尚未嵌入 `SKILL.md` / `implementer.md` |
+| `§8 E6` | `worktree-audit.sh` 唯讀 5 桶安全盤點技巧 | 低 | ⬜ 提案 | 尚未升級 `worktree-close-cleanup` / `list-work-dir` |
+| `§8 E7` | `bugbot-triage.md` 機器審查三態分流與誤報模式庫 | 低 | ⬜ 提案 | 尚未嵌入 `gen-pr-reply` |
+| `§8 E8` | 歷史考古五級證據標記與反逢迎（精神併入 11 行 `why/SKILL.md`） | 極低 | ⬜ 提案 | 尚未嵌入 `explorer` 與 `context-collector` |
+| `§8 E9` | `comment-sicko`「長篇辯解註解 = `MUST KILL` 重構訊號」 | 低 | ⬜ 提案 | 尚未嵌入 STAGE 3 code review |
+| `§8 E10` | `/no-prose` 規則退場消融與 `worker.md` 極簡統一子進程契約（`2026-12-20` 新增） | 低 | ⬜ 提案 | 源自 `pstack` `#1422` & `#1249`，尚未建立 `worker.md` 與退場清點 |
+| `§9 F1` | `PreToolUse(Agent)` `updatedInput` 角色上下文自動注入 | 低 | ⬜ 提案 | 尚未擴充 hook 自動注入 worktree 與 spec/plan 路徑 |
+| `§9 F2` | `SessionStart (startup\|clear\|compact)` 狀態自動重注入 Hook | 低 | ⬜ 提案 | `.claude/settings.json` 尚無 `SessionStart` hook |
+| `§9 F3` | 並行子任務檔案所有權衝突機械拒絕（`pathsCollide`） | 低 | ⬜ 提案 | 同 worktree 並行目前仍靠散文「並行三規則」 |
+| `§9 F4` | 跨模型 Prototype「唯讀 Unified Diff + 強制重寫與副作用檢查」 | 極低 | ⬜ 提案 | 尚未寫入 `mcp-delegation-discipline.md` |
+| `§9 F5` | STAGE 0b 計畫補入 PBT 不變式與證偽策略欄位 | 極低 | ⬜ 提案 | 尚未寫入 `planner.md` / `plan-verifier.md` |
+| `§9 F6` | 執行期環境前置健檢腳本（`wf-doctor`） | 低 | ⬜ 提案 | 尚未建立 |
+| `§10 G3` | `git write-tree` 驗收雜湊收據 + `origin/main` 不可變門檻基準 | 低 | ⬜ 提案 | 尚未在 `wf-state.sh` 記錄 tree hash |
+| `§10 G5` | 雙 Harness 結構等價測試 + 寫前安全掃描 + **掛載 `Drift-2` 修復** | 低 | ⬜ 提案 | 含 `.agents/hooks.json` 缺 3 支腳本共 4 條 handler 補齊與 `Drift-1` 鎖定 |
+| `§10 G6` | `Earn Its Place` 元件盤點與 63-Skill Catalog 預算剪枝 | 低 | ⬜ 提案 | 63 skill 中僅 1 個 `disable-model-invocation: true`、13 個 `description > 230` chars |
+| `§11 H1` | Subagent 回報「40 行上限 + 暫存原證落盤」契約 | 極低 | ⬜ 提案 | 尚未明文壓縮 subagent 回傳行數 |
+| `§11 H2` | 主指揮「200 行預消化規則」與「5 分鐘 Cache 密集回合」指引 | 極低 | ⬜ 提案 | 尚未寫入 `SKILL.md` / `token-budget-gate.md` |
+| `§11 H3` | 「Exit-First `^STATUS:` 解析原則」+ 禁對唯讀 Agent 誤傳 `name` | 極低 | ⬜ 提案 | 尚未寫入 `delegation-and-parallel.md` |
+| `§11 H4` | `autonomous` 模式下活躍計畫「反半途空談停頓」Stop 守衛 | 低 | ⬜ 提案 | 可與 `G2` `Stop` hook 整合評估 |
+| `§11 H5` | 跨模型顧問「無工具最小封包 + 3 次呼叫上限」紀律 | 極低 | ⬜ 提案 | 尚未寫入 `mcp-delegation-discipline.md` |
+
+#### D-3. 中／高 Effort 待開發項目（`⬜`，13 項）
+
+| 編號 | 項目名稱 | Effort | 狀態 | 來源／核對摘要 |
+|:---|:---|:---:|:---|:---|
+| `§3 提案 2` | `cmd_rollback.sh`（安全回滾與狀態復原） | 中 | ⬜ 未實作 | `.claude/skills/gen-dev-workflow/scripts/` 尚無此腳本 |
+| `§3 提案 3` | `wf-truncate.sh`（shell stdout 截斷與暫存落盤） | 中 | ⬜ 未實作 | `.claude/skills/gen-dev-workflow/scripts/` 僅有 `wf-state.sh` |
+| `§2.7 S4` | `diagnosing-superpowers` 磁碟軌跡事後診斷（含 `#2743` 遮罩與防注入） | 中 | ⬜ 提案 | 可作為 `C5` `retro` 進階數據源，尚未建置 |
+| `§3.6 R11(a)` | Falsifiable claims 封閉集合聲明 | 中 | ⬜ 未實作 | `wf-state.sh` 尚無封閉 claim schema（建議與 `R11(b)`/`R11(c)` 併案） |
+| `§3.6 R11(b)` | Delegation receipts 交付憑證閘門（`securityScan.status == "clean"`） | 中 | ⬜ 未實作 | `wf-state.sh` 無收據轉換守衛（`wf-dev-log.sh` 屬 R9 側錄非轉移閘門） |
+| `§5 B2` | Context 自動偵測啟動 skill（可結合 `intentGuard`） | 中 | ⬜ 提案 | 尚未在 hooks 實作檔案類型自動觸發 |
+| `§5 C1` | 通用性 Skills（`refactoring-and-tech-debt` 等） | 中 | ⬜ 提案 | 非功能領域僅建有單一 Flutter 所需部分，通用重構 skill 未建 |
+| `§5 C3` | `code-simplification` 主動 Skill（`gen simplify`） | 中 | ⬜ 提案 | 目前僅有被動審查 lens，無主動簡化指令 |
+| `§8.4` | 7 個孤兒 agent 清點／移除或收編（`.claude/agents/*.md` ↔ `.agents/agents/*.yaml`） | 中 | ⬜ 未實作 | `2026-12-20` 實查確認 `gen-dev-workflow/` 全文對 7 孤兒仍 **0 引用** |
+| `§6 C7` | `SKILL.md` negation → positive 重寫（結合 `§2.7 S5` 保留抗壓表格） | 中 | ⬜ 提案 | 尚未全面重寫負向禁令 |
+| `§6 C9` | 核心 skill 補 `agents/openai.yaml`（目前 63 支僅 5 支有，`gen-dev-workflow` 無） | 中 | ⬜ 提案 | 尚未補齊 Codex UI metadata |
+| `§6 C10` | `wayfinder` fog of war（超大需求跨 session 地圖） | 高 | ⬜ 提案 | 僅於真遇跨多週期大型需求時評估 |
+| `§10 G2` | 基於 `readSettledTranscript` 與有界阻擋的 `Stop` 收尾守衛（含 `#5199` / `#4801`） | 中 | ⬜ 提案 | `.claude/settings.json` 尚無 `Stop` hook |
 
