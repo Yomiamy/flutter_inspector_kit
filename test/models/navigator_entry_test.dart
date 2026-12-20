@@ -99,5 +99,64 @@ void main() {
       expect(entry.queryParams?['id'], '42');
       expect(() => entry.queryParams?['id'] = '100', throwsUnsupportedError);
     });
+
+    group('id', () {
+      test('generates monotonically increasing nav_<seq> ids', () {
+        final a = NavigatorEntry(
+          action: NavigatorAction.push,
+          routeName: '/a',
+          timestamp: fixedTime,
+        );
+        final b = NavigatorEntry(
+          action: NavigatorAction.push,
+          routeName: '/b',
+          timestamp: fixedTime,
+        );
+        expect(a.id, matches(RegExp(r'^nav_\d+$')));
+        expect(b.id, matches(RegExp(r'^nav_\d+$')));
+        expect(
+          int.parse(b.id.split('_').last),
+          greaterThan(int.parse(a.id.split('_').last)),
+        );
+      });
+
+      test('copyWith inherits id and preserves unmodifiable param maps', () {
+        final original = NavigatorEntry(
+          action: NavigatorAction.push,
+          routeName: '/home',
+          timestamp: fixedTime,
+        );
+        final mutableQuery = {'id': '1'};
+        final mutableArgs = {'tab': 'a'};
+        final copy = original.copyWith(
+          queryParams: mutableQuery,
+          argParams: mutableArgs,
+        );
+        mutableQuery['id'] = '999';
+        mutableArgs['tab'] = 'z';
+
+        expect(copy.id, original.id);
+        expect(copy.queryParams, {'id': '1'});
+        expect(copy.argParams, {'tab': 'a'});
+        expect(() => copy.queryParams?['id'] = '2', throwsUnsupportedError);
+        expect(() => copy.argParams?['tab'] = 'b', throwsUnsupportedError);
+      });
+
+      test('excluded from operator == and hashCode', () {
+        final a = NavigatorEntry(
+          action: NavigatorAction.push,
+          routeName: '/home',
+          timestamp: fixedTime,
+        );
+        final b = NavigatorEntry(
+          action: NavigatorAction.push,
+          routeName: '/home',
+          timestamp: fixedTime,
+        );
+        expect(a.id, isNot(b.id));
+        expect(a, equals(b));
+        expect(a.hashCode, b.hashCode);
+      });
+    });
   });
 }

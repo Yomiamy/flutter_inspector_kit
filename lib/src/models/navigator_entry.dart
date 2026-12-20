@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'entry_id.dart';
 import 'navigator_action.dart';
 import 'timestamped_entry.dart';
 
@@ -15,13 +16,37 @@ class NavigatorEntry implements TimestampedEntry {
     Map<String, String>? queryParams,
     Map<String, String>? argParams,
     DateTime? timestamp,
-  }) : queryParams = queryParams == null
+  }) : id = nextEntryId(TimelineSource.nav),
+       queryParams = queryParams == null
            ? null
            : Map<String, String>.unmodifiable(queryParams),
        argParams = argParams == null
            ? null
            : Map<String, String>.unmodifiable(argParams),
        timestamp = timestamp ?? DateTime.now();
+
+  NavigatorEntry._({
+    required this.id,
+    required this.action,
+    required this.timestamp,
+    this.routeName,
+    this.widgetType,
+    this.arguments,
+    Map<String, String>? queryParams,
+    Map<String, String>? argParams,
+  }) : queryParams = queryParams == null
+           ? null
+           : Map<String, String>.unmodifiable(queryParams),
+       argParams = argParams == null
+           ? null
+           : Map<String, String>.unmodifiable(argParams);
+
+  /// Process-local identifier assigned when this entry is created.
+  ///
+  /// The prefix is an internal routing detail — callers must not parse it.
+  /// Valid only within a single app lifecycle (resets across restarts).
+  /// Deliberately excluded from [operator ==] and [hashCode].
+  final String id;
 
   /// When the navigation event occurred.
   @override
@@ -86,7 +111,8 @@ class NavigatorEntry implements TimestampedEntry {
     Map<String, String>? queryParams,
     Map<String, String>? argParams,
   }) {
-    return NavigatorEntry(
+    return NavigatorEntry._(
+      id: id,
       timestamp: timestamp ?? this.timestamp,
       action: action ?? this.action,
       routeName: routeName ?? this.routeName,

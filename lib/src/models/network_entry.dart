@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import 'entry_id.dart';
 import 'network_origin.dart';
 import 'timestamped_entry.dart';
 
@@ -44,8 +45,43 @@ class NetworkEntry implements TimestampedEntry {
     this.responseImageBytes,
     Dio? sourceDio,
     DateTime? timestamp,
-  }) : sourceDio = sourceDio != null ? WeakReference(sourceDio) : null,
+  }) : id = nextEntryId(TimelineSource.network),
+       sourceDio = sourceDio != null ? WeakReference(sourceDio) : null,
        timestamp = timestamp ?? DateTime.now();
+
+  const NetworkEntry._({
+    required this.id,
+    required this.method,
+    required this.url,
+    required this.timestamp,
+    this.statusCode,
+    this.duration,
+    this.requestHeaders,
+    this.requestBody,
+    this.requestBodyLength,
+    this.responseHeaders,
+    this.responseBody,
+    this.responseBodyLength,
+    this.error,
+    this.errorType,
+    this.errorStackTrace,
+    this.isComplete = false,
+    this.isReplay = false,
+    this.origin = NetworkOrigin.dio,
+    this.pageUrl,
+    this.activeRoute,
+    this.responseImageBytes,
+    this.sourceDio,
+  });
+
+  /// Process-local identifier assigned when this entry is created.
+  ///
+  /// The prefix is an internal routing detail — callers must not parse it.
+  /// Valid only within a single app lifecycle (resets across restarts).
+  /// Inherited across [copyWith] so pending-to-completed replacements keep the
+  /// same identity, and deliberately excluded from [operator ==] and
+  /// [hashCode].
+  final String id;
 
   /// When the request started.
   @override
@@ -199,7 +235,8 @@ class NetworkEntry implements TimestampedEntry {
     bool clearResponseImageBytes = false,
     Dio? sourceDio,
   }) {
-    return NetworkEntry(
+    return NetworkEntry._(
+      id: id,
       timestamp: timestamp ?? this.timestamp,
       method: method ?? this.method,
       url: url ?? this.url,
@@ -222,7 +259,7 @@ class NetworkEntry implements TimestampedEntry {
       responseImageBytes: clearResponseImageBytes
           ? null
           : responseImageBytes ?? this.responseImageBytes,
-      sourceDio: sourceDio ?? this.sourceDio?.target,
+      sourceDio: sourceDio != null ? WeakReference(sourceDio) : this.sourceDio,
     );
   }
 

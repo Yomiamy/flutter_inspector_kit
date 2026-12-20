@@ -34,5 +34,52 @@ void main() {
       );
       expect(entry.displayTime, '09:05:03.007');
     });
+
+    group('id', () {
+      test('generates monotonically increasing db_<seq> ids', () {
+        final a = DatabaseEntry(
+          operation: DatabaseOperation.query,
+          tableName: 'users',
+          timestamp: fixedTime,
+        );
+        final b = DatabaseEntry(
+          operation: DatabaseOperation.query,
+          tableName: 'orders',
+          timestamp: fixedTime,
+        );
+        expect(a.id, matches(RegExp(r'^db_\d+$')));
+        expect(b.id, matches(RegExp(r'^db_\d+$')));
+        expect(
+          int.parse(b.id.split('_').last),
+          greaterThan(int.parse(a.id.split('_').last)),
+        );
+      });
+
+      test('copyWith inherits original id', () {
+        final original = DatabaseEntry(
+          operation: DatabaseOperation.query,
+          tableName: 'users',
+          timestamp: fixedTime,
+        );
+        final copy = original.copyWith(affectedRows: 3);
+        expect(copy.id, original.id);
+      });
+
+      test('excluded from operator == and hashCode', () {
+        final a = DatabaseEntry(
+          operation: DatabaseOperation.query,
+          tableName: 'users',
+          timestamp: fixedTime,
+        );
+        final b = DatabaseEntry(
+          operation: DatabaseOperation.query,
+          tableName: 'users',
+          timestamp: fixedTime,
+        );
+        expect(a.id, isNot(b.id));
+        expect(a, equals(b));
+        expect(a.hashCode, b.hashCode);
+      });
+    });
   });
 }
