@@ -124,54 +124,29 @@ class FlutterInspectorDioInterceptor extends Interceptor {
   }) {
     final method = requestOptions.method;
     final url = requestOptions.uri.toString();
-    final requestBody = _stringifyData(requestOptions.data);
-    final requestBodyLength = _byteLength(requestOptions.data);
-    final responseBody = _stringifyData(responseData);
-    final responseBodyLength = _byteLength(responseData);
-    final responseImageBytes = _imageBytes(responseData);
-    final isReplay = requestOptions.extra['_inspector_is_replay'] == true;
-
-    if (pending != null) {
-      return pending.copyWith(
-        method: method,
-        url: url,
-        statusCode: statusCode,
-        duration: duration,
-        requestHeaders: requestOptions.headers,
-        requestBody: requestBody,
-        requestBodyLength: requestBodyLength,
-        responseHeaders: responseHeaders,
-        responseBody: responseBody,
-        responseBodyLength: responseBodyLength,
-        responseImageBytes: responseImageBytes,
-        error: error,
-        errorType: errorType,
-        errorStackTrace: errorStackTrace,
-        isComplete: true,
-        timestamp: timestamp,
-        sourceDio: sourceDio,
-        isReplay: isReplay,
-      );
-    }
-    return NetworkEntry(
+    // Deriving from pending keeps its id; a fresh base (no pending stashed)
+    // mints a new one. copyWith treats null as "keep", which is a no-op on a
+    // fresh base, so both paths share one field list.
+    final base = pending ?? NetworkEntry(method: method, url: url);
+    return base.copyWith(
       method: method,
       url: url,
       statusCode: statusCode,
       duration: duration,
       requestHeaders: requestOptions.headers,
-      requestBody: requestBody,
-      requestBodyLength: requestBodyLength,
+      requestBody: _stringifyData(requestOptions.data),
+      requestBodyLength: _byteLength(requestOptions.data),
       responseHeaders: responseHeaders,
-      responseBody: responseBody,
-      responseBodyLength: responseBodyLength,
-      responseImageBytes: responseImageBytes,
+      responseBody: _stringifyData(responseData),
+      responseBodyLength: _byteLength(responseData),
+      responseImageBytes: _imageBytes(responseData),
       error: error,
       errorType: errorType,
       errorStackTrace: errorStackTrace,
       isComplete: true,
       timestamp: timestamp,
       sourceDio: sourceDio,
-      isReplay: isReplay,
+      isReplay: requestOptions.extra['_inspector_is_replay'] == true,
     );
   }
 
