@@ -817,6 +817,32 @@ void main() {
       },
     );
 
+    test('clamps maxEntries > 200 to 200, matching query limit', () async {
+      final inspector = createInspector();
+      final t0 = DateTime(2026, 12, 21, 10, 0, 0);
+
+      inspector.navigatorInspector.add(
+        NavigatorEntry(
+          action: NavigatorAction.push,
+          routeName: '/pay',
+          timestamp: t0,
+        ),
+      );
+      for (var i = 1; i <= 300; i++) {
+        inspector.log('step $i', timestamp: t0.add(Duration(seconds: i)));
+      }
+      final anchor = inspector.logEntries.first;
+
+      final body = _decodeResult(
+        await dispatchVmServiceExtension(kExtTraceFrom, {
+          'id': anchor.id,
+          'maxEntries': '1000',
+        }),
+      );
+      expect(body['entries'] as List, hasLength(kMaxQueryLimit));
+      expect(body['disclosure'], isNotNull);
+    });
+
     test('validates id and maxEntries and handles not_found', () async {
       final inspector = createInspector();
       inspector.log('x');

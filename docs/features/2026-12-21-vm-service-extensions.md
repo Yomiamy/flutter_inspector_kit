@@ -111,7 +111,7 @@
 - 目的：以 `id` 為錨點，執行同路由向前／更早事件的回溯（chain reasoning）。
 - 參數：
   - `id`（必填字串）。
-  - `maxEntries`（選填整數，正整數；未提供則沿用 `target.maxTraceBackEntries`，預設 50）。
+  - `maxEntries`（選填整數，正整數；未提供則沿用 `target.maxTraceBackEntries`，預設 50；上限 200，超過時 clamp，與 `query` 的 `limit` 一致）。
 - 行為：
   - **直接重用 [agent_prompt.dart](../../lib/src/utils/agent_prompt.dart#L145) `_traceBack()` 演算法**（不改寫第二份回溯邏輯）：尋找同 `route` 且時間早於錨點的事件，遇到進入動作（`push` / `replace`）即停，觸頂或緩衝區內無進入點時誠實回傳 `disclosure`。
 - 回傳：

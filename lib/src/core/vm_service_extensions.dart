@@ -123,6 +123,7 @@ Map<String, Object?>? traceInspectorFrom(
   String id, {
   int? maxEntries,
 }) {
+/// [maxEntries] is clamped to [kMaxQueryLimit], matching `query`'s cap.
   final anchor = _findById(inspector, id);
   if (anchor == null) return null;
 
@@ -141,7 +142,11 @@ Map<String, Object?>? traceInspectorFrom(
     anchor,
     timeline: inspector.mergedTimeline(),
     route: route,
-    maxEntries: maxEntries ?? inspector.maxTraceBackEntries,
+    // Same response-size cap as query's limit.
+    maxEntries: (maxEntries ?? inspector.maxTraceBackEntries).clamp(
+      1,
+      kMaxQueryLimit,
+    ),
   );
   return {
     'anchor': _summaryMap(anchor),
