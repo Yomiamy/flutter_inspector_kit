@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:developer' show ServiceExtensionResponse;
+import 'dart:developer' show ServiceExtensionResponse, registerExtension;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -303,9 +303,15 @@ void main() {
           }),
         );
         expect(body['total'], 3);
-        for (final item in body['entries'] as List) {
-          expect((item as Map)['isError'], isTrue);
-        }
+        final summaries = [
+          for (final item in body['entries'] as List)
+            (item as Map)['summary'] as String,
+        ];
+        // Independent of isErrorEntry: exactly the warning log, the error log
+        // and the 500 response, none of the benign entries.
+        expect(summaries.where((s) => s.contains('warn')), hasLength(1));
+        expect(summaries.where((s) => s.contains('err')), hasLength(1));
+        expect(summaries.where((s) => s.contains('/500')), hasLength(1));
 
         final emptyErrorsOnly = _decodeResult(
           await dispatchVmServiceExtension(kExtQuery, const {'errorsOnly': ''}),
@@ -722,7 +728,11 @@ void main() {
         expect((body['anchor'] as Map)['id'], anchor.id);
 
         final entries = body['entries'] as List;
+        // Fixture-derived: step 1 and the push, stopping before 'before entry'.
+        expect(entries, hasLength(2));
         expect(entries, hasLength(expected.entries.length));
+        expect((entries[0] as Map)['summary'], contains('step 1'));
+        expect((entries[1] as Map)['summary'], contains('push'));
         for (var i = 0; i < entries.length; i++) {
           expect(
             (entries[i] as Map)['summary'],
@@ -903,6 +913,20 @@ void main() {
         expect(noTarget['code'], 'no_active_target');
       },
     );
+
+    test('registers all three methods with the VM', () {
+      createInspector();
+      createInspector();
+      // dart:developer has no lookup API, but it rejects a second registration
+      // of a name, which proves bindVmServiceExtensions registered it.
+      for (final method in [kExtQuery, kExtGetDetail, kExtTraceFrom]) {
+        expect(
+          () => registerExtension(method, dispatchVmServiceExtension),
+          throwsArgumentError,
+          reason: method,
+        );
+      }
+    });
 
     test(
       'unknown method returns invalidParams when target is active',
