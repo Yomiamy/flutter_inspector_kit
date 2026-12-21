@@ -192,7 +192,9 @@ Future<ServiceExtensionResponse> dispatchVmServiceExtension(
     return ServiceExtensionResponse.result(jsonEncode(payload));
   } on _ExtensionFailure catch (e) {
     return _errorResponse(e.code, e.key, e.message);
-  } on Object catch (e) {
+  } on Exception catch (e) {
+    // Error (a bug) is left to the VM, which turns it into an error response
+    // carrying the stack trace.
     return _errorResponse(_kErrorInternal, 'internal_error', '$e');
   }
 }
@@ -492,7 +494,8 @@ Object? _safeJsonValue(Object? value) {
   if (value == null) return null;
   try {
     return jsonDecode(jsonEncode(value, toEncodable: jsonToEncodable));
-  } on Object {
+  } on JsonUnsupportedObjectError {
+    // Cycles and throwing toJson()/toString() all surface as this one type.
     return '(unserializable data)';
   }
 }
