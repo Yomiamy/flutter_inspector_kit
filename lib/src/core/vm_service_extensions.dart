@@ -366,57 +366,39 @@ Set<TimelineSource>? _parseOptionalSources(String? raw) {
   return parsed;
 }
 
+/// The single entry-type → (id, source) mapping; every lookup derives from it.
+(String, TimelineSource)? _identify(TimestampedEntry entry) => switch (entry) {
+  final LogEntry e => (e.id, TimelineSource.log),
+  final NetworkEntry e => (e.id, TimelineSource.network),
+  final NavigatorEntry e => (e.id, TimelineSource.nav),
+  final DatabaseEntry e => (e.id, TimelineSource.db),
+  _ => null,
+};
+
 TimestampedEntry? _findById(FlutterInspector inspector, String id) {
-  if (id.startsWith('${TimelineSource.log.name}_')) {
-    for (final e in inspector.logEntries) {
-      if (e.id == id) return e;
-    }
-    return null;
-  }
-  if (id.startsWith('${TimelineSource.network.name}_')) {
-    for (final e in inspector.networkEntries) {
-      if (e.id == id) return e;
-    }
-    return null;
-  }
-  if (id.startsWith('${TimelineSource.nav.name}_')) {
-    for (final e in inspector.navigatorEntries) {
-      if (e.id == id) return e;
-    }
-    return null;
-  }
-  if (id.startsWith('${TimelineSource.db.name}_')) {
-    for (final e in inspector.databaseEntries) {
-      if (e.id == id) return e;
-    }
-    return null;
-  }
-  return null;
+  // The prefix only narrows which buffer to scan; the match is on the full id.
+  final source = TimelineSource.values.asNameMap()[id.split('_').first];
+  if (source == null) return null;
+  return inspector
+      .mergedTimeline(sources: {source})
+      .where((e) => _identify(e)?.$1 == id)
+      .firstOrNull;
 }
 
-String? _entryIdOf(TimestampedEntry entry) => switch (entry) {
-  final LogEntry e => e.id,
-  final NetworkEntry e => e.id,
-  final NavigatorEntry e => e.id,
-  final DatabaseEntry e => e.id,
-  _ => null,
-};
-
-String? _sourceOf(TimestampedEntry entry) => switch (entry) {
-  LogEntry() => TimelineSource.log.name,
-  NetworkEntry() => TimelineSource.network.name,
-  NavigatorEntry() => TimelineSource.nav.name,
-  DatabaseEntry() => TimelineSource.db.name,
-  _ => null,
-};
+Map<String, Object?> _baseMap(TimestampedEntry entry) {
+  final identity = _identify(entry);
+  return {
+    'id': identity?.$1,
+    'source': identity?.$2.name,
+    'timestamp': entry.timestamp.toIso8601String(),
+    'displayTime': entry.displayTime,
+    'route': routeOfEntry(entry),
+    'isError': isErrorEntry(entry),
+  };
+}
 
 Map<String, Object?> _summaryMap(TimestampedEntry entry) => {
-  'id': _entryIdOf(entry),
-  'source': _sourceOf(entry),
-  'timestamp': entry.timestamp.toIso8601String(),
-  'displayTime': entry.displayTime,
-  'route': routeOfEntry(entry),
-  'isError': isErrorEntry(entry),
+  ..._baseMap(entry),
   'summary': entryOneLiner(entry),
 };
 
@@ -424,15 +406,7 @@ Map<String, Object?> _detailMap(
   TimestampedEntry entry, {
   required bool redact,
 }) {
-  final base = <String, Object?>{
-    'id': _entryIdOf(entry),
-    'source': _sourceOf(entry),
-    'timestamp': entry.timestamp.toIso8601String(),
-    'displayTime': entry.displayTime,
-    'route': routeOfEntry(entry),
-    'isError': isErrorEntry(entry),
-    'redacted': redact,
-  };
+  final base = {..._baseMap(entry), 'redacted': redact};
 
   return switch (entry) {
     final LogEntry e => {
