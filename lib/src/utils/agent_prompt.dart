@@ -90,9 +90,9 @@ String buildAgentPrompt(
       ..writeln();
   }
 
-  final route = _routeOf(entry);
+  final route = routeOfEntry(entry);
   if (route != null) {
-    final trace = _traceBack(
+    final trace = traceBack(
       entry,
       timeline: timeline,
       route: route,
@@ -108,7 +108,7 @@ String buildAgentPrompt(
           ..writeln();
       }
       for (final e in trace.entries) {
-        b.writeln(_oneLiner(e));
+        b.writeln(entryOneLiner(e));
       }
       b.writeln();
     }
@@ -124,8 +124,8 @@ String buildAgentPrompt(
 
 /// The outcome of a trace-back walk: the entries kept, plus the disclosure
 /// line when the walk ended somewhere other than the route's entry point.
-class _TraceBack {
-  const _TraceBack(this.entries, this.disclosure);
+class TraceBackResult {
+  const TraceBackResult(this.entries, this.disclosure);
 
   final List<TimestampedEntry> entries;
 
@@ -142,7 +142,7 @@ class _TraceBack {
 /// 2. [maxEntries] — disclosed;
 /// 3. the end of the buffer — disclosed, since the entry point may have been
 ///    evicted rather than never have existed.
-_TraceBack _traceBack(
+TraceBackResult traceBack(
   TimestampedEntry entry, {
   required List<TimestampedEntry> timeline,
   required String route,
@@ -154,7 +154,7 @@ _TraceBack _traceBack(
   // list it was drawn from.
   final candidates = timeline
       .where((e) => e.timestamp.isBefore(entry.timestamp))
-      .where((e) => _routeOf(e) == route)
+      .where((e) => routeOfEntry(e) == route)
       .toList(growable: false);
 
   final kept = <TimestampedEntry>[];
@@ -172,19 +172,19 @@ _TraceBack _traceBack(
     }
   }
 
-  if (foundEntryPoint) return _TraceBack(kept, null);
+  if (foundEntryPoint) return TraceBackResult(kept, null);
 
   final total = candidates.length;
   // Exhausting the cap is reported even when it lands exactly on the last
   // candidate: the walk stopped without reaching an entry point, so claiming
   // "all N events" would assert a completeness it never checked.
   if (hitCap || kept.length >= maxEntries) {
-    return _TraceBack(
+    return TraceBackResult(
       kept,
       '(showing the ${kept.length} most recent of $total events on this route)',
     );
   }
-  return _TraceBack(
+  return TraceBackResult(
     kept,
     '(no route entry point in buffer; showing all $total events on this route)',
   );
@@ -194,7 +194,7 @@ _TraceBack _traceBack(
 ///
 /// A [NavigatorEntry] is its own anchor — it *is* the route event — so it
 /// reports its own label rather than a separate stamped field.
-String? _routeOf(TimestampedEntry entry) => switch (entry) {
+String? routeOfEntry(TimestampedEntry entry) => switch (entry) {
   final LogEntry e => e.activeRoute,
   final NetworkEntry e => e.activeRoute,
   final DatabaseEntry e => e.activeRoute,
@@ -216,7 +216,7 @@ String? _stackTraceOf(TimestampedEntry entry) => switch (entry) {
 /// both of which are noise in this section — every line shares the one route
 /// already named in the heading, and the anchor's own trace is rendered in
 /// full under `### Where`.
-String _oneLiner(TimestampedEntry entry) => switch (entry) {
+String entryOneLiner(TimestampedEntry entry) => switch (entry) {
   final LogEntry e =>
     '[${e.displayTime}] [LOG/${e.level.name}] '
         '${e.message.replaceAll(RegExp(r'\r\n?|\n'), ' ')}',
@@ -261,7 +261,7 @@ String _describeAnchor(TimestampedEntry entry, {required bool redact}) {
           ..writeln('Error: ${e.error}');
       }
     case final DatabaseEntry e:
-      b.writeln(_oneLiner(e));
+      b.writeln(entryOneLiner(e));
       if (e.activeRoute != null) b.writeln('Active Route: ${e.activeRoute}');
       if (e.data != null && e.data!.isNotEmpty) {
         b
@@ -270,7 +270,7 @@ String _describeAnchor(TimestampedEntry entry, {required bool redact}) {
         e.data!.forEach((k, v) => b.writeln('  $k: $v'));
       }
     case final NavigatorEntry e:
-      b.writeln(_oneLiner(e));
+      b.writeln(entryOneLiner(e));
       _writeRoutingParams(b, 'Query Params', e.queryParams, redact: redact);
       _writeRoutingParams(b, 'Argument Params', e.argParams, redact: redact);
       if (e.arguments != null && !redact) {
