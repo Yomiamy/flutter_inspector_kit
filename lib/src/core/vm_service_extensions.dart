@@ -192,10 +192,10 @@ Future<ServiceExtensionResponse> dispatchVmServiceExtension(
     return ServiceExtensionResponse.result(jsonEncode(payload));
   } on _ExtensionFailure catch (e) {
     return _errorResponse(e.code, e.key, e.message);
-  } on Exception catch (e) {
-    // Error (a bug) is left to the VM, which turns it into an error response
-    // carrying the stack trace.
-    return _errorResponse(_kErrorInternal, 'internal_error', '$e');
+  } on Object catch (e, st) {
+    // RPC boundary: Errors are reported to the caller with their stack trace,
+    // not swallowed; the VM's fallback would reuse -32000 (no_active_target).
+    return _errorResponse(_kErrorInternal, 'internal_error', '$e\n$st');
   }
 }
 

@@ -656,6 +656,28 @@ void main() {
     );
 
     test(
+      'maps an Error thrown by a handler to -32002 internal_error',
+      () async {
+        final inspector = createInspector(redactSensitiveData: false);
+        // Deep enough that jsonEncode overflows the stack (StackOverflowError).
+        Object deep = 0;
+        for (var i = 0; i < 200000; i++) {
+          deep = [deep];
+        }
+        inspector.log('deep log', data: {'deep': deep});
+
+        final err = _decodeError(
+          await dispatchVmServiceExtension(kExtGetDetail, {
+            'id': inspector.logEntries.first.id,
+          }),
+          expectedCode: ServiceExtensionResponse.extensionError - 2,
+        );
+        expect(err['code'], 'internal_error');
+        expect(err['message'], contains('Stack Overflow'));
+      },
+    );
+
+    test(
       'returns invalidParams for missing/blank id and -32001 for missing/evicted id',
       () async {
         final inspector = createInspector(bufferSize: 1);
