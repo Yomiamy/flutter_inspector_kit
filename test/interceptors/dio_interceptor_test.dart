@@ -9,6 +9,8 @@ import 'package:flutter_inspector_kit/src/core/flutter_inspector.dart';
 import 'package:flutter_inspector_kit/src/interceptors/dio_interceptor.dart';
 import 'package:flutter_inspector_kit/src/interceptors/http_client_capture.dart';
 import 'package:flutter_inspector_kit/src/models/log_level.dart';
+import 'package:flutter_inspector_kit/src/models/navigator_action.dart';
+import 'package:flutter_inspector_kit/src/models/navigator_entry.dart';
 import 'package:flutter_inspector_kit/src/models/network_entry.dart';
 import 'package:flutter_inspector_kit/src/utils/agent_prompt.dart';
 import 'package:flutter_inspector_kit/src/utils/network_formatters.dart';
@@ -1453,6 +1455,147 @@ void main() {
             entry.requestBody,
             '[FormData: avatar=a.png (2 B), password=$kRedactedValue]$kTruncatedMarker',
           );
+        },
+      );
+    });
+
+    group('pending to completed entry id preservation', () {
+      test('onResponse preserves pending id and send-time activeRoute', () {
+        inspector.navigatorInspector.add(
+          NavigatorEntry(action: NavigatorAction.push, routeName: '/checkout'),
+        );
+        final options = RequestOptions(
+          path: 'https://example.com/pay',
+          method: 'POST',
+        );
+        interceptor.onRequest(options, RequestInterceptorHandler());
+        final pending = inspector.networkEntries.single;
+
+        inspector.navigatorInspector.add(
+          NavigatorEntry(action: NavigatorAction.push, routeName: '/done'),
+        );
+        interceptor.onResponse(
+          Response(requestOptions: options, statusCode: 200, data: 'ok'),
+          ResponseInterceptorHandler(),
+        );
+
+        final completed = inspector.networkEntries.single;
+        expect(completed.isComplete, isTrue);
+        expect(completed.id, pending.id);
+        expect(completed.activeRoute, '/checkout');
+      });
+
+      test('onError preserves pending id', () async {
+        final options = RequestOptions(
+          path: 'https://example.com/fail',
+          method: 'GET',
+        );
+        interceptor.onRequest(options, RequestInterceptorHandler());
+        final pending = inspector.networkEntries.single;
+
+        final errorHandler = ErrorInterceptorHandler();
+        interceptor.onError(
+          DioException(requestOptions: options, error: 'boom'),
+          errorHandler,
+        );
+        // ignore: invalid_use_of_protected_member
+        await expectLater(errorHandler.future, throwsA(isA<Object>()));
+
+        final completed = inspector.networkEntries.single;
+        expect(completed.isComplete, isTrue);
+        expect(completed.id, pending.id);
+      });
+
+      test(
+        'onResponse and onError without onRequest create valid ids',
+        () async {
+          final okOptions = RequestOptions(
+            path: 'https://example.com/direct-ok',
+            method: 'GET',
+          );
+          interceptor.onResponse(
+            Response(requestOptions: okOptions, statusCode: 200),
+            ResponseInterceptorHandler(),
+          );
+
+          final errOptions = RequestOptions(
+            path: 'https://example.com/direct-err',
+            method: 'GET',
+          );
+          final errorHandler = ErrorInterceptorHandler();
+          interceptor.onError(
+            DioException(requestOptions: errOptions, error: 'err'),
+            errorHandler,
+          );
+          // ignore: invalid_use_of_protected_member
+          await expectLater(errorHandler.future, throwsA(isA<Object>()));
+
+          expect(inspector.networkEntries, hasLength(2));
+          for (final entry in inspector.networkEntries) {
+            expect(entry.id, matches(RegExp(r'^network_\d+$')));
+          }
+          expect(
+            inspector.networkEntries[0].id,
+            isNot(inspector.networkEntries[1].id),
+          );
+        },
+      );
+
+      test(
+        'downstream rejection into onError after onResponse does not duplicate pending id',
+        () async {
+          final options = RequestOptions(
+            path: 'https://example.com/double',
+            method: 'GET',
+          );
+          interceptor.onRequest(options, RequestInterceptorHandler());
+          final pending = inspector.networkEntries.single;
+
+          interceptor.onResponse(
+            Response(requestOptions: options, statusCode: 200),
+            ResponseInterceptorHandler(),
+          );
+          expect(
+            options.extra.containsKey('_inspector_pending_entry'),
+            isFalse,
+          );
+
+          final errorHandler = ErrorInterceptorHandler();
+          interceptor.onError(
+            DioException(requestOptions: options, error: 'downstream reject'),
+            errorHandler,
+          );
+          // ignore: invalid_use_of_protected_member
+          await expectLater(errorHandler.future, throwsA(isA<Object>()));
+
+          final ids = inspector.networkEntries.map((e) => e.id).toList();
+          expect(ids, contains(pending.id));
+          expect(ids.toSet(), hasLength(ids.length));
+        },
+      );
+
+      test(
+        'onAdd failure after replace does not trigger recovery duplicate id',
+        () {
+          final options = RequestOptions(
+            path: 'https://example.com/on-add-throw',
+            method: 'GET',
+          );
+          interceptor.onRequest(options, RequestInterceptorHandler());
+          final pending = inspector.networkEntries.single;
+
+          inspector.registry.network.onAdd = (_, _) {
+            throw StateError('notifier boom');
+          };
+
+          interceptor.onResponse(
+            Response(requestOptions: options, statusCode: 200),
+            ResponseInterceptorHandler(),
+          );
+
+          expect(inspector.networkEntries, hasLength(1));
+          expect(inspector.networkEntries.single.isComplete, isTrue);
+          expect(inspector.networkEntries.single.id, pending.id);
         },
       );
     });
