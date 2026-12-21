@@ -800,6 +800,32 @@ void main() {
           expect(buffer.items.single.id, pending.id);
         },
       );
+
+      test('replace targets the exact instance among == entries', () {
+        final a = NetworkEntry(
+          method: 'GET',
+          url: 'https://x',
+          timestamp: fixedTime,
+        );
+        final b = NetworkEntry(
+          method: 'GET',
+          url: 'https://x',
+          timestamp: fixedTime,
+        );
+        expect(a, equals(b));
+
+        final buffer = RingBuffer<NetworkEntry>(10)
+          ..add(a)
+          ..add(b);
+        final completedB = b.copyWith(statusCode: 200, isComplete: true);
+        expect(buffer.replace(b, completedB), isTrue);
+
+        // Oldest-first: a untouched, b completed — ids stay unique.
+        final byId = {for (final e in buffer.items) e.id: e};
+        expect(byId.keys, unorderedEquals([a.id, b.id]));
+        expect(byId[a.id]!.isComplete, isFalse);
+        expect(byId[b.id]!.isComplete, isTrue);
+      });
     });
   });
 }
