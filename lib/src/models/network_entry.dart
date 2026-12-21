@@ -220,6 +220,8 @@ class NetworkEntry implements TimestampedEntry {
     Map<String, dynamic>? requestHeaders,
     String? requestBody,
     int? requestBodyLength,
+    bool clearRequestBody = false,
+    bool clearRequestBodyLength = false,
     Map<String, dynamic>? responseHeaders,
     String? responseBody,
     int? responseBodyLength,
@@ -243,8 +245,10 @@ class NetworkEntry implements TimestampedEntry {
       statusCode: statusCode ?? this.statusCode,
       duration: duration ?? this.duration,
       requestHeaders: requestHeaders ?? this.requestHeaders,
-      requestBody: requestBody ?? this.requestBody,
-      requestBodyLength: requestBodyLength ?? this.requestBodyLength,
+      requestBody: clearRequestBody ? null : requestBody ?? this.requestBody,
+      requestBodyLength: clearRequestBodyLength
+          ? null
+          : requestBodyLength ?? this.requestBodyLength,
       responseHeaders: responseHeaders ?? this.responseHeaders,
       responseBody: responseBody ?? this.responseBody,
       responseBodyLength: responseBodyLength ?? this.responseBodyLength,

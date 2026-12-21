@@ -1485,6 +1485,30 @@ void main() {
         expect(completed.activeRoute, '/checkout');
       });
 
+      test('completed entry drops a request body removed after onRequest', () {
+        final options = RequestOptions(
+          path: 'https://example.com/pay',
+          method: 'POST',
+          data: Uint8List.fromList([1, 2, 3]),
+        );
+        interceptor.onRequest(options, RequestInterceptorHandler());
+        final pending = inspector.networkEntries.single;
+        expect(pending.requestBody, isNotNull);
+        expect(pending.requestBodyLength, 3);
+
+        // A later request interceptor clears the payload.
+        options.data = null;
+        interceptor.onResponse(
+          Response(requestOptions: options, statusCode: 200, data: 'ok'),
+          ResponseInterceptorHandler(),
+        );
+
+        final completed = inspector.networkEntries.single;
+        expect(completed.id, pending.id);
+        expect(completed.requestBody, isNull);
+        expect(completed.requestBodyLength, isNull);
+      });
+
       test('onError preserves pending id', () async {
         final options = RequestOptions(
           path: 'https://example.com/fail',

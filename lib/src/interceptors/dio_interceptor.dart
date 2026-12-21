@@ -128,14 +128,20 @@ class FlutterInspectorDioInterceptor extends Interceptor {
     // mints a new one. copyWith treats null as "keep", which is a no-op on a
     // fresh base, so both paths share one field list.
     final base = pending ?? NetworkEntry(method: method, url: url);
+    final requestBody = _stringifyData(requestOptions.data);
+    final requestBodyLength = _byteLength(requestOptions.data);
     return base.copyWith(
       method: method,
       url: url,
       statusCode: statusCode,
       duration: duration,
       requestHeaders: requestOptions.headers,
-      requestBody: _stringifyData(requestOptions.data),
-      requestBodyLength: _byteLength(requestOptions.data),
+      requestBody: requestBody,
+      requestBodyLength: requestBodyLength,
+      // A body a later interceptor removed or retyped must not keep the
+      // value captured in onRequest.
+      clearRequestBody: requestBody == null,
+      clearRequestBodyLength: requestBodyLength == null,
       responseHeaders: responseHeaders,
       responseBody: _stringifyData(responseData),
       responseBodyLength: _byteLength(responseData),
