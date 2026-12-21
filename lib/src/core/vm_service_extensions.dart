@@ -71,6 +71,12 @@ void resetVmServiceExtensionTargetForTesting() {
 
 /// Read-only timeline query returning a JSON-safe map with `entries`, `total`,
 /// `truncated`, and `redacted`.
+///
+/// `redacted` mirrors [FlutterInspector.redactSensitiveData]. When true, it
+/// covers sensitive headers, sensitive routing-param keys, `data` maps, and
+/// navigator `arguments` only — network URLs and request/response bodies are
+/// returned as captured, so a `true` flag does not mean the payload is free of
+/// secrets.
 Map<String, Object?> queryInspectorEntries(
   FlutterInspector inspector, {
   Duration? timeRange,
@@ -117,13 +123,13 @@ Map<String, Object?>? getInspectorEntryDetail(
 }
 
 /// Read-only same-route trace-back anchored at [id], reusing [traceBack].
+/// [maxEntries] is clamped to [kMaxQueryLimit], matching `query`'s cap.
 /// Returns `null` if [id] is not found or evicted.
 Map<String, Object?>? traceInspectorFrom(
   FlutterInspector inspector,
   String id, {
   int? maxEntries,
 }) {
-/// [maxEntries] is clamped to [kMaxQueryLimit], matching `query`'s cap.
   final anchor = _findById(inspector, id);
   if (anchor == null) return null;
 

@@ -514,7 +514,9 @@ class FlutterInspector {
 
   /// Removes the FAB overlay, the lifecycle observer when
   /// [captureLifecycleEvents] is enabled, and the performance callback when
-  /// [capturePerformance] is enabled.
+  /// [capturePerformance] is enabled. Also stops this instance from answering
+  /// the `ext.flutter_inspector.*` VM Service extensions until [attach] is
+  /// called again.
   void detach() {
     _overlayManager.detach();
     _lifecycleHandler.detach();

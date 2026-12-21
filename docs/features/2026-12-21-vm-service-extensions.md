@@ -96,7 +96,7 @@
   - `entries`：摘要清單，每筆包含 `id`、`source`、`timestamp`（ISO-8601）、`displayTime`、`route`（可能為 `null`）、`isError`、`summary`（重用既有 one-liner 格式邏輯）。
   - `total`：套用過濾條件後、截斷前的總筆數。
   - `truncated`：`bool`，`limit` 是否實際截掉了部分結果。
-  - `redacted`：`bool`，反映本次輸出是否啟用脫敏。
+  - `redacted`：`bool`，反映本次輸出是否啟用脫敏；範圍僅限 §3.3 所列欄位（headers、敏感 routing key、`data`、`arguments`），network URL 與 request／response body 不在範圍內，`true` 不代表回應已不含機密。
 
 #### (2) `ext.flutter_inspector.getDetail`
 - 目的：依 `id` 取得單筆事件的完整 JSON-safe 詳細欄位。
