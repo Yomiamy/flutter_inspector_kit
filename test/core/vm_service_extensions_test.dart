@@ -674,6 +674,8 @@ void main() {
         );
         expect(err['code'], 'internal_error');
         expect(err['message'], contains('Stack Overflow'));
+        // The handler reports the stack trace too, not just the error text.
+        expect(err['message'], contains('\n#0'));
       },
     );
 
