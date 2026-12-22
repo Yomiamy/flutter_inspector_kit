@@ -139,6 +139,9 @@ description: |
     │  → 依報告首行 REVIEW: PASS|CONCERNS|FAIL 寫入   │
     │    wf-state.sh set <檔> review_verdict=<V>      │
     │    （CONCERNS 同一次 set 帶 review_concerns）   │
+    │    → 裁決 FAIL 且先前退回過：先看               │
+    │      references/delegation-and-parallel.md 的   │
+    │      「前提檢查」，符合時機就先做               │
     │    → stage-done 3                               │
     │  ⏸ 暫停：展示審查報告＋歷次退回理由，           │
     │     問「確認繼續嗎？」                          │
