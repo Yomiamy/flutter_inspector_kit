@@ -91,6 +91,10 @@ if (!isInCruisingZone) {
   }
 }
 
+// 回歸風險 lens 兼查安全事實；lens 看不到 reviewer.md 的規則，所以指路徑讓它自己讀。
+// `SAFETY FACT: ` 開頭的 finding 不是缺陷，原樣交給 reviewer 收斂（FINDING_SCHEMA 不變）
+const safetyFact = '。另讀 .claude/agents/reviewer.md 的「安全事實（SAFETY FACT）」一條（只取這條）並照做：每個事實回報一筆該格式的 finding（自寫測試的原始碼附在同一筆），沒有缺陷也要報；查出為假時另報一筆缺陷。裁決與未結案項由 reviewer 處理'
+
 // 每個 lens 對齊 verifier 綁定（model: opus；effort 依 frontmatter 設定覆蓋 session）
 const results = await parallel([
   // 1. 核心基線：correctness 必開
@@ -99,7 +103,7 @@ const results = await parallel([
   
   // 2. 特徵驅動的專門 lens
   ...activeSpecialLenses.map(lens => () =>
-    agent(`以 ${lens} 視角審查 <branch> 的 diff，盡力挑出真實問題`,
+    agent(`以 ${lens} 視角審查 <branch> 的 diff，盡力挑出真實問題${lens === '回歸風險' ? safetyFact : ''}`,
       {label: `review:${lens}`, agentType: 'verifier', schema: FINDING_SCHEMA})),
 
   // 3. 核心基線：過度工程（Ponytail）必開。verifier 子進程看不到 ponytail hook，判準必須明文內嵌。
