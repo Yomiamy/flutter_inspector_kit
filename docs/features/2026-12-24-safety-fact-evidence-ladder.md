@@ -22,7 +22,7 @@ STAGE 3 的審查報告可以寫「沒有回歸風險」，讀者看不出這句
 
 ### 2.1 何時適用
 
-diff 符合 `workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險` 的派發條件就適用，**不論有沒有真的派出該 lens**。純文件、純樣式不適用。
+diff 符合 `workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險` 的派發條件就適用，**不論有沒有真的派出該 lens**，quick 模式的 reviewer 也適用。純文件、純樣式不適用。
 
 ### 2.2 要找什麼
 
@@ -55,7 +55,7 @@ diff 符合 `workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險
 ### 2.5 由誰查證
 
 - **有派 `回歸風險` lens**：lens 查證並回報，reviewer 核對證據後寫進報告。安全事實不是缺陷，回報時須能與一般 finding 區分。
-- **沒收到 lens 的安全事實**（未 opt-in、巡航降載收斂、lens 缺席、lens 漏報）：reviewer 自己查證。lens 缺席時，既有的「缺席視角」標記照列，不因 reviewer 補查而移除。
+- **沒收到 lens 的安全事實**（未 opt-in、quick 模式、巡航降載收斂、lens 缺席、lens 漏報）：reviewer 自己查證。lens 缺席時，既有的「缺席視角」標記照列，不因 reviewer 補查而移除。
 
 ### 2.6 情境對照（供驗收用，不寫進規則檔）
 
@@ -91,7 +91,7 @@ diff 符合 `workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險
 ### In Scope
 - `.claude/agents/reviewer.md`：「工作原則」新增一條（完整規則唯一所在）
 - `.agents/agents/reviewer.yaml`：同一條逐字同步
-- `.claude/skills/gen-dev-workflow/references/workflow-parallel.md`：適用點 3 的派發範例
+- `.claude/skills/gen-dev-workflow/references/workflow-parallel.md`：適用點 3 的派發範例，以及檔案開頭「未 opt-in 時用不到本檔」的說明
 
 ### Out of Scope
 - `.agents/agents/reviewer.yaml` 原本就缺的「主審兜底審查」「Guard Clause Record」等規則：另一個問題，本次不補。

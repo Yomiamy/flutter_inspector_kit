@@ -40,7 +40,7 @@ lens 漏報安全事實時不算缺席（它仍交回了可用的 findings），
 插在以 `- **缺席視角置頂（MISSING COVERAGE）：**` 開頭的那一行**之後**（該行不動）：
 
 ```text
-- **安全事實（SAFETY FACT）：** diff 符合 `.claude/skills/gen-dev-workflow/references/workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險` 的派發條件就適用，不論有沒有派出該 lens；純文件、純樣式不適用。找出這次改動「靠它成立才安全」的一個事實（最多兩個）並查證。列出呼叫端不算，要找 grep 找不到的：時序、dispose/teardown、序列化格式、隔好幾層的下游。
+- **安全事實（SAFETY FACT）：** diff 符合 `.claude/skills/gen-dev-workflow/references/workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險` 的派發條件就適用，不論有沒有派出該 lens（quick 模式亦同）；純文件、純樣式不適用。找出這次改動「靠它成立才安全」的一個事實（最多兩個）並查證。列出呼叫端不算，要找 grep 找不到的：時序、dispose/teardown、序列化格式、隔好幾層的下游。
   - **五級查證**（往下推，推到再往下不划算為止）：1 口頭宣稱 → 2 指出 `file:line`（相依套件看實際使用版本的原始碼）→ 3 逐步推演，失敗路徑走不到 → 4 跑測試執行真實程式碼 → 5 在執行中的 App 重現。
   - **第 4 級的作法**：先找直接驗到該事實的現有測試，在受審版本上跑過就引用結果，否則只跑那一檔；不重跑全套測試。沒有這種測試，才用 Bash 在 repo 外的暫存目錄寫一支最小測試（事實不成立就要 fail，但不可為了確認而改動 repo 內的檔案），從受審 worktree 根目錄執行 `flutter test <測試檔絕對路徑>`（`dart run` 跑不了本套件），原始碼附在報告該行下方，用完刪檔。
   - **報告**：每個事實寫一行 `SAFETY FACT: <事實>｜第 <N> 級｜<證據>`；第 4 級以上的證據要有指令與輸出，缺一樣就不算第 4 級。未達第 4 級，級數後加註 `unproven`，該行原樣列入「## 未結案項」，裁決至少 `REVIEW: CONCERNS`。查出事實為假，改加註 `為假` 並另列一筆缺陷，照一般 finding 定級。
@@ -52,14 +52,14 @@ lens 漏報安全事實時不算缺席（它仍交回了可用的 findings），
 同一個錨點、同一段文字。`system_prompt: |` 是 block scalar，**每一行**行首多縮排 2 個空格：
 
 ```text
-  - **安全事實（SAFETY FACT）：** diff 符合 `.claude/skills/gen-dev-workflow/references/workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險` 的派發條件就適用，不論有沒有派出該 lens；純文件、純樣式不適用。找出這次改動「靠它成立才安全」的一個事實（最多兩個）並查證。列出呼叫端不算，要找 grep 找不到的：時序、dispose/teardown、序列化格式、隔好幾層的下游。
+  - **安全事實（SAFETY FACT）：** diff 符合 `.claude/skills/gen-dev-workflow/references/workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險` 的派發條件就適用，不論有沒有派出該 lens（quick 模式亦同）；純文件、純樣式不適用。找出這次改動「靠它成立才安全」的一個事實（最多兩個）並查證。列出呼叫端不算，要找 grep 找不到的：時序、dispose/teardown、序列化格式、隔好幾層的下游。
     - **五級查證**（往下推，推到再往下不划算為止）：1 口頭宣稱 → 2 指出 `file:line`（相依套件看實際使用版本的原始碼）→ 3 逐步推演，失敗路徑走不到 → 4 跑測試執行真實程式碼 → 5 在執行中的 App 重現。
     - **第 4 級的作法**：先找直接驗到該事實的現有測試，在受審版本上跑過就引用結果，否則只跑那一檔；不重跑全套測試。沒有這種測試，才用 Bash 在 repo 外的暫存目錄寫一支最小測試（事實不成立就要 fail，但不可為了確認而改動 repo 內的檔案），從受審 worktree 根目錄執行 `flutter test <測試檔絕對路徑>`（`dart run` 跑不了本套件），原始碼附在報告該行下方，用完刪檔。
     - **報告**：每個事實寫一行 `SAFETY FACT: <事實>｜第 <N> 級｜<證據>`；第 4 級以上的證據要有指令與輸出，缺一樣就不算第 4 級。未達第 4 級，級數後加註 `unproven`，該行原樣列入「## 未結案項」，裁決至少 `REVIEW: CONCERNS`。查出事實為假，改加註 `為假` 並另列一筆缺陷，照一般 finding 定級。
     - **`回歸風險` lens 的回報**：同格式的 finding 是安全事實，不是缺陷，核對證據後寫進報告；沒收到（未派發、缺席、漏報）就自己查證。
 ```
 
-### 2.3 `.claude/skills/gen-dev-workflow/references/workflow-parallel.md`（兩處，都在適用點 3「動態派發腳本範例」）
+### 2.3 `.claude/skills/gen-dev-workflow/references/workflow-parallel.md`（三處；(a)(b) 在適用點 3「動態派發腳本範例」，(c) 在檔案開頭）
 
 **(a)** 在這一行**之前**（該行不動）：
 
@@ -72,7 +72,7 @@ lens 漏報安全事實時不算缺席（它仍交回了可用的 findings），
 ```text
 // 回歸風險 lens 兼查安全事實；lens 看不到 reviewer.md 的規則，所以指路徑讓它自己讀。
 // `SAFETY FACT: ` 開頭的 finding 不是缺陷，原樣交給 reviewer 收斂（FINDING_SCHEMA 不變）
-const safetyFact = '。另讀 .claude/agents/reviewer.md 的「安全事實（SAFETY FACT）」一條（只取這條）並照做：每個事實回報一筆該格式的 finding（自寫測試的原始碼附在同一筆），沒有缺陷也要報；查出為假時另報一筆缺陷。裁決與未結案項由 reviewer 處理'
+const safetyFact = '。另讀 .claude/agents/reviewer.md 的「安全事實（SAFETY FACT）」一條（只取這條）並照做：每個事實回報一筆該格式的 finding（自寫測試的原始碼附在同一筆），沒有缺陷也要報。裁決與未結案項由 reviewer 處理'
 
 ```
 
@@ -86,6 +86,18 @@ const safetyFact = '。另讀 .claude/agents/reviewer.md 的「安全事實（SA
 
 ```text
     agent(`以 ${lens} 視角審查 <branch> 的 diff，盡力挑出真實問題${lens === '回歸風險' ? safetyFact : ''}`,
+```
+
+**(c)** 檔案開頭的說明，整行取代。原文：
+
+```text
+> 未 opt-in 時完全用不到本檔——三處適用點一律退回主檔原本的 `Task(...)` / 序列作法，功能相同，只是不 fan-out。
+```
+
+改為：
+
+```text
+> 未 opt-in 時只會用到適用點 3 的「Lens 派發判準矩陣」（`reviewer.md` 的「安全事實」靠它判斷是否適用）；三處適用點一律退回主檔原本的 `Task(...)` / 序列作法，功能相同，只是不 fan-out。
 ```
 
 ---
@@ -149,7 +161,7 @@ ok  AC4-yaml     "$(ruby -Ku -ryaml -e 'puts YAML.load_file(ARGV[0])["system_pro
 # AC5、AC6 除 docs/ 外只動這三檔（含未追蹤檔案）；兩份 reviewer 只新增 5 行、零刪除，那 5 行就是 AC4-sync 比對的規則
 ok  AC6-scope    "$({ /usr/bin/git diff --numstat $B -- . ':!docs'; /usr/bin/git ls-files -o --exclude-standard -- . ':!docs'; } | tr '\t' ' ')" "5 0 $Y
 5 0 $R
-5 1 $P"
+6 2 $P"
 ```
 
 **預期**：改動前 7 項全部 `FAIL`，改動後 7 項全部 `OK`。
@@ -205,3 +217,18 @@ for t in .claude/hooks/tests/*.py; do python3 $t >/dev/null 2>&1 && echo "OK $t"
 | 同上，套用後執行 §4.3 | 10 行全 `OK` |
 
 測試檔放在 repo 外就能直接跑，所以不採用「把整個 repo 複製出去再跑」：步驟更多，而 `pubspec.lock` 未納入版控，副本容易解析到不同的相依版本。
+
+---
+
+## Rework #1（2026-12-24）
+
+STAGE 3 首輪裁決 `CONCERNS`。與本次改動直接相關的兩項在本 PR 補齊，§2、§4.1 已更新為最終內容，`total_tasks` 改為 2。
+
+| 審查意見 | 處理 |
+|:---|:---|
+| `workflow-parallel.md` 開頭「未 opt-in 時完全用不到本檔」與新規則牴觸 | 改寫該行，見 §2.3(c) |
+| 規則適用 quick 模式，但沒有任何文件寫明 | 規則加上「（quick 模式亦同）」，規格 §2.1、§2.5 同步 |
+| lens 指示的「查出為假時另報一筆缺陷」與規則重複 | 刪除，見 §2.3(a) |
+| 流程範例以雙引號包 `review_concerns`，反引號內的文字會被 shell 執行而遺失 | 既有問題，不在本次範圍 |
+
+**Task 2**：依上表修改 §2 的三個檔案（快/便宜，照貼文字；三個檔案各改一到兩行，不符合派發煞車的單檔條件）。改完執行 §4.1 與 §4.3，全部須為 `OK`，再與規格、計畫的更新併成一個 commit。

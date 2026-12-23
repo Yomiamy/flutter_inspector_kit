@@ -1,7 +1,7 @@
 # 用 Claude Workflow 執行並行（gen-dev-workflow 可選加速層）
 
 > 本檔是 `gen-dev-workflow` 主 skill 的並行加速層參考。主檔（`../SKILL.md`）在使用者 opt-in 多 agent 編排時指向這裡。
-> 未 opt-in 時完全用不到本檔——三處適用點一律退回主檔原本的 `Task(...)` / 序列作法，功能相同，只是不 fan-out。
+> 未 opt-in 時只會用到適用點 3 的「Lens 派發判準矩陣」（`reviewer.md` 的「安全事實」靠它判斷是否適用）；三處適用點一律退回主檔原本的 `Task(...)` / 序列作法，功能相同，只是不 fan-out。
 
 **僅在使用者已 opt-in 多 agent 編排時啟用**（見主檔 [`../SKILL.md`](../SKILL.md) 的「Claude Workflow 編排（可選加速層）」章節）。未 opt-in → 三處全部退回原本的 `Task(...)` / 序列作法。
 
@@ -93,7 +93,7 @@ if (!isInCruisingZone) {
 
 // 回歸風險 lens 兼查安全事實；lens 看不到 reviewer.md 的規則，所以指路徑讓它自己讀。
 // `SAFETY FACT: ` 開頭的 finding 不是缺陷，原樣交給 reviewer 收斂（FINDING_SCHEMA 不變）
-const safetyFact = '。另讀 .claude/agents/reviewer.md 的「安全事實（SAFETY FACT）」一條（只取這條）並照做：每個事實回報一筆該格式的 finding（自寫測試的原始碼附在同一筆），沒有缺陷也要報；查出為假時另報一筆缺陷。裁決與未結案項由 reviewer 處理'
+const safetyFact = '。另讀 .claude/agents/reviewer.md 的「安全事實（SAFETY FACT）」一條（只取這條）並照做：每個事實回報一筆該格式的 finding（自寫測試的原始碼附在同一筆），沒有缺陷也要報。裁決與未結案項由 reviewer 處理'
 
 // 每個 lens 對齊 verifier 綁定（model: opus；effort 依 frontmatter 設定覆蓋 session）
 const results = await parallel([
