@@ -173,7 +173,7 @@ ok AC4-source "$(/usr/bin/grep -rlE '實測為名|未實測：' .claude/skills .
 L='- 事實自己查：查得到或跑得出答案的問題不問使用者，動手前先讀 `.claude/skills/gen-grill/SKILL.md` 的「事實自己查，決策交給使用者」一節'
 ok AC4-refs "$(/usr/bin/grep -hE '事實|gen-grill|實測' $M $Y)" "$L
   $L"
-ok AC4-yaml "$(ruby -ryaml -e 'puts YAML.load_file(ARGV[0])["system_prompt"].lines.count { |l| l.start_with?("- 事實自己查：") }' $Y)" 1
+ok AC4-yaml "$(ruby -Ku -ryaml -e 'puts YAML.load_file(ARGV[0])["system_prompt"].lines.count { |l| l.start_with?("- 事實自己查：") }' $Y)" 1
 # AC5 該節以外只換了「不寫檔」一句與 brief 範本一行填寫說明（新增章節或 brief 欄位都會在這裡現形）；該節內只取代三段，Q5 那段原樣
 ok AC5-rest "$(diff <(/usr/bin/git show $B:$G | rest) <(rest < $G) | /usr/bin/grep '^[<>]')" '< 文件一律由後面兩個 stage 產出：`docs/features/`（STAGE 0a）與 `docs/plans/`（STAGE 0b）。盤問階段**不寫檔、不寫規格、不寫計畫**。
 > 文件一律由後面兩個 stage 產出：`docs/features/`（STAGE 0a）與 `docs/plans/`（STAGE 0b）。盤問階段**不在 repo 內寫檔、不寫規格、不寫計畫**。
