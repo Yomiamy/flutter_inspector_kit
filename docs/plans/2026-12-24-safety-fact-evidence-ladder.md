@@ -102,7 +102,7 @@ const safetyFact = '。另讀 .claude/agents/reviewer.md 的「安全事實（SA
 
 ---
 
-## 3. 任務拆分（`total_tasks=1`）
+## 3. 任務拆分（`total_tasks=2`，Task 2 見檔尾 Rework #1）
 
 ### Task 1：新增規則、同步 yaml、接上 lens（AC1–AC6）
 
