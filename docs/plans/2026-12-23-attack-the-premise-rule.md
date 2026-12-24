@@ -154,7 +154,7 @@ ok AC5-source "$(/usr/bin/grep -rlF '共同假設了什麼' .claude/skills .clau
 ok AC5-refs "$(for f in $S $M $Y; do /usr/bin/grep -cF '前提檢查' $f; done | xargs)" "1 1 1"
 LM=$(/usr/bin/grep -F '前提檢查' $M); LY=$(/usr/bin/grep -F '前提檢查' $Y)
 ok AC5-same "${LM:+  }$LM" "${LY:-（yaml 無引用句）}"
-ok AC5-yaml "$(ruby -ryaml -e 'puts YAML.load_file(ARGV[0])["system_prompt"].lines.count { |l| l.start_with?("- **前提檢查：**") }' $Y)" 1
+ok AC5-yaml "$(ruby -Ku -ryaml -e 'puts YAML.load_file(ARGV[0])["system_prompt"].lines.count { |l| l.start_with?("- **前提檢查：**") }' $Y)" 1
 # AC6 只動這四檔、行數吻合；lib/、wf-state.sh、.claude/hooks/ 因此必為零改動
 ok AC6-scope "$(/usr/bin/git diff --numstat origin/main...HEAD -- . ':!docs' | tr '\t' ' ')" "1 0 .agents/agents/implementer.yaml
 1 0 .claude/agents/implementer.md
