@@ -82,7 +82,8 @@ diff 符合 `workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險
 - [ ] **AC3 — lens 傳得回來**：派發範例只對 `回歸風險` lens 附上查證安全事實的指示，並指向 `reviewer.md`；安全事實靠固定前綴與缺陷區分，`FINDING_SCHEMA` 不加欄位，`verifier.md` 不改。
 - [ ] **AC4 — 單一來源**：完整規則只有 `reviewer.md` 一份；`reviewer.yaml` 的同一條除縮排外逐字相同；`workflow-parallel.md` 只引用，不重述級數或裁決。
 - [ ] **AC5 — 沒有多餘結構**：`reviewer.md` 不新增章節與裁決值，既有文字一字不改（首行裁決、缺席視角、Guard Clause Record 維持原樣）。
-- [ ] **AC6 — 零破壞**：`.claude/hooks/tests/` 全數通過；除 `docs/` 外，diff 只含 In Scope 的三個檔案。
+- [ ] **AC6 — 零破壞**：`.claude/hooks/tests/` 全數通過；除 `docs/` 外，diff 只含 In Scope 的檔案。
+- [ ] **AC7 — 未結案項不掉字**：流程文件與 `wf-state.sh` 錯誤訊息示範的寫法，能把含反引號、引號、`$` 的未結案項逐字寫入 state。
 
 ---
 
@@ -92,10 +93,11 @@ diff 符合 `workflow-parallel.md`「Lens 派發判準矩陣」中 `回歸風險
 - `.claude/agents/reviewer.md`：「工作原則」新增一條（完整規則唯一所在）
 - `.agents/agents/reviewer.yaml`：同一條逐字同步
 - `.claude/skills/gen-dev-workflow/references/workflow-parallel.md`：適用點 3 的派發範例，以及檔案開頭「未 opt-in 時用不到本檔」的說明
+- `review_concerns` 的示範寫法（PR review 後追加）：同目錄的 `state-machine.md`、`execution-modes.md`、`command-cheatsheet.md`，`scripts/wf-state.sh` 的兩則錯誤訊息，以及 `.claude/hooks/tests/test_wf_state_rework_verdict.sh` 的對應測試
 
 ### Out of Scope
 - `.agents/agents/reviewer.yaml` 原本就缺的「主審兜底審查」「Guard Clause Record」等規則：另一個問題，本次不補。
 - `verifier.md`、`publisher.md`、`SKILL.md`、`delegation-and-parallel.md`：現有規則已夠用，不改。
-- STAGE 2 驗收、`wf-state.sh`、`.claude/hooks/`、`lib/`：不改；本規則不做程式強制，不新增 skill。
+- STAGE 2 驗收、`wf-state.sh` 的判斷邏輯、hook 本身、`lib/`：不改；本規則不做程式強制，不新增 skill。
 - STAGE 5 的重新審查：reviewer 照同一條規則寫報告，但既有行為是 STAGE 5 不把裁決與未結案項寫回 PR，本次不改。
 - `docs/brainstorm/` 的 E2 狀態回寫：由 STAGE 6 文件同步處理。

@@ -102,7 +102,7 @@ const safetyFact = '。另讀 .claude/agents/reviewer.md 的「安全事實（SA
 
 ---
 
-## 3. 任務拆分（`total_tasks=2`，Task 2 見檔尾 Rework #1）
+## 3. 任務拆分（`total_tasks=3`，Task 2、3 見檔尾 Rework #1、#2）
 
 ### Task 1：新增規則、同步 yaml、接上 lens（AC1–AC6）
 
@@ -158,13 +158,22 @@ ok  AC4-source   "$(/usr/bin/grep -rlE '五級查證|unproven' .claude/skills .c
 $Y"
 ok  AC4-ref      "$(/usr/bin/grep -c 'SAFETY FACT' $P) $(/usr/bin/grep -cE '五級|第 4 級|unproven' $P)" "2 0"
 ok  AC4-yaml     "$(ruby -Ku -ryaml -e 'puts YAML.load_file(ARGV[0])["system_prompt"].lines.count { |l| l.start_with?("- **安全事實（SAFETY FACT）：**") }' $Y)" 1
-# AC5、AC6 除 docs/ 外只動這三檔（含未追蹤檔案）；兩份 reviewer 只新增 5 行、零刪除，那 5 行就是 AC4-sync 比對的規則
+# AC5、AC6 除 docs/ 外只動這些檔案（含未追蹤檔案；後五檔屬 Rework #2）；兩份 reviewer 只新增 5 行、零刪除，那 5 行就是 AC4-sync 比對的規則
+W=.claude/skills/gen-dev-workflow
 ok  AC6-scope    "$({ /usr/bin/git diff --numstat $B -- . ':!docs'; /usr/bin/git ls-files -o --exclude-standard -- . ':!docs'; } | tr '\t' ' ')" "5 0 $Y
 5 0 $R
-6 2 $P"
+14 0 .claude/hooks/tests/test_wf_state_rework_verdict.sh
+2 2 $W/references/command-cheatsheet.md
+1 1 $W/references/execution-modes.md
+2 1 $W/references/state-machine.md
+6 2 $P
+2 2 $W/scripts/wf-state.sh"
+# AC7 6 處雙引號示範全部從檔案讀入（行為由 §4.3 的 hook 測試驗證）
+hits() { /usr/bin/grep -rhoE "$1" $W .claude/agents .agents/agents | wc -l | tr -d ' '; }
+ok  AC7-example  "$(hits 'review_concerns=\\?"\\?\$\(cat <') $(hits 'review_concerns=\\?"')" "6 6"
 ```
 
-**預期**：改動前 7 項全部 `FAIL`，改動後 7 項全部 `OK`。
+**預期**：改動前 8 項全部 `FAIL`，改動後 8 項全部 `OK`。
 
 ### 4.2 情境作答（AC1）
 
@@ -232,3 +241,21 @@ STAGE 3 首輪裁決 `CONCERNS`。與本次改動直接相關的兩項在本 PR 
 | 流程範例以雙引號包 `review_concerns`，反引號內的文字會被 shell 執行而遺失 | 既有問題，不在本次範圍 |
 
 **Task 2**：依上表修改 §2 的三個檔案（快/便宜，照貼文字；三個檔案各改一到兩行，不符合派發煞車的單檔條件）。改完執行 §4.1 與 §4.3，全部須為 `OK`，再與規格、計畫的更新併成一個 commit。
+
+---
+
+## Rework #2（2026-12-24）
+
+PR #281 的 review 指出 `review_concerns` 示範寫法會掉字。Rework #1 以「既有問題」排除，但新規則會讓含程式碼名稱的未結案項變多，使用者決定在本 PR 一併修正。規格 §3（AC6、AC7）、§4 與本計畫 §4.1 已同步，`total_tasks` 改為 3。
+
+| 傳入方式 | 實測結果 |
+|:---|:---|
+| 雙引號直寫 | 反引號內的文字被 shell 執行，從存下的字串消失，指令仍 exit 0 |
+| 單引號直寫 | 內容含單引號就中斷 |
+| **寫成檔案，再以 `"$(cat <檔案>)"` 傳入（採用）** | 反引號、單雙引號、`$HOME`、`$(id)`、`\n` 讀回逐字相同；`wf-state.sh` 不必加新參數 |
+
+**Task 3**：
+1. `state-machine.md`：改示範寫法，並在欄位說明寫一次通則（`--reason`、`--note` 同樣適用）。
+2. `execution-modes.md`、`command-cheatsheet.md`（兩處）、`wf-state.sh` 的兩則錯誤訊息：只改示範寫法，不動判斷邏輯。
+3. `test_wf_state_rework_verdict.sh`：加一段測試，比對兩則錯誤訊息的寫法，並驗證特殊字元讀回逐字相同；改動前須失敗。
+4. 執行 §4.1 與 §4.3，全部須為 `OK`。
