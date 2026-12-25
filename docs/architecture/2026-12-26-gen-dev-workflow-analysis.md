@@ -1,6 +1,7 @@
 # gen-dev-workflow 全階段分析報告
 
 > **📝 更新紀錄 (Changelog)**：
+> * **2026-12-26**：同步 PR #281（Issue #280）——(1) STAGE 3 新增「安全事實」：diff 符合 `回歸風險` 的派發條件時，審查報告須寫出這次改動靠哪個事實才安全、查證到五級中的第幾級與證據；未達第 4 級（實際跑測試）標 `unproven` 並列入未結案項，裁決至少 `CONCERNS`。不論有沒有派出該 lens 都適用（quick 模式亦同），沒有程式強制，完整規則只在 `reviewer.md`。(2) `review_concerns` 的示範寫法改為先寫成檔案再以 `"$(cat <檔案>)"` 傳入，避免反引號與 `$` 被 shell 展開而掉字（流程文件與 `wf-state.sh` 兩則錯誤訊息同步）。更新「STAGE 3：審查」與「Claude Workflow 編排」兩節。
 > * **2026-12-26**：同步 PR #277（Issue #276）——失敗 2 次後新增「前提檢查」：寫下兩次嘗試的共同前提、實際執行一個能分辨真假的測試，再依結果決定下一步。觸發點為 STAGE 2 失敗流程樹第 2 步、`subagent-driven-development` 修復迴圈第 2 次未解、STAGE 3 第 3 次 `FAIL`；重試次數、tier 升級與停頓點不變，也沒有程式強制。完整規則只在 `delegation-and-parallel.md`。更新「STAGE 2」與「STAGE 3：審查」兩節。檔名日期前綴由 `2026-12-13` 更新至 `2026-12-26`。
 > * **2026-12-13**：同步 PR #270（Issue #269）——Token Budget Gate 改為以視窗占比為單一事實來源的三段主動巡航機制（**正常區** `< 40%`／**巡航降載區** `40% ≤ context ≤ 60%`／**超限區** `> 60%`，僅 `token-budget-gate.md` 附註 200k 換算 `< 80k` / `80k–120k` / `> 120k`，清除其餘 5 份 workflow 文件硬編碼數字並統一以區間語彙引用）；巡航降載區納入試算 STAGE 3 審查 lens 收斂（僅開 `correctness` + `過度工程`，主審兜底並允許記錄巡航收斂理由）、Quick 與 STAGE 2 派發煞車微任務例外、首次進入單次提示、MCP 不可用不卡死；超限區與續接補齊 `chore(wip): [<wf-id>][STAGE <N>]` 尾端連續 WIP 區段檢視、部分 `FAIL: CODE` 並行批次 WIP 交接與無前綴舊版 WIP 人工確認（`awaiting_confirmation` 照常守棘輪，未走 `advance` 時手動 `set interrupted_by=null`）。更新「Token Budget Gate」一節與缺點表「Context 估算」列。檔名日期前綴由 `2026-12-12` 更新至 `2026-12-13`。
 > * **2026-12-12**：同步 PR #272（Issue #271）——STAGE 3 退回增加計畫更新閘門：進入 STAGE 3 時快照計畫檔 SHA-256 至 `plan_sha256`，`3→2` 退回須先修訂計畫（雜湊須變更），`--confirmed` 不可繞過，未綁定計畫者豁免；STAGE 0b 綁定 `set plan=<路徑>`，進入使用者確認前若 planner 改寫至新檔須重新綁定。更新「STAGE 3：審查」一節。檔名日期前綴由 `2026-12-06` 更新至 `2026-12-12`。
@@ -175,8 +176,8 @@ Model 別名**綁在各 agent 檔 frontmatter**（`.claude/agents/*.md`，用 `o
 | **暫停點** | ⏸ 展示報告（含歷次退回理由）→ `PASS`／`CONCERNS` 進 STAGE 4，`FAIL` 退回 STAGE 2 |
 
 **執行工作：**
-1. reviewer agent 親自審查所有變更
-2. 產出審查報告，主對話依首行裁決 `set review_verdict=<V>`（`CONCERNS` 同時寫入 `review_concerns`）
+1. reviewer agent 親自審查所有變更；diff 符合 `回歸風險` 的派發條件時，另寫出這次改動靠哪個事實才安全（「安全事實」）並查證（未達第 4 級標 `unproven`，裁決至少 `CONCERNS`）
+2. 產出審查報告，主對話依首行裁決 `set review_verdict=<V>`（`CONCERNS` 同時寫入 `review_concerns`，未結案項先寫成檔案再以 `"$(cat <檔案>)"` 傳入）
 3. `FAIL` → 先依審查結論修訂 `state.plan` 指向的計畫檔，再 `advance 2 --reason "<摘要>"` 退回 STAGE 2 修正 → 再回 STAGE 3（迴圈，進 3 時清空裁決並重新快照計畫雜湊；計畫未變更則退回被拒，未綁定計畫者豁免）
 4. 已退回 2 次後，第 3 次起任何 `pause_level` 都停下問人：再修／改判 `CONCERNS` 留案發布／放棄；其中第 3 次的 `FAIL` 在 `stage-done 3` 之前先做「前提檢查」，結果附在同一次停頓
 
@@ -296,7 +297,7 @@ Model 別名**綁在各 agent 檔 frontmatter**（`.claude/agents/*.md`，用 `o
 | **暫停點歸屬** | Workflow 只用於**單一段落內部**的 fan-out，暫停點永遠由主對話掌控、落在任何 Workflow 呼叫的外面。一個 Workflow 呼叫 = 一段不可中斷的並行 |
 | **不變的部分** | state 檔、model 策略、委派規則完全不變——Workflow 只換「並行執行的載體」，不換流程語意 |
 
-> STAGE 3 的多 angle 對抗式審查是這裡唯一會影響品質判斷的適用點：平行 verifier 只負責**找 bug 作為輸入**，reviewer 仍親自收斂判斷並產出報告——與「STAGE 3 審查報告不可委派」的硬規則不衝突。任一 lens 未交回可用結果（逾時、空白、無法解析或自報 `MISSING COVERAGE:`）時，reviewer 須在報告頂部列「缺席視角」段，publisher 再把該段帶進 PR 草稿，不得把缺席當成通過。
+> STAGE 3 的多 angle 對抗式審查是這裡唯一會影響品質判斷的適用點：平行 verifier 只負責**找 bug 作為輸入**，reviewer 仍親自收斂判斷並產出報告——與「STAGE 3 審查報告不可委派」的硬規則不衝突。任一 lens 未交回可用結果（逾時、空白、無法解析或自報 `MISSING COVERAGE:`）時，reviewer 須在報告頂部列「缺席視角」段，publisher 再把該段帶進 PR 草稿，不得把缺席當成通過。`回歸風險` lens 另以 `SAFETY FACT:` 開頭的 finding 回報安全事實，那不是缺陷；沒收到時由 reviewer 自己查證。
 
 ---
 
