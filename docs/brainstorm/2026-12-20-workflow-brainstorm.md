@@ -144,7 +144,7 @@
 
 ## 0. 完成度總覽（Bug 1.x / Gap 2.1–2.5 核對於 2026-07-21 · Gap 2.6 增補於 2026-08-07）
 
-> 狀態依 [`docs/architecture/2026-12-13-gen-dev-workflow-analysis.md`](../architecture/2026-12-13-gen-dev-workflow-analysis.md) 核對標注。✅ 已修 ｜ 🟡 部分 ｜ ⬜ 待修。（原引用 `docs/features/2026-07-18-...`，該檔已隨文件搬遷／改名不存在。）
+> 狀態依 [`docs/architecture/2026-12-26-gen-dev-workflow-analysis.md`](../architecture/2026-12-26-gen-dev-workflow-analysis.md) 核對標注。✅ 已修 ｜ 🟡 部分 ｜ ⬜ 待修。（原引用 `docs/features/2026-07-18-...`，該檔已隨文件搬遷／改名不存在。）
 >
 > **🔍 實查校正 (2026-08-06)**：本註記原寫「`wf-state.sh` 不在本 repo，無法直接讀原始碼，
 > 故以該份 analysis 為權威來源」——**此前提已不成立**。該腳本就在本 repo 的
@@ -3092,7 +3092,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | 順位 | 借鏡項 | 做法 | effort | 狀態 |
 |:---:|:---|:---|:---:|:---|
 | 1 | **E4** 提問前「經驗性分叉分類器」+ 禁用 Subagent Resume | (1) 在 `gen-grill` 與 `planner.md` 加入：「可透過跑代碼/測試觀測到的客觀事實，嚴禁問人類，自行實測決定」；(2) 在 `delegation-and-parallel.md` 明定修復輪一律派全新 subagent 並傳入合併 brief，避免 resume 靜默掉指令（`2026-12-20` 上游 `#1249` 補 `worker.md` 統一底線概念，實作細則歸入 **E10**） | 極低 | ⬜ 提案 |
-| 2 | **E5** `attack-the-premise`「兩敗質疑前提」熔斷律 | 在 STAGE 2/3 重試規範（`SKILL.md` / `implementer.md`）加入：同一閘門若連續 2 次共享同一前提的修復失敗，禁止直接寫第 3 個 fix，必須先寫下前提並跑觀測實驗證偽 | 極低 | ⬜ 提案 |
+| 2 | **E5** `attack-the-premise`「兩敗質疑前提」熔斷律 | 在 STAGE 2/3 重試規範（`SKILL.md` / `implementer.md`）加入：同一閘門若連續 2 次共享同一前提的修復失敗，禁止直接寫第 3 個 fix，必須先寫下前提並跑觀測實驗證偽 | 極低 | ✅ 已完成（2026-12-26，Issue #276 / PR #277）；與提案不同：主規則集中在 `delegation-and-parallel.md`「前提檢查」，`SKILL.md`、`implementer.md`、`implementer.yaml` 只各留一句引用；不禁止第 3 次修復，只在失敗 2 次後插入一次檢查，重試次數、tier 升級與停頓點不變。未做：`wf-state.sh`／hook 程式強制（規格 §4 排除） |
 | 3 | **E1** `/correct` 四層防禦升級階梯 + 規則↔強制器配對表 | 擴充 C5 `retro` skill：將重複錯誤升級路徑細化為「架構消除 → 型別/指路型 Lint → 行為測試 → 文件規則墊底」，並在 `CLAUDE.md` 試辦「規則 ↔ 強制器」配對表與規則退場機制 | 低 | ⬜ 提案 |
 | 4 | **E2** `/blast-radius` 單一安全事實 + 5 級實證階梯 | 嵌入 STAGE 3 `回歸風險` lens（`workflow-parallel.md` / `reviewer.md`）：要求點出「讓此變更安全的唯一關鍵事實」並標註驗證到第幾級（1 口頭 → 2 行號 → 3 推演 → 4 跑測試/腳本 → 5 實機），未達第 4 級標 `unproven` | 低 | ⬜ 提案 |
 | 5 | **E6** `worktree-audit.sh` 唯讀 5 桶安全盤點技巧 | 升級 `worktree-close-cleanup` 與 `list-work-dir`：(1) 區分 `wip:<N>` 與 `scratch:<N>`；(2) 結合 `gh pr list` 識別 squash-merged 分支；(3) 反查 `~/.claude/projects/` 最近 4 天是否有活躍 session 引用該 worktree 路徑防誤砍（`#805` 並提醒 GNU `stat`/`date` 跨平台相容性） | 低 | ⬜ 提案 |
@@ -3111,14 +3111,14 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | **把 24 條工程原則拆成 24 個獨立 `skills/principle-*/SKILL.md` 目錄** | 在本專案會導致 `.claude/skills/` 從 60 個（`2026-10-25` 當時；`2026-12-20` 現已有 **63 個**）暴增至 84+ 個目錄，造成檔案樹碎片化與檢索雜訊。本專案的原則已高度內聚於 `.agents/rules/expert-rules.md` 與 `flutter-styles.md`，只需將具體觸發器（如 E5 `attack-the-premise`）內嵌至對應 stage。 |
 | **`statechart` 完整 TLA+ / TLC 形式化驗證工具鏈（19 支 `.mjs` + 自動下載 305MB Java/TLC）** | 對分散式協定或共識演算法極有價值，但本 package 為單機記憶體內 Flutter debug 工具，引入 305MB Java/TLC 屬於過度工程（Over-engineering），以 Dart 單元測試與狀態機測試覆蓋即可。 |
 
-> **📌 E1–E10 共 10 項（其中 E1–E9 為 2026-10-25 新增提案、E10 為 2026-12-20 新增提案），目前全數為 ⬜ 未實作，落地後應即時回寫本表。**
+> **📌 E1–E10 共 10 項（其中 E1–E9 為 2026-10-25 新增提案、E10 為 2026-12-20 新增提案）：截至 2026-12-26 已完成 1 項（E5 於 Issue #276 / PR #277 落地），其餘 9 項為 ⬜ 未實作，落地後應即時回寫本表。**
 >
 > **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `cursor/plugins/pstack`）**：
 > - **Repository**：<https://github.com/cursor/plugins/tree/main/pstack>（monorepo <https://github.com/cursor/plugins>，HTTP 200 Active，`archived: false`，**26,436★**，無 GitHub Releases；`pstack/plugin.json`、`.cursor-plugin/plugin.json` 與 `harness/pstack/claude-code` 均為 **`0.15.51`**）。
 > - **最新 Commit**：Monorepo `HEAD` `37a77f767cd0a409a746e00bff005f6a9166d218` / `37a77f7`（`2026-12-19T00:03:45Z`）；`pstack/` 最新 commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb` / `aa9d1df`（`2026-12-04T02:00:21Z`，`#1422`）。
 > - **自 `v0.15.32` `9580c23` 以來變化**：monorepo **+410 commits**、`pstack/` 觸及 **17 commits**（自 `b1a1298` 計 **25 commits**）；現含 `60` 份 `skills/*/SKILL.md`（加 `automations/benny/skills/` 3 份共 `63` 份）與 `22` 份 playbooks。
 > - **關鍵演進吸收**：`#1043` (`c742dd6`) 刪除 `scripts/orch/*.ts`；`#1236` (`bf0c7cd`, `2026-11-15`) 刪除 `why/references/epistemics.md` 併入 11 行 `why/SKILL.md`（修正 **E8** 引用）；`#1249` (`2f87c85`, `2026-11-16`) 刪除 `check-plan.mjs`、`check-plan.test.ts` 與 `orchestrate.md`（修正 **§8.6** 過期佐證），限定 `agent-transcripts/` 僅讀 active workspace（補強 **E3**），並新增極簡共用 `worker.md`；`#1324`/`#1326` 新增 `/reframe` 模糊需求定名（可供 **C4** `gen-grill` 前導參考）；`#1422` (`aa9d1df`, `2026-12-04`) 新增 `/no-prose` 規則退場消融與強化 `eval.md` 盲測防洩漏（與 `worker.md` 一併收錄為 **E10**）。
-> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`E1–E10` 目前全數為 `⬜ 未實作`。
+> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`E1–E10` 當時全數為 `⬜ 未實作`（`E5` 已於 `2026-12-26` PR #277 落地）。
 
 ---
 
@@ -3152,7 +3152,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | **Subagent 上下文注入** | `PreToolUse(Bash|Agent)` `subagent-context.js` 用 `updatedInput` 直接改寫 `toolInput.prompt` 並依 role 過濾 `context.jsonl` | 僅 `PreToolUse(ask-gemini)` 檢查 prompt 是否含目標 worktree 路徑；`Agent` 派發全靠主模型手寫 prompt | **他大勝**（Claude `additionalContext` 不進 teammate，他精準破局） |
 | **Compaction / `/clear` 續接** | `SessionStart` (`startup\|clear\|compact`) 自動重注入 `<ccg-session>` 活躍任務與 git 狀態 | 無 `SessionStart` hook；`batch` 手動 `/clear` 後需人喊「繼續批次」或手動跑 `wf-state.sh` | **他勝** |
 | **工作區與檔案衝突隔離** | 無內建強制 worktree（`/ccg:worktree` 為可選）；但 `dsh-ccg` 有 `pathsCollide()` 機械拒絕同目錄所有權重疊 | 強制實體 Git Worktree + `wf-guard-delegate-cwd.sh` 雙端 Git 差集監控；但**同 worktree 內並行**靠散文規則防互踩 | **互補**（我們缺並行 `owns` 碰撞檢查） |
-| **迴圈與卡死偵測** | `workflow-state.js` `.turns.json` 連 3 輪同 `phase\|nextAction` 觸發 `BREAK-LOOP PROTOCOL` | 既有待辦 **§3.6 R12(a)**（`2026-11-18` 當時；`2026-11-22` PR #256 已實作 `REWORK_CAP=2` 第 3 次退回強制問人，未做 `issues_hash`）與 **E5**（兩敗質疑前提），尚未寫成 `UserPromptSubmit` hook | **同向設計**（他的 `.turns.json` 可作 **R12(a)** `issues_hash` 擴充參考） |
+| **迴圈與卡死偵測** | `workflow-state.js` `.turns.json` 連 3 輪同 `phase\|nextAction` 觸發 `BREAK-LOOP PROTOCOL` | 既有待辦 **§3.6 R12(a)**（`2026-11-18` 當時；`2026-11-22` PR #256 已實作 `REWORK_CAP=2` 第 3 次退回強制問人，未做 `issues_hash`）與 **E5**（兩敗質疑前提；`2026-12-26` PR #277 已落地為文字規則），尚未寫成 `UserPromptSubmit` hook | **同向設計**（他的 `.turns.json` 可作 **R12(a)** `issues_hash` 擴充參考） |
 | **PR / Review / 清理閉環** | 有 `/ccg:commit`、`/ccg:rollback`（對應 **§3 提案 2**）、`/ccg:clean-branches`，缺結構化 PR review 回覆機 | 完整 STAGE 4（`publisher` `@me` + Project `In Progress`）→ 5（`responder` hook 守門）→ 6（同步文件 + 清理 + `/retro`） | **我們完勝** |
 | **靜態檢查與安全閘門** | `quality_checker.js`（非 `.py` 只查行數）、`security_scanner.js`（15 條 regex）、`change_analyzer.js`（對應 **§8.2 A5**） | Dart 官方靜態分析 `flutter analyze` + 981 tests + `verifier` 三態契約（`PASS / FAIL: CODE / FAIL: INFRA`） | **我們完勝**（他屬脆弱 regex 假把式） |
 
@@ -3278,7 +3278,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 #### 3.5 `ETHOS.md` 原則 9「Earn Its Place」與雙宿主等價測試（`ETHOS.md`、`bin/gstack-inventory --check`、`test/state-root-parity.test.ts`）
 - **元件減法與 Catalog 預算**：`ETHOS.md` 原則 9 明定每個 skill/步驟都消耗 token 與模型注意力，定期跑 "Why null?" 檢視保留、修正或刪除；並以 `applyCatalogTrim()` 將 model-invoked `description` 限制在 `230` 字元內。本專案實查已累積 **63 個 skills** 與 **7 個從未被 `gen-dev-workflow` 引用的孤兒 `.claude/agents/*.md`**（§8.4 已點名但未立項清點），正是引入此紀律的最佳時機。
-- **雙語言 / 雙宿主等價測試**：`state-root-parity.test.ts` 與 `skill-check.ts` 用測試鎖死多端設定與文件不漂移。本專案同時維護 15 份 `.claude/agents/*.md` 與 15 份 `.agents/agents/*.yaml`、`.claude/settings.json` 與 `.agents/hooks.json`，且已實查出 `verifier.md`、`verifier.yaml` 與 `delegation-and-parallel.md` 仍殘留舊基線 `606`（vs `CLAUDE.md` `981`，列為 `Drift-1`）、`docs/architecture/2026-12-13-gen-dev-workflow-analysis.md` 與 `docs/architecture/2026-12-12-wf-state-harness-guardrail.md` 之內部漂移（列為 `Drift-3`），以及 `.agents/hooks.json` 僅存 2 條之跨宿主防護落差（列為 `Drift-2`），亟需等價驗證測試鎖死。
+- **雙語言 / 雙宿主等價測試**：`state-root-parity.test.ts` 與 `skill-check.ts` 用測試鎖死多端設定與文件不漂移。本專案同時維護 15 份 `.claude/agents/*.md` 與 15 份 `.agents/agents/*.yaml`、`.claude/settings.json` 與 `.agents/hooks.json`，且已實查出 `verifier.md`、`verifier.yaml` 與 `delegation-and-parallel.md` 仍殘留舊基線 `606`（vs `CLAUDE.md` `981`，列為 `Drift-1`）、`docs/architecture/2026-12-26-gen-dev-workflow-analysis.md` 與 `docs/architecture/2026-12-12-wf-state-harness-guardrail.md` 之內部漂移（列為 `Drift-3`），以及 `.agents/hooks.json` 僅存 2 條之跨宿主防護落差（列為 `Drift-2`），亟需等價驗證測試鎖死。
 
 #### 3.6 與既有待辦交疊之機制對照（不重複開號）
 - **`preamble-hoist.ts`**（`sections/preamble.md` + `sharedId` 防重讀）：精準對應既有 **§2.7 S1**（`<20k` 截斷防線，目前 `subagent-driven-development` 32KB、`writing-skills` 26KB 仍未修）與 **§5 A4**（共享 `references/` DRY）；
@@ -3481,6 +3481,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | Part 7 `D1` | STAGE 0b `plan-verifier` 機器對抗初審 | ✅ 已完成 | `2026-09-27`（Issue #181） | `.claude/agents/plan-verifier.md`、`.agents/agents/plan-verifier.yaml` |
 | Part 7 `D2` | STAGE 2 `Dispatch Brake`（≤20 行單檔原地修改） | ✅ 已完成 | `2026-10-01`（Issue #187） | `.claude/skills/gen-dev-workflow/SKILL.md`、`references/delegation-and-parallel.md` |
 | Part 7 `D3` | Verifier 驗收階層契約（`PASS / FAIL: CODE / FAIL: INFRA`） | ✅ 已完成 | `2026-10-23`（Issue #218） | `.claude/agents/verifier.md`、`.agents/agents/verifier.yaml` |
+| Part 8 `E5` | `attack-the-premise`「兩敗質疑前提」（程式強制依 spec 排除） | ✅ 已完成 | `2026-12-26`（Issue #276 / PR #277） | `references/delegation-and-parallel.md`「前提檢查」、`SKILL.md`、`.claude/agents/implementer.md`、`.agents/agents/implementer.yaml` |
 | Part 10 `G1` | `PreToolUse(Edit\|Write\|Bash)` Worktree 凍結與危險指令護欄（`$IFS`/base64 依 spec 排除） | ✅ 已完成 | `2026-11-21`（Issue #259 / PR #260） | `.claude/hooks/wf-guard-worktree-freeze.py`、`.claude/hooks/guard-dangerous-bash.py`、`test_worktree_freeze.sh`、`test_dangerous_bash.sh` |
 | Part 10 `G4` | `MISSING COVERAGE` 誠實退化契約（同家族隔離／雙層 timeout 依 spec 排除） | ✅ 已完成 | `2026-11-21`（Issue #259 / PR #260） | `references/mcp-delegation-discipline.md`、`references/delegation-and-parallel.md` |
 
@@ -3503,7 +3504,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | **`S2`** | 活體 Bug（`§2.7 S2`） | 🔴 P1 | `.claude/skills/requesting-code-review/SKILL.md:55` 仍含未跳脫 `$1`：`BASE_SHA=$(git log --oneline \| grep "Task 1" \| head -1 \| awk '{print $1}')`，帶參數呼叫時必壞 | 立即改為 `cut -d' ' -f1`，並由 `§8.2 A1` 掃描禁用未防護 `$1` |
 | **`Drift-1`** | 測試基線漂移（關聯 `§8.2 A2` / `G5`） | 🔴 P1 | `.claude/agents/verifier.md:67,89`、`.agents/agents/verifier.yaml:66,88`、`.claude/skills/gen-dev-workflow/references/delegation-and-parallel.md:76` 仍寫 `606 tests`，與 `CLAUDE.md:46` 及 `verifier.md:54` / `verifier.yaml:53` 的 `981 tests` 矛盾 | 統一更新為 `981 tests`（或改引用 `CLAUDE.md` 單一來源）並納入 `G5` 等價測試鎖死 |
 | **`Drift-2`** | 跨宿主防護落差（關聯 `G5`） | 🔴 P1 | `.claude/settings.json`（78L）共有 7 條 handler（5 支腳本），而 `.agents/hooks.json`（38L）僅有 `cbm-reindex-on-sync` 與 `wf-guard-stage-check` 2 條，**缺少 3 支護欄腳本共 4 條 handler**：`wf-guard-delegate-cwd.sh` pre/post（2 條）、`wf-guard-worktree-freeze.py`（1 條）、`guard-dangerous-bash.py`（1 條）（註：`wf-dev-log.sh` 2 條依 `delegation-and-parallel.md:61` 屬刻意僅掛 Claude Code） | 補齊 `.agents/hooks.json` 對應轉譯 matcher 與 handler，並納入 `G5` `test_project_settings_hooks.sh` 鎖死 |
-| **`Drift-3`** | 架構文件內部漂移 | 🟡 P2 | `docs/architecture/2026-12-13-gen-dev-workflow-analysis.md`（`:33,65,84,104,130,149,170,191,210,304-319,452` 舊 `effort` 移除說法、`:259,475` 已移除之 `upgrade`、`:476,497` `settings.local.json` 舊位置、`:14,118` STAGE 1 文件留待 STAGE 2 commit）與 `docs/architecture/2026-12-12-wf-state-harness-guardrail.md`（`:18` 仍寫 `wf-state.sh` `439 行, daadf03`、`:27` §1.1 仍列已移除的 `upgrade`） | 後續透過 `/gen-sync-docs-by-branchs` 獨立修訂架構文件 |
+| **`Drift-3`** | 架構文件內部漂移 | 🟡 P2 | `docs/architecture/2026-12-26-gen-dev-workflow-analysis.md`（行號依 `cc5e7e0`：`:33,65,84,104,130,149,170,191,210,304-319,452` 舊 `effort` 移除說法、`:259,475` 已移除之 `upgrade`、`:476,497` `settings.local.json` 舊位置、`:14,118` STAGE 1 文件留待 STAGE 2 commit）與 `docs/architecture/2026-12-12-wf-state-harness-guardrail.md`（`:18` 仍寫 `wf-state.sh` `439 行, daadf03`、`:27` §1.1 仍列已移除的 `upgrade`） | 後續透過 `/gen-sync-docs-by-branchs` 獨立修訂架構文件 |
 | **`Drift-4`** | 版本測試覆蓋缺口（關聯 `§8.2 B6` / `§5 B1`） | 🟡 P2 | `gen-update-publish-info/SKILL.md`（273L）已於 `2026-12-17~20` 擴充為 5 處版號同步（含 `README.zh-TW.md`）與官網同步，但 `test/version_test.dart`（96L）仍只測 4 處、漏測 `README.zh-TW.md` | 於 `test/version_test.dart` 補齊 `README.zh-TW.md` 第 5 處斷言 |
 
 ### 子表 D：剩餘可開發與待推進項目清單（依部分完成與 Effort 分層）
@@ -3520,7 +3521,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | `§5 B1` | Release/Ship 完整流程 | 中 | 🟡 大致覆蓋：`gen-update-publish-info`（273L）已涵蓋 5 處版號同步 + 官網同步 + tag push，仍缺從 conventional commits 自動生成 CHANGELOG 與 release notes（測試缺口見 `Drift-4`） |
 | `§6 C14` | `ea`（原 `chief-of-staff`）歷史事實標記紀律 | 極低 | 🟡 部分口頭遵守、無規則強制（上游 `#1612` 已更名為 `skills/in-progress/ea/SKILL.md`） |
 
-#### D-2. 極低／低 Effort 待開發項目（`⬜`，40 項）
+#### D-2. 極低／低 Effort 待開發項目（`⬜`，39 項）
 
 | 編號 | 項目名稱 | Effort | 狀態 | 來源／核對摘要 |
 |:---|:---|:---:|:---|:---|
@@ -3544,7 +3545,6 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | `§8 E2` | `/blast-radius` 單一安全事實 + 5 級實證階梯 | 低 | ⬜ 提案 | 尚未嵌入 STAGE 3 `回歸風險` lens |
 | `§8 E3` | `/show-me-your-work` TSV 決策軌跡 + active workspace `agent-transcripts/` 稽核 | 低 | ⬜ 提案 | 尚未於 `autonomous` 模式導入 `decisions.tsv` |
 | `§8 E4` | 提問前經驗性分叉分類器 + 禁用 Subagent Resume | 極低 | ⬜ 提案 | 尚未明文嵌入 `gen-grill` / `planner.md` / `delegation-and-parallel.md` |
-| `§8 E5` | `attack-the-premise`「兩敗質疑前提」熔斷律 | 極低 | ⬜ 提案 | 尚未嵌入 `SKILL.md` / `implementer.md` |
 | `§8 E6` | `worktree-audit.sh` 唯讀 5 桶安全盤點技巧 | 低 | ⬜ 提案 | 尚未升級 `worktree-close-cleanup` / `list-work-dir` |
 | `§8 E7` | `bugbot-triage.md` 機器審查三態分流與誤報模式庫 | 低 | ⬜ 提案 | 尚未嵌入 `gen-pr-reply` |
 | `§8 E8` | 歷史考古五級證據標記與反逢迎（精神併入 11 行 `why/SKILL.md`） | 極低 | ⬜ 提案 | 尚未嵌入 `explorer` 與 `context-collector` |
