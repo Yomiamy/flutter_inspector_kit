@@ -286,7 +286,7 @@
 
 ## 5. 回滾與風險邊界
 
-- 所有變更皆為純 Dart 內部新增與 model `id` 欄位（排除於 `==`/`hashCode` 之外、不改 `TimestampedEntry`/`RingBuffer`、不改 `pubspec.yaml`），任何任務失敗直接 `git revert` 該 commit 即可乾淨回滾。
+- 所有變更皆為純 Dart 內部新增與 model `id` 欄位（排除於 `==`/`hashCode` 之外、不改 `TimestampedEntry` 契約，`RingBuffer` 只調整 `replace` 的查找順序、不改 `pubspec.yaml`），任何任務失敗直接 `git revert` 該 commit 即可乾淨回滾。
 - **已知邊界**：
   - `NetworkEntry.requestBody` / `responseBody` 維持既有捕獲時脫敏（`FormData`/multipart），不新增額外 body 啟發式規則。
   - 若第三方宿主手動呼叫 `logNetwork(NetworkEntry(...), replaces: pending)` 而非 `pending.copyWith(...)`，完成態將生成新 `id`（已於 `logNetwork` dartdoc 註明；套件內 `DioInterceptor` 與 `HttpClientCapture` 皆已正確繼承）。

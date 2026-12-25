@@ -24,7 +24,7 @@
 ## 2. 使用者故事（User Stories）
 
 1. **開發者 / 開發機 AI Agent（主場景）**：在 Debug 或 Profile build 執行期間，不修改 Host App、不申請或部署任何 AI API key，即可經由 Dart VM Service 查詢近期事件、篩選錯誤／特定來源／特定路由、展開單筆完整脫敏內容，並對任一錨點執行同路由回溯（`traceFrom`），結合本地 codebase 排查根因。
-2. **套件消費端 Host App 開發者**：接入 `flutter_inspector_kit` 後無須多寫設定或新增依賴，在 Debug 與 Profile 建置下即預設可用；Release 建置（含 `dart2js` / `dart2wasm`）零額外攻擊面、零新相依、不影響既有公開 API 與 `RingBuffer` 行為。
+2. **套件消費端 Host App 開發者**：接入 `flutter_inspector_kit` 後無須多寫設定或新增依賴，在 Debug 與 Profile 建置下即預設可用；Release 建置（含 `dart2js` / `dart2wasm`）零額外攻擊面、零新相依、不影響既有公開 API（`RingBuffer.replace` 查找順序的例外見 §5）。
 3. **工具開發者（Phase 2 MCP Bridge / DevTools Extension）**：只需透過標準 VM Service 協定呼叫 `ext.flutter_inspector.*` 三個具語義的唯讀方法，取得結構一致且誠實揭露截斷狀態的 JSON-safe 回應，無須自行重寫過濾、脫敏或回溯演算法。
 
 ---
@@ -137,7 +137,7 @@
 - Phase 2：獨立 stdio MCP Bridge CLI / `tool/` 腳本 / companion package（未來另案開發，不得進入本套件 runtime `dependencies`）。
 - `§P27` 的 `addAnalyses()`、分析 tab UI 與 `NetworkNotifier.analysis()`。
 - 新增任何 `pubspec.yaml` 相依（僅使用 Dart SDK 內建 `dart:developer` 與既有相依）。
-- 修改 `RingBuffer` 或 `TimestampedEntry` 的公開介面／契約。
+- 修改 `RingBuffer` 或 `TimestampedEntry` 的公開介面／契約。例外（PR #275 review 後追加）：`RingBuffer.replace` 先找同一個實例，找不到才退回第一個 `==` 相符者，簽章與回傳值不變。`id` 不參與 `==`，只靠 `==` 會在兩筆相等的 pending 之間換錯位置，造成 `id` 重複。
 - 在 kit 內建 HTTP server、開任何網路 port、內嵌 MCP server 或發出任何 AI API 呼叫。
 - 修改既有的 `kSensitiveHeaderKeys` 或 `isSensitiveRoutingKey` 啟發式規則。
 - 永久儲存或跨 App 重啟穩定之 Entry ID。
@@ -163,7 +163,7 @@
    - 四個 entry model 各自產生格式為 `<source>_<seq>` 的全域單調遞增 `id`（前綴為 `log` / `network` / `nav` / `db`）。
    - 四個 model 的 `copyWith()` 皆繼承原 `id`（未另產生新 `id`），且 `id` 不參與 `operator ==` 與 `hashCode`。
    - `RingBuffer.replace()` 將 pending `NetworkEntry` 替換為 completed 後，緩衝區內條目更新成功且保留同一 `id`。
-   - `TimestampedEntry`、`RingBuffer` 公開契約未變更。
+   - `TimestampedEntry`、`RingBuffer` 公開契約未變更（`RingBuffer.replace` 查找順序除外，見 §5）。
 2. **三個查詢介面與 `registerExtension`**
    - `query` 正確支援 `timeRangeMs`、`sources`、`errorsOnly`、`route`、`limit`（預設 50／上限 200），並必回傳 `entries`、`total`、`truncated`、`redacted`。
    - `getDetail` 正確回傳脫敏後的單筆 JSON-safe `Map`；`responseImageBytes` 不輸出 raw bytes；非 JSON 可序列化物件（含循環參照／throwing `toJson()`）不會拋錯；查無 `id` 回傳結構化錯誤。
