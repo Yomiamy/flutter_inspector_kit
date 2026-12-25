@@ -274,7 +274,7 @@ check_rework() {
   local n
   n="$(jq '.rework_history // [] | length' "$1")"
   if [ "$n" -ge "$REWORK_CAP" ] && [ "$3" != "true" ]; then
-    die "已退回 ${n} 次（上限 ${REWORK_CAP}），本次退回視同暫停點。先向使用者展示以下歷史並取得決定：再修 → 帶 --confirmed 重跑；留案發布 → set review_verdict=CONCERNS review_concerns=\"<項目>\" 後 advance 4 --confirmed；放棄 → 依刪檔規則"$'\n'"$(jq -r '.rework_history[] | "  - \(.at)  \(.reason)"' "$1")"
+    die "已退回 ${n} 次（上限 ${REWORK_CAP}），本次退回視同暫停點。先向使用者展示以下歷史並取得決定：再修 → 帶 --confirmed 重跑；留案發布 → set review_verdict=CONCERNS review_concerns=\"\$(cat <檔案>)\" 後 advance 4 --confirmed；放棄 → 依刪檔規則"$'\n'"$(jq -r '.rework_history[] | "  - \(.at)  \(.reason)"' "$1")"
   fi
   check_plan_updated "$1"
 }
@@ -288,7 +288,7 @@ check_verdict() {
     PASS:false|CONCERNS:true) ;;
     FAIL:*) die "審查裁決為 FAIL，不可推進至 STAGE 4（--confirmed 不可覆寫）。修正請走 advance <檔> 2 --reason \"<摘要>\"；決定帶問題發布則改判 CONCERNS 並寫入 review_concerns" ;;
     PASS:true) die "裁決 PASS 卻有未結案項，兩者矛盾：改判 CONCERNS，或 set <檔> review_concerns=null" ;;
-    CONCERNS:false) die "裁決 CONCERNS 須附未結案項：set <檔> review_concerns=\"<項目>\"" ;;
+    CONCERNS:false) die "裁決 CONCERNS 須附未結案項：set <檔> review_concerns=\"\$(cat <檔案>)\"" ;;
     *) die "STAGE 3 尚未記錄審查裁決：先執行 set <檔> review_verdict=PASS|CONCERNS|FAIL" ;;
   esac
 }

@@ -193,4 +193,18 @@ expect "$N" '.review_concerns' 42
 expect "$N" '.review_concerns' null
 echo "PASS"
 
+echo "=== review_concerns 含 shell 特殊字元：照錯誤訊息示範的寫法傳入，讀回逐字相同 ==="
+HINT='review_concerns="$(cat <檔案>)"'
+M="$(new_stage3 t/markdown-concerns)"
+"$WF_STATE" set "$M" review_verdict=CONCERNS
+must_fail "$WF_STATE" advance "$M" 4 --confirmed; has "$HINT"
+must_fail "$WF_STATE" advance "$F4" 2 --reason R4; has "$HINT"
+cat >"$TEMP_DIR/concerns.md" <<'EOF'
+- `dispose` 後 it's "safe"｜$HOME $(id) \n
+- 第二項
+EOF
+"$WF_STATE" set "$M" review_concerns="$(cat "$TEMP_DIR/concerns.md")"
+q "$M" '.review_concerns' | diff "$TEMP_DIR/concerns.md" - || fail "review_concerns 讀回與檔案不同"
+echo "PASS"
+
 echo "ALL TESTS PASSED!"

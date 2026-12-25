@@ -40,7 +40,7 @@ state 檔的**所有**建立、讀取、更新一律透過本 skill 的 `scripts
 | STAGE 2 單一任務完成 | `wf-state.sh task-done <檔> <n>` |
 | 使用者確認（stage 不變，如 STAGE 2 任務間） | `wf-state.sh confirm <檔>` |
 | 使用者確認並推進 stage | `wf-state.sh advance <檔> <next> --confirmed` |
-| STAGE 3 記錄審查裁決 | `wf-state.sh set <檔> review_verdict=PASS\|CONCERNS\|FAIL`；`CONCERNS` 同一次 `set` 帶 `review_concerns="<未結案項>"` |
+| STAGE 3 記錄審查裁決 | `wf-state.sh set <檔> review_verdict=PASS\|CONCERNS\|FAIL`；`CONCERNS` 同一次 `set` 帶 `review_concerns="$(cat <未結案項檔案>)"`（先寫成檔案，理由見下方欄位說明） |
 | STAGE 3 退回 STAGE 2 | 有 `state.plan` 時先修訂計畫檔（如於檔尾附加 `## Rework #N` 記錄審查修正項，或新建計畫檔後 `set plan=<新路徑>`），再執行 `wf-state.sh advance <檔> 2 --reason "<摘要>"`（`stage-done 3` 標了等待確認時須加 `--confirmed`；已退回 2 次後不論 `pause_level` 都須先取得使用者確認並加 `--confirmed`；未更新計畫即使帶 `--confirmed` 仍被拒） |
 | 設定暫停粒度 | `wf-state.sh init --pause-level strict\|balanced\|autonomous`，或中途 `wf-state.sh set <檔> pause_level=<L>`（見主檔 [`../SKILL.md`](../SKILL.md) 的「暫停粒度」章節） |
 | 建立批次佇列 | `wf-state.sh batch-init <項目> ... [--pause-level <L>]` → 回傳批次檔路徑 |
@@ -146,6 +146,7 @@ worktree 建立後改帶 branch slug，不再需要 workflow-id：
 - `review_concerns`：未結案項 markdown（一行一項）。`CONCERNS` 必填、`PASS` 必空；保留至 STAGE 4 供 publisher 寫進 PR 描述。
 - `rework_history`：`[{reason, at}]`，僅 `advance <檔> 2 --reason` 追加。續接 session 與 `/retro` 由此追溯退回次數與理由。
 - `set review_concerns=<值>` 與 `set plan=<值>` 一律存成字串（純數字如 `42`、`123` 亦然），僅字面 `null` 代表清空。
+- 內容可能含反引號、`$` 或引號時（未結案項幾乎都有），先用 Write 工具寫成 scratchpad 檔案，再以 `"$(cat <檔案>)"` 傳入。直接寫進雙引號會被 shell 展開而掉字，且指令仍 exit 0；改用單引號則遇到內容的單引號就中斷。`--reason`、`--note` 同理。
 
 **jump 模式**（直接指定特定 stage 執行）：
 ```json
