@@ -3032,7 +3032,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | **入口體驗（UX）** | 單一 `/poteto-mode` 動詞入口 → 自動匹配 23 份 Playbooks 展開 todo list | `/gen-dev-workflow` 單一 6-stage 主線 + 60 個獨立功能型 skills（`2026-10-25` 當時；`2026-12-20 HEAD=cc5e7e0` 現為 **63 個 skills**） | **他勝在劇本豐富度**（含 `hillclimb`、`runtime-forensics`、`babysit` 等特化劇本） |
 | **強制力機制（Guide vs Sensor）** | 以高密度 Prompt 紀律為主，輔以局部腳本（`check-plan.mjs` 205 行〔`2026-12-20` 註：已於 `#1249` 刪除〕、`worktree-audit.sh` 134 行、`log.sh`）；**無 PreToolUse 阻斷 Hook** | `wf-state.sh` 421 行（`2026-12-20` 現為 `578` 行）原子狀態機 + 2 支 `exit 2` Pre/PostToolUse 阻斷與 Git 差集 Sensor（`2026-12-20` 現為 `7` 支 hooks） | **我們完勝於系統級阻斷** |
 | **多模型對抗審查** | **原生跨模型家族**（預設 `claude-opus-5-5-xhigh` + `grok-4.7-xhigh-fast`），`/interrogate` 產出 Agreement Map 與四桶裁決 | 支援透過 `gemini-mcp-tool` 委派外部模型，但 STAGE 3 預設仍在 Claude 家族內（Opus 審 Sonnet） | **他大勝**（直接落地本文件 §3.5 R1 跨訓練分佈對抗） |
-| **提問與自主權邊界** | 提問前強制「經驗性分叉分類」：可跑代碼觀測的事實嚴禁問人，直接寫 prototype 實測；僅不可逆操作暫停 | STAGE 0·grill 五項判準盤問 + `pause_level` 三檔棘輪 | **互補**（他的「可觀測事實不准問人」極值得學） |
+| **提問與自主權邊界** | 提問前強制「經驗性分叉分類」：可跑代碼觀測的事實嚴禁問人，直接寫 prototype 實測；僅不可逆操作暫停 | STAGE 0·grill 五項判準盤問 + `pause_level` 三檔棘輪 | **互補**（他的「可觀測事實不准問人」極值得學；`2026-12-26` PR #279 已落地為 `gen-grill` 文字規則） |
 | **長任務決策軌跡與稽核** | `/show-me-your-work`：append-only `decisions.tsv` + 收尾強制對照 session JSONL transcript 稽核 + 跨模型掃描 | `workflow-state` JSON 記錄階段與 task 進度，尚無決策級 TSV 與自動對照 transcript 稽核 | **他勝**（完美實作本文件 §3.6 R9） |
 | **環境自我演化（Retro）** | 雙軌制：`/reflect`（3 平行 lens 讀 transcript 改 skill）+ **`/correct`**（歷史錯誤分群 → 四層防禦升級 → 規則↔強制器配對表） | `retro` skill（PR #223，mechanical vs judgement 二分） | **他的 `/correct` 四層階梯與配對表更精準** |
 | **註解與文風治理** | `/no-comments`（`comment-sicko` 獵殺辯解註解並標記 `MUST KILL` 重構目標）+ `/unslop`（禁長破折號、禁句中冒號） | `flutter-styles.md` §4（公開 API 必寫 `///`，內部與測試免寫） | **他的「長篇辯解註解 = 爛代碼自白書」洞見極佳** |
@@ -3091,7 +3091,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 | 順位 | 借鏡項 | 做法 | effort | 狀態 |
 |:---:|:---|:---|:---:|:---|
-| 1 | **E4** 提問前「經驗性分叉分類器」+ 禁用 Subagent Resume | (1) 在 `gen-grill` 與 `planner.md` 加入：「可透過跑代碼/測試觀測到的客觀事實，嚴禁問人類，自行實測決定」；(2) 在 `delegation-and-parallel.md` 明定修復輪一律派全新 subagent 並傳入合併 brief，避免 resume 靜默掉指令（`2026-12-20` 上游 `#1249` 補 `worker.md` 統一底線概念，實作細則歸入 **E10**） | 極低 | ⬜ 提案 |
+| 1 | **E4** 提問前「經驗性分叉分類器」+ 禁用 Subagent Resume | (1) 在 `gen-grill` 與 `planner.md` 加入：「可透過跑代碼/測試觀測到的客觀事實，嚴禁問人類，自行實測決定」；(2) 在 `delegation-and-parallel.md` 明定修復輪一律派全新 subagent 並傳入合併 brief，避免 resume 靜默掉指令（`2026-12-20` 上游 `#1249` 補 `worker.md` 統一底線概念，實作細則歸入 **E10**） | 極低 | 🟡 部分完成（2026-12-26，Issue #278 / PR #279）。(1) 已落地：主規則集中在 `gen-grill`「事實自己查，決策交給使用者」，`planner.md`、`planner.yaml` 只各留一句引用；與提案不同：只有使用者知道的情況（例如正式環境的用量）仍然要問，並加上實測界線（不動 repo、不碰對外或難以回復的操作、結果附指令與輸出），測不了的標 `未實測`。(2) 未做（規格 §4 排除）：`delegation-and-parallel.md` 尚無此規則，`subagent-driven-development` 第 1–3 輪修復仍 resume 原 implementer。程式強制同樣未做（規格 §4 排除） |
 | 2 | **E5** `attack-the-premise`「兩敗質疑前提」熔斷律 | 在 STAGE 2/3 重試規範（`SKILL.md` / `implementer.md`）加入：同一閘門若連續 2 次共享同一前提的修復失敗，禁止直接寫第 3 個 fix，必須先寫下前提並跑觀測實驗證偽 | 極低 | ✅ 已完成（2026-12-26，Issue #276 / PR #277）；與提案不同：主規則集中在 `delegation-and-parallel.md`「前提檢查」，`SKILL.md`、`implementer.md`、`implementer.yaml` 只各留一句引用；不禁止第 3 次修復，只在失敗 2 次後插入一次檢查，重試次數、tier 升級與停頓點不變。未做：`wf-state.sh`／hook 程式強制（規格 §4 排除） |
 | 3 | **E1** `/correct` 四層防禦升級階梯 + 規則↔強制器配對表 | 擴充 C5 `retro` skill：將重複錯誤升級路徑細化為「架構消除 → 型別/指路型 Lint → 行為測試 → 文件規則墊底」，並在 `CLAUDE.md` 試辦「規則 ↔ 強制器」配對表與規則退場機制 | 低 | ⬜ 提案 |
 | 4 | **E2** `/blast-radius` 單一安全事實 + 5 級實證階梯 | 嵌入 STAGE 3 `回歸風險` lens（`workflow-parallel.md` / `reviewer.md`）：要求點出「讓此變更安全的唯一關鍵事實」並標註驗證到第幾級（1 口頭 → 2 行號 → 3 推演 → 4 跑測試/腳本 → 5 實機），未達第 4 級標 `unproven` | 低 | ✅ 已完成（2026-12-26，Issue #280 / PR #281）；與提案不同：主規則集中在 `reviewer.md`「安全事實」，只要 diff 符合 `回歸風險` 的派發條件就適用，不論有沒有派出該 lens（quick 模式亦同），`workflow-parallel.md` 只在派發時指示該 lens 去讀這條；安全事實最多兩個；`unproven` 列入「未結案項」且裁決至少 `CONCERNS`，查出為假則另列缺陷。未做：程式強制（規格 §4 排除）；尚未在真正派出的 `回歸風險` lens 上跑過 |
@@ -3111,14 +3111,14 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | **把 24 條工程原則拆成 24 個獨立 `skills/principle-*/SKILL.md` 目錄** | 在本專案會導致 `.claude/skills/` 從 60 個（`2026-10-25` 當時；`2026-12-20` 現已有 **63 個**）暴增至 84+ 個目錄，造成檔案樹碎片化與檢索雜訊。本專案的原則已高度內聚於 `.agents/rules/expert-rules.md` 與 `flutter-styles.md`，只需將具體觸發器（如 E5 `attack-the-premise`）內嵌至對應 stage。 |
 | **`statechart` 完整 TLA+ / TLC 形式化驗證工具鏈（19 支 `.mjs` + 自動下載 305MB Java/TLC）** | 對分散式協定或共識演算法極有價值，但本 package 為單機記憶體內 Flutter debug 工具，引入 305MB Java/TLC 屬於過度工程（Over-engineering），以 Dart 單元測試與狀態機測試覆蓋即可。 |
 
-> **📌 E1–E10 共 10 項（其中 E1–E9 為 2026-10-25 新增提案、E10 為 2026-12-20 新增提案）：截至 2026-12-26 已完成 2 項（E5 於 Issue #276 / PR #277、E2 於 Issue #280 / PR #281 落地），其餘 8 項為 ⬜ 未實作，落地後應即時回寫本表。**
+> **📌 E1–E10 共 10 項（其中 E1–E9 為 2026-10-25 新增提案、E10 為 2026-12-20 新增提案）：截至 2026-12-26 已完成 2 項（E5 於 Issue #276 / PR #277、E2 於 Issue #280 / PR #281 落地）、部分完成 1 項（E4 前半於 Issue #278 / PR #279 落地），其餘 7 項為 ⬜ 未實作，落地後應即時回寫本表。**
 >
 > **📌 2026-12-20 上游追蹤與本機實況校正（R1 + R2 · `cursor/plugins/pstack`）**：
 > - **Repository**：<https://github.com/cursor/plugins/tree/main/pstack>（monorepo <https://github.com/cursor/plugins>，HTTP 200 Active，`archived: false`，**26,436★**，無 GitHub Releases；`pstack/plugin.json`、`.cursor-plugin/plugin.json` 與 `harness/pstack/claude-code` 均為 **`0.15.51`**）。
 > - **最新 Commit**：Monorepo `HEAD` `37a77f767cd0a409a746e00bff005f6a9166d218` / `37a77f7`（`2026-12-19T00:03:45Z`）；`pstack/` 最新 commit `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb` / `aa9d1df`（`2026-12-04T02:00:21Z`，`#1422`）。
 > - **自 `v0.15.32` `9580c23` 以來變化**：monorepo **+410 commits**、`pstack/` 觸及 **17 commits**（自 `b1a1298` 計 **25 commits**）；現含 `60` 份 `skills/*/SKILL.md`（加 `automations/benny/skills/` 3 份共 `63` 份）與 `22` 份 playbooks。
 > - **關鍵演進吸收**：`#1043` (`c742dd6`) 刪除 `scripts/orch/*.ts`；`#1236` (`bf0c7cd`, `2026-11-15`) 刪除 `why/references/epistemics.md` 併入 11 行 `why/SKILL.md`（修正 **E8** 引用）；`#1249` (`2f87c85`, `2026-11-16`) 刪除 `check-plan.mjs`、`check-plan.test.ts` 與 `orchestrate.md`（修正 **§8.6** 過期佐證），限定 `agent-transcripts/` 僅讀 active workspace（補強 **E3**），並新增極簡共用 `worker.md`；`#1324`/`#1326` 新增 `/reframe` 模糊需求定名（可供 **C4** `gen-grill` 前導參考）；`#1422` (`aa9d1df`, `2026-12-04`) 新增 `/no-prose` 規則退場消融與強化 `eval.md` 盲測防洩漏（與 `worker.md` 一併收錄為 **E10**）。
-> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`E1–E10` 當時全數為 `⬜ 未實作`（`E5` 已於 `2026-12-26` PR #277、`E2` 已於同日 PR #281 落地）。
+> - **本機 R2 實況（`HEAD=cc5e7e0`）**：`E1–E10` 當時全數為 `⬜ 未實作`（`E5` 已於 `2026-12-26` PR #277、`E2` 已於同日 PR #281 落地，`E4` 前半已於同日 PR #279 落地）。
 
 ---
 
@@ -3512,7 +3512,7 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 
 > 註：Part 3 `§3.6 R13`（9 項純名稱歸納，無 URL）維持靜態佐證清單，不列為待開發項目；§5.8.3 / §6.6 / §7.6 / §8.6 / §9.6 / §10.6 / §11.6 明確排除之「刻意不學」項亦不列於此。
 
-#### D-1. 部分完成／待補強項目（`🟡`，5 項）
+#### D-1. 部分完成／待補強項目（`🟡`，6 項）
 
 | 編號 | 項目名稱 | Effort | 現行狀態與剩餘差距 |
 |:---|:---|:---:|:---|
@@ -3521,8 +3521,9 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | `§5 A2` | `/build auto` 自動執行模式 | 中 | 🟡 大致覆蓋：`pause_level=balanced` 與口語觸發已覆蓋大部分流程，僅「2、4 仍停」與 `0.6.16 #383` `Source spec:` 防計畫錯配待評估 |
 | `§5 B1` | Release/Ship 完整流程 | 中 | 🟡 大致覆蓋：`gen-update-publish-info`（273L）已涵蓋 5 處版號同步 + 官網同步 + tag push，仍缺從 conventional commits 自動生成 CHANGELOG 與 release notes（測試缺口見 `Drift-4`） |
 | `§6 C14` | `ea`（原 `chief-of-staff`）歷史事實標記紀律 | 極低 | 🟡 部分口頭遵守、無規則強制（上游 `#1612` 已更名為 `skills/in-progress/ea/SKILL.md`） |
+| `§8 E4` | 提問前經驗性分叉分類器 + 禁用 Subagent Resume | 極低 | 🟡 前半已落地（`2026-12-26`，Issue #278 / PR #279：`gen-grill/SKILL.md`、`planner.md`、`planner.yaml`）；仍缺「修復輪一律派全新 subagent」，`delegation-and-parallel.md` 尚無此規則，`subagent-driven-development` 第 1–3 輪仍 resume 原 implementer |
 
-#### D-2. 極低／低 Effort 待開發項目（`⬜`，38 項）
+#### D-2. 極低／低 Effort 待開發項目（`⬜`，37 項）
 
 | 編號 | 項目名稱 | Effort | 狀態 | 來源／核對摘要 |
 |:---|:---|:---:|:---|:---|
@@ -3544,7 +3545,6 @@ pilotfish v1.5.0（commit `44a2140`）透過 `benchmarks/effort-selection/` 實�
 | `§7 D4` | `PreToolUse(Agent)` 檢查 `model` 覆寫與 `effort` 下限（吸納 `#106` `line 38`） | 極低 | ⬜ 提案 | 可直接整合進 `.claude/hooks/wf-guard-stage-check.sh` |
 | `§8 E1` | `/correct` 四層防禦升級階梯 + 規則↔強制器配對表 | 低 | ⬜ 提案 | 尚未擴充至 `retro` 與 `CLAUDE.md` |
 | `§8 E3` | `/show-me-your-work` TSV 決策軌跡 + active workspace `agent-transcripts/` 稽核 | 低 | ⬜ 提案 | 尚未於 `autonomous` 模式導入 `decisions.tsv` |
-| `§8 E4` | 提問前經驗性分叉分類器 + 禁用 Subagent Resume | 極低 | ⬜ 提案 | 尚未明文嵌入 `gen-grill` / `planner.md` / `delegation-and-parallel.md` |
 | `§8 E6` | `worktree-audit.sh` 唯讀 5 桶安全盤點技巧 | 低 | ⬜ 提案 | 尚未升級 `worktree-close-cleanup` / `list-work-dir` |
 | `§8 E7` | `bugbot-triage.md` 機器審查三態分流與誤報模式庫 | 低 | ⬜ 提案 | 尚未嵌入 `gen-pr-reply` |
 | `§8 E8` | 歷史考古五級證據標記與反逢迎（精神併入 11 行 `why/SKILL.md`） | 極低 | ⬜ 提案 | 尚未嵌入 `explorer` 與 `context-collector` |
