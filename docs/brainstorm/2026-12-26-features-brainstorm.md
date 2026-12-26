@@ -3,6 +3,7 @@
 > **建立日期**：2026-06-25（原始檔名）
 >
 > **📝 更新紀錄 (Changelog)**：
+> * **2026-12-26**：**AF#1 再次部分撤銷，新增第十部分「效能監控與儀表板改版開發計劃」**——依使用者裁決，FPS 與記憶體監控納入開發，並參照 zero_inspector_kit 的顯示風格調整儀表板。(1) 六度比對 zero_inspector_kit（v2.3.0 → v2.4.0，僅 `be53083` 一個 commit，皆為遮蔽與停用開關修補），反查我方不受前兩項影響；(2) 新增 **§P47** FPS、**§P48** 記憶體（取代 §P25）、**§P49** 深色儀表板主題、**§P50** 效能數據接回因果鏈，**§P51** Dart heap，並列出實測閘門與 PR 順序；(3) 同步修訂 AF#1、§P25、2026-09-08 評估表、不排程表、Tier 4 表、第八部分標題／結論／矩陣第 5、6 列與 §Z6。洩漏追蹤、類別分配直方圖、常駐 Timer 與原生 plugin 維持否決；(4) 使用者以「對方有做就做」裁決兩個待確認項：Dart heap 納入 §P51，常駐 FPS 浮層因對方沒有而不做（10.6）；(5) §P46 已由 Issue #274／PR #275 的 VM Service 唯讀擴充介面使用，本次新項目由 §P47 起編。檔名日期前綴由 `2026-12-07` 更新至 `2026-12-26`。
 > * **2026-12-07**：同步 PR #266（Issue #265）——§P35 細節區塊獨立一鍵複製已合併落地：新增 `safeCopyToClipboard(context, text)`（`lib/src/utils/clipboard_utils.dart`，回傳 `Future<void>`，失敗時顯示 SnackBar 不拋例外）、`formatHeaders`（`network_formatters.dart`，以 `key: value` 行輸出並遵循 `redactSensitiveData`）、公開 `rawJson`（`json_tree_viewer.dart`）、`DetailSection.copyText` 與 `DetailCopyButton`（標題列改滿寬 `Wrap` 防溢位並靠右對齊）；覆蓋 Network 的 Request/Response Headers、Request/Response Body（JSON 走 `prettyJson` 並補 `JsonUnsupportedObjectError` 防護）、Exception Stack Trace，以及 Log 的 Stack Trace（依當下 Concise/Raw 顯示複製）與 Data（空則隱藏鈕）。全套件既有 10 處裸 `Clipboard.setData` 尚未遷移，§Z1-6 仍為待辦。Tier 4 表、§P35 標題、§Z4 列與優先序清單標為完成。檔名日期前綴由 `2026-12-05` 更新至 `2026-12-07`。
 > * **2026-12-05**：**§P45 正式否決**——原規劃於 `isSensitiveRoutingKey` 內建元數據後綴／布林前綴白名單與 `strict` 回退規則（對應未合併分支 `fix/202611/263-routing-sensitive-key-whitelist`／PR #264），裁決不予採納：額外啟發式放行規則反增使用與除錯心智混淆，且各場景遮蔽需求高度 case-by-case；維持單一布林開關 `redactSensitiveData`（全遮／全不遮）最單純，個案微調交由使用者於 export 後自行處理。同步更新 Tier 4 表、§P45 標題與否決理由、`ispect` 對照表與優先序清單。
 > * **2026-12-05**：同步 PR #268（Issue #267）——§P38 純 Dart 環境快照已合併落地：報告 Header 新增 Platform／System locales／Screen／Flutter image cache 四列，並擴大範圍加入內建 `DefaultDiagnosticInfoSource`（`device_info_plus`／`package_info_plus`，條件匯出、Web 回傳空值）自動填 App version／Device／OS。Tier 4 表、§P38 標題與優先序清單標為完成。檔名日期前綴由 `2026-11-18` 更新至 `2026-12-05`。
@@ -65,6 +66,9 @@
 
 > 以下狀態依實際 codebase 與 git history 核對標注。✅ 完成 ｜ 🟡 部分完成 ｜ ⬜ 未實作。
 >
+> **📝 更新（2026-12-26）**：本節表格停在 v2.9.0，目前版本為 v3.1.0，後續狀態以 Tier 表與更新紀錄為準。
+> 進行中的主線為第十部分：§P47 FPS、§P48 記憶體、§P49 深色主題、§P50 接回因果鏈、§P51 Dart heap。
+>
 > **📝 更新（2026-09-12）**：新增 **§P26 Agent 交接提示（Agent Handoff Prompt）**（Issue #160 / PR #161，已完成）。
 > 兩個 detail view 的分享選單各多一個「Copy prompt for AI agent」，把單筆事件連同
 > 「同一路由上稍早發生的事」組成可直接貼給 coding agent 的 Markdown。連帶把
@@ -118,7 +122,7 @@
 | #7 | 錯誤聚合摘要 | ✅ | v1.3.0 已實作：新增 NetworkErrorGroup 聚合模型與 _ErrorSummaryBanner / _ErrorGroupCard UI 元件 |
 | #10 | WebView Inline Debugging（觀測層） | ✅ | PR #91：JS payload + host-injection bridge，把 WebView 的 console/error/fetch 映射為既有 `LogEntry`/`NetworkEntry` 入列 Timeline——零新相依、零 schema 變更（見第三部分） |
 
-**Anti-features**（Profiler / 落盤 crash history / HAR timing / API mocking / WebView B 級除錯器 / 第五 source enum）— ✅ 正確地皆未實作，守住「不走向微核心」。
+**Anti-features**（Profiler〔FPS 與記憶體用量已於 2026-12-26 解禁，見第十部分〕/ 落盤 crash history / HAR timing / API mocking / WebView B 級除錯器 / 第五 source enum）— ✅ 正確地皆未實作，守住「不走向微核心」。
 
 > **⚠️ 文件此前漏列的既有基建（2026-07-24 補記）**
 > 對照實際 codebase 發現，系統通知的相關基建**早已存在**：
@@ -1271,6 +1275,8 @@ Google 的 10 類信號中，**6 類的核心信號在 Dart 執行之前或 OS/b
 * **痛點**：Slow Rendering 是 Core Vital，直接影響商店能見度。Play Console 只給**聚合百分比**（知道多爛、不知爛在哪一步）。app 內時間軸能提供 Console 拿不到的「烂在哪個事件之後」維度。
 * **好品味設計（核心洞察）**：
   > 掉幀不是一個要顯示的「當前 FPS 數字」（那是被否決的即時儀表、切斷前後文的點查詢）。它是一個**帶時間戳的離散事件**，該落進混合時間軸。
+  >
+  > **2026-12-26 補記**：FPS 數字已由 §P47 解禁，但只顯示在獨立的 Performance 分頁。本節的凍結幀事件不變，仍是時間軸上唯一的幀效能事件。
   - 新增 `JankEntry implements TimestampedEntry` + `JankInspector`（內含 `RingBuffer(500)` + 掛 `onMutate`），走「新增緩衝型維度」標準三件套。
   - `SchedulerBinding.instance.addTimingsCallback((List<FrameTiming>){...})`：`buildDuration + rasterDuration` 超門檻（預設 32ms）即記一筆。
 * **公開 API**：建構式旗標 `bool capturePerformance = false`（對齊 `captureUncaughtErrors`/`captureLifecycleEvents`）+ `Duration jankThreshold`（對齊 `slowRequestThreshold` 門檻慣例）。**非** `registerXxx` 註冊式——緩衝型套件內建，不是 Host 註冊的即時查詢型。
@@ -1613,7 +1619,9 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 
 * **Effort**：未估 ｜ **排查價值**：⭐⭐⭐⭐⭐（把 A/B 兩個場景一次補上，核心類別零修改）
 
-### ~~§P25. ImageCache 水位計（Image Cache Gauge）~~ — ❌ 不排程（2026-09-10 · 與 §P20 綁定待裁決）
+### ~~§P25. ImageCache 水位計（Image Cache Gauge）~~ — 🔁 由 §P48 取代（2026-12-26）
+
+> **📌 2026-12-26 更新**：AF#1 的即時儀表條款已由使用者裁決撤銷，本項併入 §P48。節尾三個重啟條件中，第 1 項已滿足；第 3 項（分辨「本來就低」與「剛被清空」）由每秒樣本的曲線解決。第 2 項（出現真實回報）**沒有滿足**，是使用者直接決定納入，不是條件達成。下文「不開新的 Performance tab」等設計守則由第十部分取代。
 
 > **📌 2026-10-16 綁定關係更新**：§P20 已裁決，但裁決內容只解禁「凍結幀離散事件」，**未撤銷 AF#1 對即時儀表／常駐 overlay 的否決**。本項的常駐 overlay 變體依賴的正是後者，因此**不隨 §P20 解禁，維持不排程**；若要重啟，須另就 AF#1 的即時儀表條款單獨裁決。下文「綁定待裁決」等字樣為 2026-10-16 前的記述。
 
@@ -1709,6 +1717,11 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 | **ImageCache 水位 — 掛在 memory pressure 事件上** | ❌ **讀到的恆為 0** | `PaintingBinding.handleMemoryPressure()` 在通知 observer 前先 `imageCache.clear()`。Issue #158 實作完成後整案撤回，實測證據見 §P21 撤回紀錄 |
 | **ImageCache 水位 — 使用者主動查看時讀取** | ✅ **技術上可做**，但 ❌ **不排程** | 讀取時點由使用者決定，不受 `clear()` 影響——**技術可行性成立**。但 §P25 已於 2026-09-10 裁決不排程，死因不在能力邊界而在**形狀與價值對不上**（讀一次救不回需要連續觀察的三項價值），詳見 §P25 裁決紀錄 |
 
+> **📌 2026-12-26 更新（本表第 1、5 列的結論已變）**：
+> - **第 1 列**：「本套件刻意從不引入 `dart:io`」已過期，`http_client_capture_io.dart` 已在條件匯出的 `_io` 側使用。「沒有官方 in-app API」仍然成立，但 Android 的 `/proc/self/status` 有 `RssAnon` 與 `VmSwap`，app 沙箱內能否讀取待 10.4 的 G1 驗證。§P48 會以實際名稱顯示這些數字，不宣稱等同 Play Console 的數據。
+> - **第 5 列**：改由 §P48 以每秒樣本實作。
+> - 第 2、3、4 列維持原判。
+
 > **🔴 判準沿革（引用時務必分辨，否則會推導出錯誤的相鄰結論）**：
 > 本表的否決與 2026-09-04 否決 `leak_tracker` 的**理由完全不同**——
 > - 本表前三項是「**Dart 層拿不到**，或拿到的不是那個東西」（**能力邊界**）
@@ -1772,7 +1785,8 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 
 堅守「不走向微核心 / 過度工程」：
 
-1. **ㄟ能 / Jank / 記憶體 Profiler**
+1. **ㄟ能 / Jank / 記憶體 Profiler** — 🟡 2026-12-26 再次部分撤銷
+   - **2026-12-26 裁決（使用者決定）**：**解禁 FPS、掉幀率、行程記憶體用量、ImageCache 水位與 Dart heap 用量**，規格見第十部分 §P47 ~ §P51。原本的兩個死因這樣處理：①debug build 假掉幀洗版時間軸 → 數字只進 Performance 分頁，不進時間軸，debug build 顯示判讀提示；②單獨的儀表切斷前後文 → 圖上任一時刻可跳回 Console（§P50）。**仍然否決**：洩漏追蹤（核心決策三）、類別分配直方圖與 retaining path 分析、常駐 Timer（AF-3）、為取得 PSS／`phys_footprint` 而引入原生 plugin。以下為歷史紀錄。
    - *拒絕*：FPS 追蹤、frame drop、記憶體 profiling 是**另一個產品維度**，不是「錯誤排查」。Flutter 官方 DevTools 已有強大的 Performance/Memory view，in-app 重造只會是低配輪子。偏離主線，effort=high，**砍**。
    - **2026-08-14 覆核，維持原判**：曾評估一個看似繞得過本條的變體——不做 profiler 面板，只用 stdlib `SchedulerBinding.addTimingsCallback` 把「單幀超標」轉成一筆離散事件併入 `mergedTimeline`（零新相依，且是 app 層級 hook，無 §P10 那種逐 widget 接線問題）。**仍然否決，死因是 debug build**：debug 無 AOT、assert 全開，`buildDuration` 系統性偏慢數倍，判定掉幀會**大量誤報**而非漏報——timeline 會被假 jank 洗版，反過來污染 Console 這條原本乾淨的排查鏈。而本 kit 是 debug-only 工具，**誤判不是邊緣情況，是唯一情況**。連官方 DevTools 都須警告「debug 效能數據不具參考性、請用 profile mode」，in-app overlay 更無立場宣稱測得準。此變體與 Anti-Feature #6（第五個 `TimelineSource` 的全鏈路成本）亦有衝突，但**不必走到那一步就已出局**。
    - **2026-09-01 交叉核對補記**：第七部分的 **§P20 掉幀/凍結幀維度**由 Google Play Core Vital 角度重新提出了**同一個設計**，且未回應本條的 debug build 誤報死因。**兩節目前互相衝突，尚未裁決**——在裁決前本條維持原判，§P20 不得逕自進入排程。詳見 §P20 節首的待裁決警示。
@@ -1884,6 +1898,14 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 | **§P43** 診斷報告與 Agent Prompt 匯出管道單一真相對齊 | 【匯出與脫敏】補齊 `agent_prompt.dart` 對 `DatabaseEntry.data` 的 `redactHeaders` 遮罩、`diagnostic_report.dart` 導航事件 `queryParams`/`argParams` 輸出與 `_routeLabel` 委派 `NavigatorEntry.routeLabel`（源自 §Z1-12） | trivial | ⬜ |
 | **§P44** `.pubignore` 發版 Tarball 瘦身與本機產物洩漏防護 | 【發版衛生】補齊 `.pubignore` 排除 `test/`、`CLAUDE.md`、`best_practices.md`、`Makefile`、`Podfile.lock`、`**/Pods/`、`local.properties` 等開發與本機產物（源自 §Z1-13） | trivial | ⬜ |
 | ~~**§P45** 路由參數敏感鍵遮蔽排除布林與效期元數據誤殺~~ | ~~【路由脫敏】`isSensitiveRoutingKey` 排除 `is_*`/`has_*` 布林旗標與 `*_expired`/`*_type`/`*_mode` 等非機密元數據誤遮~~ — ❌ 已否決（2026-12-05；額外啟發式白名單徒增使用混淆，維持單一 `redactSensitiveData` 布林開關，個案交由 export 後自調；分支 `fix/202611/263-routing-sensitive-key-whitelist`／PR #264 不合併） | ~~trivial~~ | ❌ |
+| **§P46** Dart VM Service 唯讀擴充介面 | 【外部工具】`ext.flutter_inspector.*`，供開發機上的 agent 查詢時間軸。規格在該分支的 `docs/features/2026-12-21-vm-service-extensions.md`，本文件只登記編號 | — | 🔵 PR #275 開啟中（Issue #274） |
+| **§P47** FPS 監控 | 【效能】`addTimingsCallback` 取樣、獨立 Performance 分頁，不進時間軸（第十部分） | medium | ⬜ |
+| **§P48** 記憶體監控 | 【效能】Process RSS、Android RSS anon + swap、Image cache，取代 §P25（第十部分） | medium | ⬜ |
+| **§P49** 深色儀表板主題 | 【介面】石墨底加單一 teal，分 49a 主題基礎與 49b 各頁樣式；`customTab` 維持宿主主題（第十部分） | low + medium | ⬜ |
+| **§P50** 效能數據接回因果鏈 | 【效能】圖表跳回 Console 該時刻、診斷報告表頭（第十部分） | low~medium | ⬜ |
+| **§P51** Dart heap 用量 | 【效能】debug／profile 經 VM Service 讀 heap used／capacity／external，含手動 GC（第十部分） | medium | ⬜ |
+
+> **2026-12-26 新增（§P47 ~ §P51）**：五項有先後依賴，不適用本層「寫入路徑互不重疊、依回饋排程」的規則，順序以第十部分 10.5 為準。
 
 > **2026-11-07 第三方工具最新版本調研與自查新增（§P43 ~ §P45 / §Z1-12 ~ §Z1-13）**：完成本文件所涉 39 個第三方套件之最新版本盤點（含 `zero_inspector_kit` v2.3.0、`ispect` v7.2.0、`alice` v2.0.0、`talker` v5.2.0、`logger` v2.8.0 等），提煉 3 項零破壞、高 ROI 打磨待辦：**§P43（源自 §Z1-12）診斷報告與 Agent Prompt 匯出管道單一真相對齊**（trivial）、**§P44（源自 §Z1-13）`.pubignore` 發版 Tarball 瘦身與本機產物洩漏防護**（trivial）、**§P45 路由參數敏感鍵遮蔽（`isSensitiveRoutingKey`）排除布林與效期元數據誤殺**（trivial）。同時修正 §P33、§P34、§P35、§P40 四處過期寫入路徑。
 >
@@ -1923,7 +1945,7 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 | ~~§P12 離線/斷網標記~~ | 需 `connectivity_plus` 新相依，`DioExceptionType.connectionError` 已覆蓋多數情境；改寫 README 食譜 |
 | ~~§D3 ±5s 側欄~~ | 固定時間窗與「找因果」目標不匹配，由 §P2 取代 |
 | ~~§P23 Crash 前因果鏈快照~~ | 因果鏈已由既有 `mergedTimeline` 覆蓋（零新增維度）；崩潰路徑上做匯出 IO 有 error storm／遞迴／`BuildContext` 三風險；縮到安全形狀後與已完成的 §P24 重疊（2026-09-10） |
-| ~~§P25 ImageCache 水位計~~ | 四項價值中三項依賴連續觀察，而「不輪詢」守則使其失效——形狀與價值對不上；常駐 overlay 變體可救回但需正面撤銷 Anti-Feature #1 即時儀表條款，**與 §P20 同源、綁定待裁決**（2026-09-10） |
+| ~~§P25 ImageCache 水位計~~ | **🔁 2026-12-26 移出本表，由 §P48 取代。** 原理由：四項價值中三項依賴連續觀察，而「不輪詢」守則使其失效——形狀與價值對不上；常駐 overlay 變體可救回但需正面撤銷 Anti-Feature #1 即時儀表條款，**與 §P20 同源、綁定待裁決**（2026-09-10） |
 | ~~§P22 權限被拒便利方法~~ | `activeRoute` 錨點既有 `log()` 已自動帶（`flutter_inspector.dart:397`），包裝價值趨近於零；**全清單唯一需逐 call site 手動埋的維度**，與已取消的 §P10「唯一需逐 widget 接線」同一死因。漏埋的後果比沒做更糟——排查者會誤判「時間軸無權限事件 = 未發生權限拒絕」，**部分覆蓋比零覆蓋更危險**（同 §D4 表內資料搜尋的判準）。需求由既有 `log()` 覆蓋，README 若寫食譜須明說不具完整性（2026-09-11） |
 | ~~§D4 的「表內資料搜尋」~~（§D4 本體仍待辦） | `DatabaseBrowserSource.fetchRows(tableName, {limit, offset})` 是**分頁契約、無 `keyword` 參數**，故資料搜尋只有三種形狀且全不可接受：① **只搜已載入的那一頁**（預設 200 筆）= 半殘檢索，搜到 2 筆卻不知另有 800 筆未載入未搜，**正是本文件否決過的「切斷前後文的點查詢」**，比沒有搜尋更危險（給出看似完整的答案）；② **加 `keyword` 下推到 source** = 破壞 Host 既有實作（違反 Never break userspace），且舊實作會無聲忽略該參數、退化成形狀 ①；③ **一次載入全部再搜** = 與分頁設計正面衝突，大表全量載入是記憶體與 UI 卡頓風險，debug 工具不該為檢索便利承擔此代價。**旁證：多數同類工具（Alice / Chucker）同樣不提供 DB 表內全文搜尋，受同一結構性限制**——這不是本 kit 的疏漏，是問題本身的形狀。需求由 operation FilterChip + 欄位排序（既有 `sortRows`）+ `mergedTimeline` 的 db 事件（含 tableName 與 operation）覆蓋；要定位特定資料，正解是從時間軸的 db 事件切入而非在表格裡撈（2026-09-11 · Issue #159 開發途中裁決） |
 
@@ -2343,15 +2365,17 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 
 ---
 
-## 🔬 第八部分：zero_inspector_kit 比對——記憶體／FPS 監控與可借鏡項（2026-11-07 追蹤至 v2.3.0）
+## 🔬 第八部分：zero_inspector_kit 比對——記憶體／FPS 監控與可借鏡項（2026-12-26 追蹤至 v2.4.0）
 
-> **來源**：<https://github.com/zero-labsco/zero_inspector_kit>（v1.15.0 基準，2026-10-22 二度追蹤至 v1.17.0 / PR #116，2026-10-31 三度追蹤至 v2.0.0 / PR #117，2026-11-04 四度追蹤至 v2.1.0 / PR #119–#122 / 8 個核心 commit，2026-11-07 五度追蹤至 v2.3.0 / PR #123–#127，MPL-2.0——只借想法，不複製檔案）
+> **來源**：<https://github.com/zero-labsco/zero_inspector_kit>（v1.15.0 基準，2026-10-22 二度追蹤至 v1.17.0 / PR #116，2026-10-31 三度追蹤至 v2.0.0 / PR #117，2026-11-04 四度追蹤至 v2.1.0 / PR #119–#122 / 8 個核心 commit，2026-11-07 五度追蹤至 v2.3.0 / PR #123–#127，2026-12-26 六度追蹤至 v2.4.0 / `be53083`，MPL-2.0——只借想法，不複製檔案）
 >
 > **查證方式**：`git clone --depth 1` 後由 10 個 reader 分子系統逐檔深讀，整理出 87 個候選。fps-1～fps-7 由 4 個獨立視角（證據／量測有效性／既有裁決／價值）各自驗證；其餘 77 個因用量上限改由 10 個批次 agent 各以單一合併視角驗證，**獨立確認程度較低**。下文標「✅ 已親查」者為主對話親自讀原始碼核實。
 >
 > **範圍**：本部分收不需使用者裁決的待修正與調整。比對途中浮現的三項裁決已於同日由使用者拍板，結論寫在各原節：**§P20／AF#1 採 700ms 凍結級門檻**（待實測閘門）、**§D5 維持不排程**、**AF#3 刪除 HAR 保留句**。
 
 ### 結論
+
+> **📌 2026-12-26 更新**：FPS 與記憶體監控已決定納入開發（第十部分）。下段關於**對方實作**的結論仍成立，我方因此重做量測方式，不搬移其實作。
 
 **記憶體監控與 FPS 監控皆無可直接搬移者**。兩者的形狀都是「常駐 `Timer.periodic` 輪詢 + 即時儀表 + 原生 plugin（Android/iOS MethodChannel）」，與本專案的純 Dart package、不輪詢、離散事件進 `mergedTimeline` 三項定位正面衝突；Web 亦不可用（無條件 `import 'dart:io'`）。
 
@@ -2365,8 +2389,8 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 | **2. 網路 (Network)** | 全域 `HttpOverrides.global` 代理（`dart:io` 專用，Web/WASM 崩潰）；API Mocking (改 response)；Waterfall 瀑布圖；HAR 1.2 匯出；`InspectorReplayEditor` (改 query/body 重送)；WebSocket 監聽；v2.0.0 注入關聯頭 `x-inspector-request-id`；v2.0.1 `91213c8` 因面板遮擋 `showModalBottomSheet` 被迫將 Replay Editor 降級重寫為第 2 套裸浮層 `_ReplayEditorOverlay`；v2.2.0 `d8360e5` 爆發 `HttpOverrides.global` 與宿主 SSL Pinning 三方搶奪，被迫加 `reinstallHttpOverrides()` 且 `stop()` 會把宿主 `HttpOverrides.global` 重置為 `null` | 純 Dart `DioInterceptor`（100% Web/WASM 相容）；README 提供 gRPC 與 WebSocket 零件化食譜；`_ErrorSummaryBanner` 智慧分組；🐢 SLOW 標籤；一鍵 cURL / Markdown / Agent Prompt 複製；原生狀態碼 Replay | **本專案領先**：堅持 Web 相容與零侵入（Mocking 撞 AF#4、瀑布圖撞 AF#1、關聯頭污染 HMAC、全域 `HttpOverrides` 撞斷宿主 SSL Pinning）。對方用裸 `OverlayEntry` 浮層覆蓋 ModalBottomSheet 導致層級混亂，反觀本專案標準 `PopupRoute` (showGeneralDialog) 零層級倒置。**借鏡 §Z1-9**（Dio `FormData` 上傳欄位與檔案摘要化）與 **§Z4**（`NetworkDetailView` 區塊獨立一鍵複製按鈕） |
 | **3. 路由導航 (Routes)** | `RouteObserver`（v2.0.0 補齊 `RouteAction.remove`）；扁平式歷史列表記錄進出場耗時。曾試圖透過 `runAppWithInspector` 劫持 `MaterialApp` 導致屬性遺漏與 Navigator 2.0 斷裂 | 純 `FlutterInspectorNavigatorObserver` 零件化掛載；`NavigatorTab` + `NavigatorStackResolver`（**虛擬 Active Stack 即時推演**，呈現當前頁面之底層堆疊）；URL query 與 argument 參數分離；Console 混合流即時標記 `routeLabel` | **本專案完全領先**：Active Stack 推演遠勝扁平流水帳；參數分離清晰；零侵入。對方無可借鏡 |
 | **4. 資料庫與鍵值儲存 (Storage/Database)** | 依賴 `sqflite`、`path_provider`、`shared_preferences` 等原生外掛直接掃描本機檔案目錄；定時每 3 秒對所有 `.db` 跑 `PRAGMA` 與 `COUNT(*)` 產生頻繁 I/O 震盪；搜尋未接 `onChanged` 致完全無效；Web 不可用 | 純 Dart 主機注入介面（`DatabaseBrowserSource`、`KeyValueBrowserSource`），分為 `DatabaseTab` 與獨立 `StorageTab`；支援任意儲存引擎（SQLite、Hive、ObjectBox、SharedPreferences、SecureStorage）；支援即時增刪改清空；自動記錄稽核日誌與遮蔽；100% Web/WASM 相容 | **本專案完全領先**：對方為典型過度工程與反模式（高頻磁碟 I/O + 破壞 Web 相容）。本專案注入架構簡潔、通用且零原生負擔。對方無可借鏡 |
-| **5. 幀率與效能 (FPS/Performance)** | `FpsService`、`FpsViewer`、`BlockingWatchdogService`。常駐 1s Timer 算 FPS；500ms 重繪自身 UI 造成觀察者效應；100ms 週期 Watchdog 檢查 UI 阻塞，切背景引發假卡頓；公式混用單調時鐘與牆上時鐘 | 純 SDK `addTimingsCallback` 監聽；**離散事件模型**（`totalSpan >= 700ms` 凍結幀標準寫入 warning log 進既有時間軸）；連續凍結幀自動合併；主動排除自身 `reassembleApplication` 停頓；零常駐輪詢 Timer，零觀察者效應 | **本專案哲學獲勝**：消滅即時儀表（AF#1），堅持離散因果排查。對方實作缺陷頻生且造成嚴重觀察者效應，無可借鏡 |
-| **6. 記憶體與洩漏 (Memory/Leaks)** | `MemoryInspectorService`、`MemoryViewer`、`LeakTrackerBridge`。常駐 4 個定時器（500ms/3s/3s/2s）背景輪詢；嘗試連線 VM Service；v2.0.0 在離線/release 下超時即推測洩漏，產生海量 notGCed 假陽性；v2.0.1 `a82bbc8` 新增 27 欄位數值相等即跳過快照以降低輪詢開銷；v2.1.0 `1234e18` 新增 Class Allocation Histogram，手寫 JSON-RPC 呼叫 VM Service `getAllocationProfile` | `LifecycleHandler` 捕獲系統級記憶體警報（`didHaveMemoryPressure`）；純 Dart 零輪詢；§Z1-5 過濾 Android `TRIM_MEMORY_UI_HIDDEN` 切背景誤報；堅守核心決策三（拒絕 In-App 偽洩漏追蹤） | **本專案定力獲勝**：嚴守「沒有 GC 證明不猜測洩漏」；對方 Allocation Histogram 解析欄位與 VM 協定不符而實際恆空，另存在 shallow bytes 冒充 retained bytes（假精度）、未經 GC 誤報增長、巨量 JSON 解析自我污染三大硬傷；閒置跳過快照只在下游抵銷輪詢，並使按索引等距的趨勢圖時間比例失真（勘誤：並非遺漏背景任務）。本專案反向驗證拒絕 In-App 記憶體輪詢的正確性，堅決不借鏡 |
+| **5. 幀率與效能 (FPS/Performance)** | `FpsService`、`FpsViewer`、`BlockingWatchdogService`。常駐 1s Timer 算 FPS；500ms 重繪自身 UI 造成觀察者效應；100ms 週期 Watchdog 檢查 UI 阻塞，切背景引發假卡頓；公式混用單調時鐘與牆上時鐘 | 純 SDK `addTimingsCallback` 監聽；**離散事件模型**（`totalSpan >= 700ms` 凍結幀標準寫入 warning log 進既有時間軸）；連續凍結幀自動合併；主動排除自身 `reassembleApplication` 停頓；零常駐輪詢 Timer，零觀察者效應 | **本專案哲學獲勝**：消滅即時儀表（AF#1），堅持離散因果排查。對方實作缺陷頻生且造成嚴重觀察者效應，無可借鏡。**2026-12-26 更新**：即時儀表已解禁，納入 §P47，量測方式重做 |
+| **6. 記憶體與洩漏 (Memory/Leaks)** | `MemoryInspectorService`、`MemoryViewer`、`LeakTrackerBridge`。常駐 4 個定時器（500ms/3s/3s/2s）背景輪詢；嘗試連線 VM Service；v2.0.0 在離線/release 下超時即推測洩漏，產生海量 notGCed 假陽性；v2.0.1 `a82bbc8` 新增 27 欄位數值相等即跳過快照以降低輪詢開銷；v2.1.0 `1234e18` 新增 Class Allocation Histogram，手寫 JSON-RPC 呼叫 VM Service `getAllocationProfile` | `LifecycleHandler` 捕獲系統級記憶體警報（`didHaveMemoryPressure`）；純 Dart 零輪詢；§Z1-5 過濾 Android `TRIM_MEMORY_UI_HIDDEN` 切背景誤報；堅守核心決策三（拒絕 In-App 偽洩漏追蹤） | **本專案定力獲勝**：嚴守「沒有 GC 證明不猜測洩漏」；對方 Allocation Histogram 解析欄位與 VM 協定不符而實際恆空，另存在 shallow bytes 冒充 retained bytes（假精度）、未經 GC 誤報增長、巨量 JSON 解析自我污染三大硬傷；閒置跳過快照只在下游抵銷輪詢，並使按索引等距的趨勢圖時間比例失真（勘誤：並非遺漏背景任務）。本專案反向驗證拒絕 In-App 記憶體輪詢的正確性，堅決不借鏡。**2026-12-26 更新**：行程記憶體用量與 Image cache 納入 §P48、Dart heap 用量納入 §P51（皆隨產幀取樣，不輪詢）；洩漏追蹤與直方圖維持不借鏡 |
 | **7. 元件與排版檢視 (Widgets/Layout)** | `WidgetTreeInspector`，遞迴巡訪整個 Element Tree 生成麵包屑導航；在 Release 下因 `debugCreator` 遺失直接崩潰；巡訪全樹記憶體消耗大（撞 AF#8） | `LayoutInspectOverlay` + `LayoutProbe` (§P31)，支援所有 build mode（含 Release）；**Tap-to-Inspect 點選探測**，即時呈現尺寸、constraints、global offset 與父鏈層級；以 `LayoutProbeShield` 隔離 kit 自身；AppBar 提供 `debugPaintSizeEnabled` 排版邊界切換 (§P28) | **本專案完全領先**：以「點選即查」取代「全樹展開」，好品味且在 Release 模式下完全可用，徹底碾壓對方的重型全樹巡訪。對方無可借鏡 |
 | **8. 告警與規則 (Alerts & Rules)** | `AlertService`、`AlertsViewer`、`RequestInterceptorRule`。自定義 URL 正則、狀態碼、耗時規則；命中時跳出頂部浮動 Toast 並寫入 SQLite。Toast 雙重 remove 崩潰，遮擋主畫面 | `AlertThrottler` 防風暴；`_ErrorSummaryBanner` 自動聚合；系統原生通知（`showCrashNotification` / `showNetworkNotification`）；前景提示走 FAB 未讀數 badge | **本專案領先**：排查工具應當開箱即用，讓開發者手動配置規則是嚴重過度工程。頂部 Toast 亦具強烈干擾與觀察者效應。本專案不借鏡（撞 AF#2/AF#6） |
 | **9. 懸浮按鈕 (Floating Button)** | `FloatingInspectorButton` 414 行代碼，使用 `AnimationController` 實現邊緣吸附動畫；v2.0.0 因未 `removeListener` 導致監聽器洩漏與小球抖動爭搶回跳；v2.0.1 `545386c` 因宿主自帶 `navigatorKey` 導致查找 Overlay 失敗、懸浮球永久消失並引發每幀無限重試迴圈，改為掛載至宿主 `navigatorKey` | `InspectorFab` 54 行斯巴達式純 Dart 代碼，`GestureDetector.onPanUpdate` 直覺位移，夾在螢幕安全邊界內；支援未讀 Badge 狀態更新；零 Controller、零監聽器洩漏 | **本專案品味勝出**：54 行斯巴達代碼消滅 414 行的所有邊界條件與洩漏風險。**借鏡反查 §P42 / §Z1-11**：受對方 `545386c` 啟發反向自查本專案 `attach(context)` 在根組件 context 下查找 Overlay 為 null 之缺陷，提煉雙重解析與安全退回機制（§P42） |
@@ -2534,9 +2558,10 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 
 | 項目 | 理由 |
 |:---|:---|
-| 即時 FPS 數字、趨勢圖、低 FPS 告警、閒置判定、記憶體儀表、絕對門檻告警、用量著色 | AF#1；§P20 已定「不做當前 FPS 數字」 |
-| 只看 raster 相判定、依刷新率換算預算、shader warm-up 標籤、路由到首幀延遲、阻塞統計摘要 | 不回應 debug 誤報死因，或屬 §P20 子集／衍生值 |
-| 洩漏追蹤、app 內自連 VM Service（手寫 JSON-RPC）、`obj.trackMemoryLeak()`、**離線超時推測洩漏 (v2.0.0)** | 核心決策三（leak_tracker 否決）；對方無 VM Service 超時判 leak 會產生海量 notGCed 誤報 |
+| ~~即時 FPS 數字、趨勢圖、閒置判定、記憶體儀表~~ | **2026-12-26 移出**，納入 §P47、§P48 |
+| 低 FPS 告警、絕對門檻告警、用量著色 | 門檻因裝置與 build mode 而異，誤報會蓋過真正的錯誤；§P48 明列不做 |
+| 只看 raster 相判定、~~依刷新率換算預算~~（2026-12-26 移出，§P47 採用）、shader warm-up 標籤、路由到首幀延遲、阻塞統計摘要 | 不回應 debug 誤報死因，或屬 §P20 子集／衍生值 |
+| 洩漏追蹤、~~app 內自連 VM Service（手寫 JSON-RPC）~~（2026-12-26 部分移出：§P51 只讀 heap 用量，不判斷洩漏）、`obj.trackMemoryLeak()`、**離線超時推測洩漏 (v2.0.0)** | 核心決策三（leak_tracker 否決）；對方無 VM Service 超時判 leak 會產生海量 notGCed 誤報 |
 | 跨 Session 本機持久化重試降級機制 (5 次失敗退回記憶體模式, v2.0.0) | AF#2；本專案本即 100% 純記憶體 RingBuffer，完全不需要承擔落盤帶來的複雜度與失敗降級負擔 |
 | 原生 memory pressure 等級（EventChannel） | 須轉成 plugin，違反純 Dart 定位；切背景誤報改以 §Z1-5 純 Dart 解 |
 | 告警持久化、資料驅動規則清單、時間軸 ALERT 軌道、頂部 toast | AF#2、AF#6、觀察者效應 |
@@ -2614,6 +2639,7 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 8. **AF-8：任意覆蓋/未配對還原全域 Hook**
    * *實證*：Teardown 還原順序錯誤會將宿主原有回調置換為死回調，徹底癱瘓 Crashlytics。堅持「錯誤 hook 為 app-scoped，只 chain、不 restore、不 teardown」。
 9. **AF-9：手寫 JSON-RPC 連線 Dart VM Service 猜測洩漏**
+   * *2026-12-26 範圍澄清*：本條禁止的是「猜測洩漏」。§P51 連 VM Service 只讀 heap 用量，不做洩漏判定，不在此限。
    * *實證*：Release 模式下 VM Service 預設關閉；無 GC 證明等待超時即判洩漏會引發海量 notGCed 假陽性誤報。
 10. **AF-10：侵入式代構 `MaterialApp` 根元件**
     * *實證*：以 `runAppWithInspector` 劫持根元件會遺漏 SDK 新增屬性，並直接撞斷 Navigator 2.0 / GoRouter。堅持純 Observer 零件化注入。
@@ -2652,3 +2678,325 @@ kit 其餘維度皆為被動觀測，host 接線一次之後自動全捕獲：
 - **第一優先（即刻落地 · Trivial~Low / High ROI / 穩定性與發版基石）**：§P32 (ANSI 跳脫碼濾除)、~~§P33 (FormData 摘要化)~~（✅ PR #243 已完成）、~~§P34 (串流安全佔位)~~（✅ PR #245 已完成）、**§P42 (Overlay 根層解析與 NavigatorKey 自動退回，修復根組件掛載靜默失敗)**、**§P43 (診斷報告與 Agent Prompt 匯出管道單一真相對齊，修復 DB 脫敏遺漏與導航參數/標籤漂移)**、**§P44 (`.pubignore` 發版 Tarball 瘦身與本機產物洩漏防護)**、~~§P45 (路由參數敏感鍵遮蔽 `isSensitiveRoutingKey` 排除布林與效期元數據誤殺)~~（❌ 2026-12-05 已否決，維持單一布林開關）、~~§P39 (Dio 攔截器 Fail-Safe 防護)~~（✅ PR #237 已完成）
 - **第二優先（近期排程 · Low / High UX）**：~~§P35 (細節區塊一鍵複製)~~（✅ PR #266 已完成）、~~§P38 (純 Dart 環境快照)~~（✅ PR #268 已完成）、§P40 (呼叫堆疊智慧折疊；🟡 主體已由 §P19 完成，僅剩 0 行 fallback)、~~§P41 (篩選標籤動態數量徽章)~~（✅ PR #239 已完成）
 - **第三優先（次版規劃 · Medium / Advanced UI）**：~~§P36 (雙元件間距標尺與像素測距)~~（✅ PR #233 已完成）、~~§P37 (高精準度觸控放大鏡)~~（✅ PR #231 已完成）
+- **2026-12-26 新增**：§P47 ~ §P51（FPS、記憶體、深色儀表板、接回因果鏈、Dart heap）規格見第十部分。
+
+---
+
+## 🚀 第十部分：效能監控與儀表板改版開發計劃（2026-12-26 新增）
+
+> **裁決**：使用者於 2026-12-26 決定把 FPS 與記憶體監控納入開發，並參照 zero_inspector_kit 的顯示風格調整儀表板。這推翻 AF#1 對「FPS 追蹤、掉幀率、記憶體用量」的否決。AF#1 其餘部分（洩漏追蹤、類別分配直方圖）與核心決策三不變。
+>
+> **比對基準**：zero_inspector_kit v2.4.0（2026-11-08 發布，截至 2026-12-26 上游沒有更新的 commit）對 flutter_inspector_kit v3.1.0（`ee6e5d5`）。
+>
+> **查證方式**：讀 v2.4.0 原始碼與 4 張官方截圖（FPS、Memory、Network、Logs）、我方 `lib/`、Flutter 3.47.8 SDK 原始碼；對比度以 WCAG 公式計算。**沒有在實機上跑過對方 app，也還沒量過 §P47／§P48 的取樣成本**，未量的項目列在 10.4 實測閘門。
+>
+> **授權**：對方為 MPL-2.0，本套件為 MIT。只參考設計方向，不複製檔案，色票自訂。
+
+### 10.1 核心判斷
+
+✅ **值得做，但只借「看得到什麼」與「長什麼樣子」，不借量測方式。** 對方的官方截圖就能看出原因：
+
+| 主題 | 對方截圖／程式碼顯示的問題 | 我方做法 |
+|:---|:---|:---|
+| FPS | `fps.png`：畫面靜止時顯示 **FPS 4、Jank Rate 37.8%（28/74 幀）**。這些幀有一部分來自面板每 500ms 重繪自己，而且面板蓋在宿主上，此時量到的本來就不是宿主 | 儀表板關閉時記錄，開啟時停止記錄並回看剛才的數據 |
+| 記憶體 | `memory.png`：同一刻 **Process RSS 719.6 MB，Physical Footprint 442.5 MB**，相差約 63%。只寫「Memory」會讓人拿錯數字 | 標籤寫明量的是什麼（RSS、RSS anon + swap、Image cache），不顯示籠統的「Memory」 |
+| 記憶體趨勢圖 | 按索引等距繪製，且填色多邊形畫錯（從左上角斜切到右下角） | X 軸用真實時間，沒有取樣的時段留空 |
+| 樣式 | 選中分頁白字配 teal 底，對比 **2.48:1**；提示字 `#5E6773` 配卡片底 **2.85:1**，都低於 WCAG AA 的 4.5:1 | 採用同樣的石墨底加單一 teal，但色票全部通過 4.5:1 |
+
+樣式改版還順帶修一個現有問題：我方 `ThemeColor` 是固定色，卻疊在宿主主題上。以 Material 3 預設淺色底（`#FEF7FF`）計算，警告橘 `#FF9800` 只有 2.05:1，灰字 `#9E9E9E` 只有 2.55:1。改用固定深色底之後，前景與背景都由套件決定，不再受宿主主題影響。
+
+### 10.2 功能差異總表
+
+**對方有、我方沒有**
+
+| 功能 | 判定 | 說明 |
+|:---|:---:|:---|
+| FPS、掉幀率、FPS 趨勢 | ✅ §P47 | 量測定義重做 |
+| 行程記憶體用量與趨勢 | ✅ §P48 | 純 Dart 取得，不需原生 plugin |
+| ImageCache 水位 | ✅ §P48 | 取代 §P25。「清除快取」按鈕不做，那會改變宿主狀態 |
+| 深色儀表板、圖示分頁、擷取狀態列 | ✅ §P49 | |
+| 依錯誤簽章聚合的 Errors 分頁 | 🔁 已有提案 | 沿用 §Z4「Console 錯誤聚合」，不另開分頁 |
+| UI 執行緒阻塞 watchdog（100ms 心跳） | ❌ | 維持 §P20 選項 C 的否決：需要常駐 Timer。有產幀的阻塞已由 700ms 凍結幀事件覆蓋 |
+| Dart heap 用量、手動 GC | ✅ §P51 | 只能走 VM Service，release 沒有數值 |
+| 類別分配直方圖 | ❌ | AF#1 與 §Z6：shallow bytes 冒充 retained bytes，且單次回傳數 MB 的 JSON |
+| 洩漏追蹤 | ❌ | 核心決策三 |
+| Android PSS、iOS `phys_footprint`、裝置可用記憶體 | ❌ | 需要原生 plugin，違反純 Dart 定位 |
+| Log tag 篩選、regex 搜尋 | ❌ 不排程 | `LogEntry` 沒有 tag 欄位；關鍵字加等級過濾已夠用，目前沒有回報需求 |
+| Widget tree、告警規則、SQLite 落盤、API mocking、HAR／瀑布圖 | ❌ | AF#8、AF#2、AF#4、AF#3，理由見 §Z6 |
+
+> **勿被文件誤導**：對方 `pubspec.yaml` 的截圖說明寫資料庫頁可「run SQL queries and edit rows」，但 v2.4.0 的 `database_viewer.dart` 與 `database_provider.dart` 只有瀏覽與關鍵字搜尋，沒有 SQL 輸入，也沒有列編輯。這不算我方缺口。
+
+**我方有、對方沒有**（改版時不可退化）：點過濾結果跳回完整時間軸、當前路由堆疊推演、點選元件量測與間距標尺／放大鏡、書籤、WebView 觀測橋接、Agent Prompt 匯出、鍵值儲存編輯、Web／WASM 支援。
+
+**v2.3.0 → v2.4.0 增量**：只有一個 commit（`be53083`），內容是匯出遮蔽與停用開關的修補。逐項反查我方：
+
+| 對方修正 | 我方狀況 |
+|:---|:---|
+| 非 `const` 的 `String.fromEnvironment` 執行時恆為空字串，停用開關從未生效 | 不受影響，`lib/` 沒有使用 `fromEnvironment` |
+| `HttpOverrides` 重複包裝，同一請求記兩次 | 不受影響，`installHttpClientCapture` 有 `_installed` 守衛 |
+| 遮蔽 URL fragment 的 token、`user:pass@host`、JSON 值內的 Bearer／JWT | 我方沒有做，屬 §D5「不排程」範圍，維持原判 |
+
+### 10.3 共同設計決策
+
+FPS 與記憶體共用同一套資料結構與接線，先把規則定下來：
+
+| # | 決策 | 為什麼 | 否決的替代方案 |
+|:---:|:---|:---|:---|
+| 1 | 新增第三類資料「**取樣型**」：每秒一筆 `PerformanceSample`，存進獨立的 `RingBuffer(300)`，不給 `onMutate` | 取樣不是事件。進時間軸會洗版，觸發 `revision` 會讓儀表板每秒重建 | 新增第五個 `TimelineSource`（撞 AF#6）；寫成 log（300 筆就擠掉六成 buffer） |
+| 2 | **不加 Timer**：取樣掛在 `SchedulerBinding.addTimingsCallback` 上，有產幀才取樣 | 畫面靜止或 App 在背景時沒有幀，自然停止，不需要生命週期判斷。AF-3 繼續成立 | `Timer.periodic`（對方光記憶體就有 4 個） |
+| 3 | 儀表板或排版檢視層開啟期間的幀不計入 | 否則量到的是除錯工具自己。以每幀的 `rasterFinishWallTime` 判斷是否落在開啟區間，不看 callback 送達時間：release 約每 1 秒才送一批 | 開著面板即時更新（對方的做法，截圖已證明數字失真） |
+| 4 | 一個旗標 `capturePerformanceMetrics`（預設 `false`）、一個 Performance 分頁，**排在最後一格** | 兩者共用時間軸，才看得出掉幀與記憶體上升是否同時發生。放最後，既有 `openDashboard(initialIndex:)` 的索引完全不動 | 擴充既有 `capturePerformance`（既有使用者升版後會多出分頁）；FPS 與 Memory 各一個分頁 |
+| 5 | 分頁只在進入時讀一次，不訂閱取樣器，也不放重新整理鈕 | 依決策 3，開啟期間不會有新樣本，重新整理沒有東西可讀。開啟前最後不到 1 秒的數據可能晚一步送達，切走再切回即可看到 | 讓分頁訂閱取樣器即時重繪 |
+| 6 | `dart:io` 只出現在 `_io.dart`，走條件匯出 | 不變式 #4，保住 `is:wasm-ready` | 直接 import `dart:io` |
+
+```dart
+/// 約一秒的效能取樣。不是事件，刻意不實作 TimestampedEntry，
+/// 讓它在型別上就進不了 mergedTimeline。
+class PerformanceSample {
+  final DateTime timestamp;      // 視窗內最後一幀的牆上時間
+  final int frameCount;
+  final int jankCount;
+  final Duration activeTime;     // 實際在產幀的時間，FPS 的分母
+  final Duration worstFrame;     // 視窗內最大的 totalSpan
+  final int? rssBytes;           // null = 此平台讀不到，不是 0
+  final int? anonPlusSwapBytes;  // 只有 Android 有值
+  final int imageCacheBytes;
+  final int? heapUsedBytes;      // §P51；release、Web 與連不上時為 null
+}
+```
+
+### §P47 FPS 監控 (Frame Rate Monitor) — 待辦
+
+> **痛點**：使用者說「這頁捲起來很卡」時，時間軸上只看得到 700ms 以上的凍結幀，介於 16ms 與 700ms 之間的持續掉幀完全沒有紀錄。
+
+* **量測定義**（逐幀計算，每批 timings 都要走完整個 list）：
+  - 預算 `budget = 1 秒 / refreshRate`；`refreshRate <= 0` 時以 60 計。
+  - **掉幀**：`buildDuration > budget || rasterDuration > budget`。這是 `addTimingsCallback` 文件給的定義；用兩者相加或 `totalSpan` 會把管線延遲誤算成掉幀。
+  - **產幀時間**：`gap = 本幀 vsyncStart − 前一幀 rasterFinish`。`gap <= 100ms` 視為連續，加上兩幀 `rasterFinish` 的間隔；否則視為閒置後的第一幀，只加 `max(totalSpan, budget)`。
+  - **FPS = frameCount / activeTime**。閒置時間不進分母，靜止畫面不會變成低 FPS；900ms 的單幀會完整計入，不會被當成閒置（對方「1 秒內 ≤ 4 幀即閒置」的規則正是漏在這裡）。
+  - `worstFrame` 取 `totalSpan`。UI 執行緒在兩幀之間被同步工作卡住時，build 與 raster 都可能在預算內，掉幀數不會增加，但 `totalSpan` 會變大、FPS 會下降，所以三個數字要一起看。
+  - 100ms 為初始值，在 10.4 的閘門 G4 校正。
+* **不寫進時間軸**：AF#1 當年的死因是 debug build 的假掉幀洗版時間軸。本項的數字只留在 Performance 分頁，時間軸仍只收既有的 700ms 凍結幀事件。
+* **Debug build 提示**：`kDebugMode` 時分頁頂端固定顯示「Debug build：幀耗時偏慢，掉幀率只適合前後比較，請以 profile／release 判讀」。
+* **先決條件**：§Z1-14 的 `_dashboardOpen` 旗標。它原本是「重複開啟儀表板」的 bug 修正，這裡同時是決策 3 的資料來源，先獨立修掉。
+* **Web**：`FrameTiming` 可用，但 `rasterFinishWallTime` 不是 epoch（引擎以 `performance.now()` 填值），退回 `DateTime.now()`，決策 3 也改以送達時間判斷；最後一批要等下一幀才會送出。
+* **破壞性**：零。旗標預設關閉，不改 `PerformanceHandler`；SDK 允許多個 callback 各自註冊。
+* **寫入路徑**：`lib/src/models/performance_sample.dart`（新）、`lib/src/core/performance_sampler.dart`（新）、`lib/src/ui/dashboard/tabs/performance_tab.dart`（新）、`lib/src/core/flutter_inspector.dart`、`lib/src/ui/dashboard/dashboard_modal.dart`。
+* **驗收**：
+  1. 單測以合成 `FrameTiming` 覆蓋：連續 60fps、閒置 30 秒後單幀、單幀 900ms、一批混合正常與超標幀、`refreshRate` 為 0。
+  2. 儀表板開啟期間的幀不產生樣本。
+  3. 旗標關閉時不註冊 callback，也沒有 Performance 分頁。
+* **Effort**：medium ｜ **排查價值**：⭐⭐⭐⭐
+
+### §P48 記憶體監控 (Process Memory & Image Cache) — 待辦（取代 §P25）
+
+> **痛點**：時間軸只有 OS 發出的 `Memory pressure`，它來的時候已經太晚，也看不出是逐頁累積還是單一大圖造成。
+
+* **推翻的前提**：2026-09-08 的評估以「本套件刻意從不引入 `dart:io`」與「anonymous RSS + swap 沒有 in-app API」否決。前者已過期：`http_client_capture_io.dart` 已在條件匯出的 `_io` 側使用。後者就「沒有官方 API」而言仍正確，但 Android 的 `/proc/self/status` 有 `RssAnon` 與 `VmSwap` 欄位（已在 Android 17 模擬器的 shell 行程確認欄位存在，app 沙箱內待 G1 驗證）。
+* **資料來源**：
+
+| 數值 | 來源 | Android | iOS | 桌面 | Web |
+|:---|:---|:---:|:---:|:---:|:---:|
+| Process RSS | `ProcessInfo.currentRss` | ✅ | ✅ | ✅ | — |
+| 行程啟動以來峰值 | `ProcessInfo.maxRss` | ✅ | ✅ | ✅ | — |
+| RSS anon + swap | `/proc/self/status` 的 `RssAnon + VmSwap` | ✅ | — | — | — |
+| Image cache | `PaintingBinding.instance.imageCache` | ✅ | ✅ | ✅ | ✅ |
+
+```dart
+// process_memory.dart 條件匯出 _io / _web，兩側簽章必須一致（不變式 #4）
+({int rss, int peakRss, int? anonPlusSwap})? readProcessMemory();
+```
+
+* **取樣時機**：每批 timings 到達時讀取，距上次不滿 1 秒就跳過。`maxRss` 由 OS 維護，能補到兩次取樣之間的尖峰。
+* **標示規則**：
+  - 標題寫實際量的東西，不寫「Memory」或「RAM」。
+  - iOS 的 RSS 旁註明「系統以 phys_footprint 判斷是否終止 App，與此數值不同」。
+  - 讀不到就顯示「此平台不支援」，不填 0。
+  - 張數、`liveImageCount` 與行程峰值不存進樣本，開啟分頁時直接讀。
+  - Image cache 的大小與張數都附上限，並列出 live 張數（沿用 §Z3 對 §P25 的補充）。
+* **§P25 的死因是否解除**：是。當時的問題是「只在打開時讀一次」撐不起需要連續觀察的價值；現在有每秒樣本，能看到反覆升降與切頁後是否回落。Memory pressure 清空快取也會在曲線上留下斷崖，不再無跡可尋。
+* **已知限制**：畫面完全靜止時不取樣，背景下載造成的上升要到下一幀才看得到。曲線在該時段留空，不連線補值。
+* **不做**：門檻告警、用量變色、「未回落即洩漏」的自動判定、清除快取按鈕。
+* **寫入路徑**：`lib/src/utils/process_memory.dart`、`process_memory_io.dart`、`process_memory_web.dart`（新）、`performance_sampler.dart`、`performance_tab.dart`；一併更正 `lifecycle_handler.dart` 中「套件避免使用 `dart:io`」的過期註解。
+* **驗收**：
+  1. `/proc/self/status` 解析的 fixture 取自真實裝置輸出，不手寫（§Z5 的教訓）；缺欄位時回傳 `null`。
+  2. `pana` 仍為 `is:wasm-ready`，`flutter build web --wasm` 通過。
+  3. `example/` 加「載入 50 張大圖」按鈕，曲線可見上升，離開頁面後可見變化。
+* **Effort**：medium ｜ **排查價值**：⭐⭐⭐⭐
+
+**Performance 分頁草圖**（顯示開啟儀表板前的最近 300 筆樣本，連續產幀時約 5 分鐘）：
+
+```text
+┌──────────────────────────────────────────────┐
+│ ⚠ Debug build：掉幀率只適合前後比較          │
+├──────────────────────────────────────────────┤
+│ Frame rate                              [🗑] │
+│ FPS         Jank          Worst frame        │
+│ 57.8        3.1%          212 ms             │
+│ ▁▇▇▇▇▆▇▇▂▃▇▇▇      ▇▇▇▇▆▇▇▇                  │
+│ 14:28            (閒置)            14:33     │
+├──────────────────────────────────────────────┤
+│ Process RSS                                  │
+│ Last        Peak          Anon + swap        │
+│ 312 MB      405 MB        268 MB             │
+│ ▁▁▂▂▃▃▅▅▆▆▇▇▇      ▇▇▇▅▅▅▅▅                  │
+├──────────────────────────────────────────────┤
+│ Image cache                                  │
+│ 98.2 / 100 MB    212 / 1000 張   live 38     │
+├──────────────────────────────────────────────┤
+│ Dart heap                               [GC] │
+│ Used        Capacity      External           │
+│ 86 MB       120 MB        4.1 MB             │
+│ ▂▃▄▅▂▃▄▅▂▃▄▅▂      ▃▄▅▂▃▄▅▂                  │
+└──────────────────────────────────────────────┘
+        點圖上任一時刻 → 跳到 Console 該時刻（§P50）
+```
+
+### §P49 深色儀表板主題 (Graphite Dashboard Theme) — 待辦
+
+> **痛點**：儀表板直接繼承宿主主題，外觀隨宿主改變，固定色的狀態字在淺色底上難以閱讀，截圖也分不出是工具還是 App。
+
+* **範圍判斷**：接線點很少，成本在逐頁調整。所有詳情頁都經過 `pushInspectorRoute`，`showDialog` 與 `showModalBottomSheet` 會自動帶走呼叫端主題（SDK `InheritedTheme.capture`），所以主題只需要在兩處注入。需要改色的呼叫點為 `ThemeColor` 38 行、`Theme.of` 28 行。
+* **色票**（對比度依序為：面板底 / 卡片底 / 自身 16% 淡底）：
+
+| 角色 | 色值 | 對比度 |
+|:---|:---|:---|
+| 面板底、卡片底、邊框 | `#13161B`、`#1B1F25`、`#2C323B` | — |
+| 主文字 | `#E6E9EE` | 14.9 / 13.6 / 8.7 |
+| 次要文字 | `#A0A8B4` | 7.6 / 6.9 / 5.2 |
+| 提示文字（不放在淡底上） | `#8A93A0` | 5.8 / 5.3 / — |
+| 強調 teal | `#2BB5A3` | 7.1 / 6.5 / 5.0 |
+| 成功 | `#62CF8C` | 9.3 / 8.5 / 6.1 |
+| 警告 | `#EDB13A` | 9.5 / 8.6 / 6.2 |
+| 4xx | `#EE8C48` | 7.3 / 6.7 / 5.1 |
+| 錯誤 | `#F07676` | 6.5 / 6.0 / 4.7 |
+| 資訊 | `#62A8EC` | 7.2 / 6.6 / 5.0 |
+
+  選中分頁為 teal 實底配深色字 `#13161B`（7.1:1），不用白字。
+
+* **樣式對照**：
+
+| 元素 | 對方 | 我方現況 | 改為 |
+|:---|:---|:---|:---|
+| 標頭 | 圖示塊、標題、狀態列「Monitoring: FPS · Memory」 | 純標題 | 加圖示塊與「Capturing: Errors · Lifecycle · Performance」。Console 沒有某類事件時，能分辨是「沒發生」還是「沒開啟擷取」 |
+| 分頁 | 圖示加文字，選中為實底 | 純文字加底線 | 圖示加文字、實底；保留錯誤數 badge |
+| Log 列 | 左側等級色條、等級字母標籤、淡底 | 整段文字染成等級色 | 左側 3px 色條加淡底，內文用主文字色 |
+| Network 列 | method 標籤、狀態碼標籤、右側耗時、1px 邊框卡片 | method 標籤加一行副標 | 狀態碼獨立成標籤，耗時靠右，保留 🐢 SLOW |
+| 數值 | 小標籤在上、彩色大字在下 | 無 | 新增共用 `StatTile`，§P47、§P48 使用，日後 §P18 可沿用 |
+| 搜尋框、篩選 chip | 深底 1px 邊框 | Material 預設 | 由 `ThemeData` 的元件主題統一處理 |
+
+* **不借**：
+  - 92% × 88% 的浮動面板：手機上浪費空間，且對方因此踩到浮層疊放問題（§Z5）。維持全螢幕 route。
+  - FAB 吸邊動畫：對方為此用了 416 行並出過監聽器洩漏。
+  - 淺色版本：固定深色一套就好，有人要求再加。
+* **🔴 不可破壞的行為**：
+  1. **`customTab` 必須維持宿主主題**。它是宿主提供的 widget，被套上深色主題會變樣。做法：在注入點先取 `Theme.of(context)`，再用它包住 `customTab`。
+  2. `pushInspectorRoute` 注入時要多包一層 `Builder`，否則傳給 `builder` 的 context 仍在主題之上。
+  3. Console 跳轉以固定列高 `_kApproxRowHeight = 72` 估算位置，改列樣式後要重新量測，否則 §D1／§P50 會跳錯位置。
+  4. `layout_inspect/` 的框線與標尺畫在宿主畫面上，沿用原色 token，不跟著換。
+* **分兩步**：**49a** 色票、`ThemeData`、兩個注入點、`customTab` 隔離；**49b** 標頭、分頁、各列樣式與空狀態。49a 完成後新分頁才動工，避免同一畫面做兩次樣式。
+* **寫入路徑**：
+  - 49a：`lib/src/ui/theme/`（新增 `inspector_theme.dart`，`theme_color.dart` 依現有命名慣例加新 token）、`dashboard_modal.dart`、`inspector_route_names.dart`。
+  - 49b：`ui/dashboard/tabs/` 各檔、`ui/widgets/`、`log_level_color_extension.dart`。
+  - 測試：更新斷言舊色值的 `network_detail_view_test.dart`（`statusColor`）與 `table_rows_view_test.dart`（`color9E9E9E`）。
+  - 收尾：重拍 `doc/screenshots/` 12 張與 `website/public/screenshots/` 對應的 12 張。
+* **驗收**：
+  1. Widget test：宿主分別為淺色與深色時，儀表板與詳情頁背景相同，`customTab` 內的 `Theme.of` 仍等於宿主主題。
+  2. 單測逐一計算色票對比度，全部 ≥ 4.5:1，避免日後改色退化。
+  3. 系統字體放大到 2.0 倍時，標頭與分頁不溢位。
+* **Effort**：49a low、49b medium ｜ **排查價值**：⭐⭐⭐
+
+### §P50 效能數據接回因果鏈 (Metrics ↔ Timeline) — 待辦
+
+> **痛點**：單獨一頁圖表就是本專案一直拒絕的「切斷前後文的點查詢」。看到 14:31 掉到 20 FPS，下一個問題必然是「那時發生了什麼」。
+
+* **圖表跳時間軸**：點圖上任一時刻，切到 Console、清掉過濾，捲到「不晚於該時刻的最近一筆事件」。重用 `console_tab.dart` 既有的 `_jumpToEntry`；時間軸已是由新到舊排序，找第一筆 `!e.timestamp.isAfter(target)` 即可。
+* **診斷報告**：表頭加兩列，旗標關閉時整列不輸出。
+
+  ```text
+  | Frame rate (last 60s) | 57.8 fps · 3.1% jank · worst 212 ms |
+  | Process RSS           | 312 MB (peak 405 MB)                |
+  ```
+
+* **不做**：在圖上預先標出「可能相關」的事件。這是 §D3／§P2 的共通判準：不替排查者決定什麼跟問題有關。
+* **寫入路徑**：`performance_tab.dart`、`console_tab.dart`、`dashboard_modal.dart`、`lib/src/utils/diagnostic_report.dart`。
+* **驗收**：Widget test 驗證點圖後 Console 為未過濾狀態且目標列可見；時間軸為空或目標早於所有事件時不拋錯。
+* **Effort**：low~medium ｜ **排查價值**：⭐⭐⭐⭐⭐（少了這項，§P47／§P48 不符合專案核心設計哲學）
+
+### §P51 Dart Heap 用量 (Dart Heap Usage) — 待辦
+
+> **痛點**：RSS 一直上升時，分不出是 Dart 物件累積，還是圖片與原生記憶體。兩者的排查方向完全不同。
+
+* **來源**：使用者 2026-12-26 裁決「對方有做就做」。對方的 Memory 頁有 Dart Heap 卡片、趨勢線與手動 GC。
+* **怎麼判讀**：RSS 與 heap 一起上升，查 Dart 物件；只有 RSS 上升，查圖片與原生端。按 GC 後 heap 掉回去的部分是尚未回收的垃圾，留下的才是仍被持有的物件。
+* **對方的做法與我方的調整**（以 Dart 3.13.7 在 macOS 上實測）：
+
+| 面向 | 對方 v2.4.0 | 我方 |
+|:---|:---|:---|
+| 連線 | HTTP 分支直接檢查 `data['type']`，但實際回應包在 `result` 裡，永遠不符，最後都落到常駐 WebSocket | 單次 HTTP GET 並拆開 `result`，不維持 WebSocket。重用同一個 `HttpClient`，p50 0.4ms、p95 0.6ms |
+| `flutter run` 時 | README 自述可能顯示 `VM: OFF`：`Service.getInfo()` 回傳的是開發機上 DDS 的位址，裝置連不到 | 建立 `FlutterInspector` 時就取得並保存 URI。實測 DDS 接手後，原位址的 HTTP 仍可用，WebSocket 則會被關閉 |
+| 取樣 | 500ms Timer，連線失敗每秒重試，最多 5 次 | 跟著 §P47 的取樣器，每秒最多一次；連續失敗 5 次就停用到下次啟動 |
+| 新生代／老生代 | 有卡片，但 `getMemoryUsage` 只回傳 `heapUsage`、`heapCapacity`、`externalUsage`，讀不到的欄位會補 0 | 不做，沒有資料來源 |
+| 手動 GC | 有，呼叫 `_collectAllGarbage` | 有，同一個 RPC。它是私有方法，失敗時顯示「無法觸發 GC」 |
+
+* **實作約束**：
+  - 用 `HttpOverrides.runWithHttpOverrides(HttpClient.new, …)` 建立連線，否則開啟 `captureHttpClient` 時，每秒的 heap 請求會被錄進 Network 洗版。已實測可繞過全域 override。另設 `findProxy` 為 `DIRECT`。
+  - URI 帶有驗證碼，不寫進 log、診斷報告或畫面。
+  - 只呼叫 `Service.getInfo()`，不用 `controlWebServer` 主動開啟服務。
+  - 樣本等 heap 回應後才存入，時間戳用取樣當下；逾時 500ms 則 `heapUsedBytes` 填 `null`。前一個請求未回來時不發下一個。
+  - 不新增 `vm_service` 相依。
+* **可用範圍**：debug 與 profile。release 顯示「Release build 沒有 VM Service」，Web 顯示「此平台不支援」，都不填 0。
+* **與 §P46（PR #275）的關係**：方向相反，互不依賴。§P46 讓開發機讀 App，本項讓 App 讀自己。
+* **寫入路徑**：`lib/src/utils/dart_heap.dart`、`dart_heap_io.dart`、`dart_heap_web.dart`（新）、`performance_sample.dart`、`performance_sampler.dart`、`performance_tab.dart`。
+* **驗收**：
+  1. 解析測試使用真實回應：`{"jsonrpc":"2.0","result":{"type":"MemoryUsage","heapUsage":10697760,"heapCapacity":12140544,"externalUsage":80},"id":""}`。
+  2. 開啟 `captureHttpClient` 時，Network 不出現 heap 讀取的請求。
+  3. 旗標開啟時，`flutter run`、`flutter attach` 與 DevTools 仍可正常連線。
+  4. `pana` 仍為 `is:wasm-ready`。
+* **Effort**：medium ｜ **排查價值**：⭐⭐⭐⭐
+
+### 10.4 實測閘門（§P47／§P48／§P51 動工第一步）
+
+以丟棄式 probe 在實機量測，結果寫回本節；probe 不 commit。
+
+| # | 要確認的事 | 通過條件 | 不通過時 |
+|:---:|:---|:---|:---|
+| G1 | app 沙箱內能讀 `/proc/self/status`；iOS 實機的 `currentRss` 有合理值 | Android 讀到 `RssAnon` 與 `VmSwap`；iOS 大於 0 | Android 只顯示 RSS；iOS 只留 Image cache |
+| G2 | 單次記憶體取樣成本 | debug 實機 < 1ms。macOS 桌面上 `currentRss` 實測平均 0.7µs，手機與 `/proc` 解析未量 | 取樣間隔由 1 秒拉長到 5 秒 |
+| G3 | 開啟旗標後，靜止畫面 30 秒 | 不新增樣本，不因取樣器多產生任何一幀 | 設計有誤，回頭檢查是否觸發重建 |
+| G4 | FPS 準確度：profile build 連續動畫 60 秒，與 DevTools 對照 | 相差 ≤ 2 FPS | 調整 100ms 閒置門檻後重測 |
+| G5 | Android 與 iOS 實機以 `flutter run` 啟動，DDS 接手後，保存的 URI 仍可讀 heap；`flutter attach` 不受影響。目前只在 macOS 以 Dart CLI 加 `dart development-service` 驗證過，`flutter run` 與手機都未測 | 連續 60 秒讀取成功，DevTools 正常 | 顯示「連線除錯時無法讀取，請直接從裝置開啟 App」；若會干擾 attach，整項撤回 |
+
+### 10.5 開發順序
+
+| 順序 | PR | 內容 | 依賴 | Effort |
+|:---:|:---|:---|:---|:---:|
+| 1 | §Z1-14 | 儀表板重複開啟防護（`_dashboardOpen`），先寫 widget test 重現 | — | low |
+| 2 | §P49a | 主題基礎與 `customTab` 隔離 | — | low |
+| 3 | §P47 | 取樣器、Performance 分頁、FPS 區塊；動工前先過 G1 ~ G4 | 1、2 | medium |
+| 4 | §P48 | 記憶體與 Image cache 區塊 | 3 | medium |
+| 5 | §P50 | 圖表跳時間軸、報告表頭 | 3、4 | low~medium |
+| 6 | §P51 | Dart heap 區塊與手動 GC；動工前先過 G5 | 4 | medium |
+| 7 | §P49b | 既有各頁的列樣式、標頭、重拍截圖 | 2 | medium |
+
+* 1 與 2 互不相依，可並行。7 只依賴 2，可與 3 ~ 6 並行；兩邊都會動 `console_tab.dart`，後合併的一方要重新確認 `_kApproxRowHeight`。
+* 3、4、5 應在**同一個版本**發布。只有圖表、不能跳回時間軸的中間狀態不單獨發版。6 可以晚一版，G5 沒過也不擋前面的項目。
+* 全部為向後相容的新增，走 minor 版號。§P49 會改變所有使用者看到的外觀，CHANGELOG 要寫明，並說明 `customTab` 不受影響。
+
+**實作 PR 必須同步的規則文件**（本次只改本文件）：
+
+| 文件 | 要改的內容 | 隨哪個 PR |
+|:---|:---|:---:|
+| `CLAUDE.md` §2 不變式 #1、#3 | 加入「取樣型」：不進時間軸、不觸發 `revision` | §P47 |
+| `docs/architecture/` 的 overview、data-flow、file-reference | 新增取樣流程與檔案 | §P47、§P48 |
+| `README.md`、`README.zh-TW.md` | 新旗標、平台支援表、RSS 與系統終止依據不同的說明、Dart heap 只在 debug／profile 可用 | §P47、§P48、§P51 |
+| `best_practices.md` | 同步不變式，避免 review bot 以舊規則擋下 | §P47 |
+
+### 10.6 已裁決的取捨（2026-12-26）
+
+判準由使用者指定：zero_inspector_kit 有做就做。
+
+| 項目 | 對方 v2.4.0 | 裁決 |
+|:---|:---|:---|
+| Dart heap | 有：用量卡片、趨勢線、手動 GC | ✅ 納入 §P51，連線方式改寫 |
+| 操作 App 時常駐畫面的 FPS 浮層 | 沒有：FPS 只顯示在面板的 FPS 分頁。`floating_button.dart` 註解明寫「悬浮球保持纯粹，不叠加任何监控角标」，面板標頭也只列出哪些監控開著，不顯示數字 | ❌ 不做，以儀表板回看最近 300 筆樣本為準 |
