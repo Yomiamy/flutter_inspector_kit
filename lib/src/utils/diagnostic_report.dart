@@ -97,7 +97,7 @@ String buildDiagnosticReport({
   if (errorsOnly) {
     // errorsOnly now filters the whole stream, not just logs: keep error/warning
     // logs and failed network calls; nav/db carry no error signal, so drop them.
-    stream = stream.where(_isError);
+    stream = stream.where(isErrorEntry);
   }
 
   final visibleTimeline = stream.toList()
@@ -171,7 +171,7 @@ String buildDiagnosticReport({
 /// producible for any log content.
 String _encodeDbPayload(Object payload) {
   try {
-    return const JsonEncoder.withIndent('  ', _toEncodable).convert(payload);
+    return const JsonEncoder.withIndent('  ', jsonToEncodable).convert(payload);
   } on JsonUnsupportedObjectError {
     // Cycles (incl. via toJson, wrapped by the SDK), a toJson result that is
     // still not encodable, or a throwing toString — nothing safe to print.
@@ -179,9 +179,9 @@ String _encodeDbPayload(Object payload) {
   }
 }
 
-// Keeps JsonEncoder's default `toJson()` behaviour; only objects without a
-// usable `toJson()` fall back to `toString()` instead of aborting the report.
-Object? _toEncodable(Object? o) {
+/// Fallback converter for [JsonEncoder]: keeps default `toJson()` behaviour
+/// and degrades objects without a usable `toJson()` to `toString()`.
+Object? jsonToEncodable(Object? o) {
   try {
     return (o as dynamic).toJson();
   } catch (_) {
@@ -233,7 +233,7 @@ String _fenced(String body) {
 
 /// Whether [e] carries an error signal, for the errors-only timeline filter.
 /// Only logs and network calls can; nav/db events are never "errors".
-bool _isError(TimestampedEntry e) {
+bool isErrorEntry(TimestampedEntry e) {
   if (e is LogEntry) {
     return e.level == LogLevel.error || e.level == LogLevel.warning;
   }

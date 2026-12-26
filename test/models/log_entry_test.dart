@@ -87,5 +87,31 @@ void main() {
       );
       expect(entry.displayTime, '09:05:03.007');
     });
+
+    group('id', () {
+      test('generates monotonically increasing log_<seq> ids', () {
+        final a = LogEntry(message: 'a', timestamp: fixedTime);
+        final b = LogEntry(message: 'b', timestamp: fixedTime);
+        expect(a.id, matches(RegExp(r'^log_\d+$')));
+        expect(b.id, matches(RegExp(r'^log_\d+$')));
+        final seqA = int.parse(a.id.split('_').last);
+        final seqB = int.parse(b.id.split('_').last);
+        expect(seqB, greaterThan(seqA));
+      });
+
+      test('copyWith inherits original id', () {
+        final original = LogEntry(message: 'a', timestamp: fixedTime);
+        final copy = original.copyWith(message: 'b');
+        expect(copy.id, original.id);
+      });
+
+      test('excluded from operator == and hashCode', () {
+        final a = LogEntry(message: 'same', timestamp: fixedTime);
+        final b = LogEntry(message: 'same', timestamp: fixedTime);
+        expect(a.id, isNot(b.id));
+        expect(a, equals(b));
+        expect(a.hashCode, b.hashCode);
+      });
+    });
   });
 }

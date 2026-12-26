@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'entry_id.dart';
 import 'log_level.dart';
 import 'timestamped_entry.dart';
 
@@ -14,7 +15,25 @@ class LogEntry implements TimestampedEntry {
     this.data,
     this.activeRoute,
     DateTime? timestamp,
-  }) : timestamp = timestamp ?? DateTime.now();
+  }) : id = nextEntryId(TimelineSource.log),
+       timestamp = timestamp ?? DateTime.now();
+
+  const LogEntry._({
+    required this.id,
+    required this.message,
+    required this.level,
+    required this.timestamp,
+    this.stackTrace,
+    this.data,
+    this.activeRoute,
+  });
+
+  /// Process-local identifier assigned when this entry is created.
+  ///
+  /// The prefix is an internal routing detail — callers must not parse it.
+  /// Valid only within a single app lifecycle (resets across restarts).
+  /// Deliberately excluded from [operator ==] and [hashCode].
+  final String id;
 
   /// When the log was recorded.
   @override
@@ -44,7 +63,8 @@ class LogEntry implements TimestampedEntry {
     Map<String, dynamic>? data,
     String? activeRoute,
   }) {
-    return LogEntry(
+    return LogEntry._(
+      id: id,
       timestamp: timestamp ?? this.timestamp,
       level: level ?? this.level,
       message: message ?? this.message,

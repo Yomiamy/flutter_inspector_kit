@@ -41,11 +41,15 @@ class RingBuffer<T> {
     onMutate?.call();
   }
 
-  /// Replaces the first occurrence of [oldItem] (by `==`) with [newItem],
-  /// keeping its position. Returns `false` when [oldItem] is no longer
-  /// buffered (e.g. already evicted).
+  /// Replaces [oldItem] with [newItem], keeping its position. Returns `false`
+  /// when [oldItem] is no longer buffered (e.g. already evicted).
+  ///
+  /// The very instance is preferred; only if it is absent does the first `==`
+  /// match win. Two equal-but-distinct items (e.g. network entries that differ
+  /// only by `id`) therefore never swap slots.
   bool replace(T oldItem, T newItem) {
-    final index = _items.indexOf(oldItem);
+    var index = _items.indexWhere((e) => identical(e, oldItem));
+    if (index < 0) index = _items.indexOf(oldItem);
     if (index < 0) return false;
     _items[index] = newItem;
     _cachedItems = null;

@@ -2,6 +2,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_inspector_kit/src/core/ring_buffer.dart';
+import 'package:flutter_inspector_kit/src/models/database_entry.dart';
+import 'package:flutter_inspector_kit/src/models/database_operation.dart';
+import 'package:flutter_inspector_kit/src/models/log_entry.dart';
+import 'package:flutter_inspector_kit/src/models/navigator_action.dart';
+import 'package:flutter_inspector_kit/src/models/navigator_entry.dart';
 import 'package:flutter_inspector_kit/src/models/network_entry.dart';
 import 'package:flutter_inspector_kit/src/models/network_origin.dart';
 import 'package:flutter_inspector_kit/src/models/timestamped_entry.dart';
@@ -718,6 +724,107 @@ void main() {
         );
         expect(base, isNot(equals(webview)));
         expect(base, equals(base.copyWith()));
+      });
+    });
+
+    group('id', () {
+      test('generates globally monotonically increasing ids across models', () {
+        final log = LogEntry(message: 'm', timestamp: fixedTime);
+        final net = NetworkEntry(
+          method: 'GET',
+          url: 'https://x',
+          timestamp: fixedTime,
+        );
+        final nav = NavigatorEntry(
+          action: NavigatorAction.push,
+          routeName: '/x',
+          timestamp: fixedTime,
+        );
+        final db = DatabaseEntry(
+          operation: DatabaseOperation.query,
+          tableName: 't',
+          timestamp: fixedTime,
+        );
+
+        expect(log.id, matches(RegExp(r'^log_\d+$')));
+        expect(net.id, matches(RegExp(r'^network_\d+$')));
+        expect(nav.id, matches(RegExp(r'^nav_\d+$')));
+        expect(db.id, matches(RegExp(r'^db_\d+$')));
+
+        int seq(String id) => int.parse(id.split('_').last);
+        expect(seq(net.id), greaterThan(seq(log.id)));
+        expect(seq(nav.id), greaterThan(seq(net.id)));
+        expect(seq(db.id), greaterThan(seq(nav.id)));
+      });
+
+      test('copyWith inherits id and preserves sourceDio WeakReference', () {
+        final dio = Dio();
+        final pending = NetworkEntry(
+          method: 'GET',
+          url: 'https://x',
+          sourceDio: dio,
+          responseImageBytes: Uint8List.fromList([1, 2, 3]),
+          timestamp: fixedTime,
+        );
+        final completed = pending.copyWith(
+          statusCode: 200,
+          isComplete: true,
+          clearResponseImageBytes: true,
+        );
+        expect(completed.id, pending.id);
+        expect(completed.sourceDio?.target, same(dio));
+        expect(completed.responseImageBytes, isNull);
+      });
+
+      test(
+        'excluded from == / hashCode and preserved across RingBuffer.replace',
+        () {
+          final pending = NetworkEntry(
+            method: 'GET',
+            url: 'https://x',
+            timestamp: fixedTime,
+          );
+          final identicalCopy = NetworkEntry(
+            method: 'GET',
+            url: 'https://x',
+            timestamp: fixedTime,
+          );
+          expect(pending.id, isNot(identicalCopy.id));
+          expect(pending, equals(identicalCopy));
+          expect(pending.hashCode, identicalCopy.hashCode);
+
+          final buffer = RingBuffer<NetworkEntry>(10)..add(pending);
+          final completed = pending.copyWith(statusCode: 200, isComplete: true);
+          expect(buffer.replace(pending, completed), isTrue);
+          expect(buffer.items.single.isComplete, isTrue);
+          expect(buffer.items.single.id, pending.id);
+        },
+      );
+
+      test('replace targets the exact instance among == entries', () {
+        final a = NetworkEntry(
+          method: 'GET',
+          url: 'https://x',
+          timestamp: fixedTime,
+        );
+        final b = NetworkEntry(
+          method: 'GET',
+          url: 'https://x',
+          timestamp: fixedTime,
+        );
+        expect(a, equals(b));
+
+        final buffer = RingBuffer<NetworkEntry>(10)
+          ..add(a)
+          ..add(b);
+        final completedB = b.copyWith(statusCode: 200, isComplete: true);
+        expect(buffer.replace(b, completedB), isTrue);
+
+        // Oldest-first: a untouched, b completed — ids stay unique.
+        final byId = {for (final e in buffer.items) e.id: e};
+        expect(byId.keys, unorderedEquals([a.id, b.id]));
+        expect(byId[a.id]!.isComplete, isFalse);
+        expect(byId[b.id]!.isComplete, isTrue);
       });
     });
   });

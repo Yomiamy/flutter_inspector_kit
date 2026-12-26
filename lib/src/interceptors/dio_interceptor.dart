@@ -110,11 +110,58 @@ class FlutterInspectorDioInterceptor extends Interceptor {
     handler.next(options);
   }
 
+  NetworkEntry _buildCompletedEntry({
+    required NetworkEntry? pending,
+    required RequestOptions requestOptions,
+    required int? statusCode,
+    required Duration? duration,
+    required Map<String, dynamic>? responseHeaders,
+    required dynamic responseData,
+    required DateTime? timestamp,
+    String? error,
+    DioExceptionType? errorType,
+    String? errorStackTrace,
+  }) {
+    final method = requestOptions.method;
+    final url = requestOptions.uri.toString();
+    // Deriving from pending keeps its id; a fresh base (no pending stashed)
+    // mints a new one. copyWith treats null as "keep", which is a no-op on a
+    // fresh base, so both paths share one field list.
+    final base = pending ?? NetworkEntry(method: method, url: url);
+    final requestBody = _stringifyData(requestOptions.data);
+    final requestBodyLength = _byteLength(requestOptions.data);
+    return base.copyWith(
+      method: method,
+      url: url,
+      statusCode: statusCode,
+      duration: duration,
+      requestHeaders: requestOptions.headers,
+      requestBody: requestBody,
+      requestBodyLength: requestBodyLength,
+      // A body a later interceptor removed or retyped must not keep the
+      // value captured in onRequest.
+      clearRequestBody: requestBody == null,
+      clearRequestBodyLength: requestBodyLength == null,
+      responseHeaders: responseHeaders,
+      responseBody: _stringifyData(responseData),
+      responseBodyLength: _byteLength(responseData),
+      responseImageBytes: _imageBytes(responseData),
+      error: error,
+      errorType: errorType,
+      errorStackTrace: errorStackTrace,
+      isComplete: true,
+      timestamp: timestamp,
+      sourceDio: sourceDio,
+      isReplay: requestOptions.extra['_inspector_is_replay'] == true,
+    );
+  }
+
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
     // Declared outside try so the recovery path reuses them instead of re-reading.
     NetworkEntry? pending;
     Duration? duration;
+    var logNetworkCalled = false;
     try {
       final token = response.requestOptions.headers.remove(kDioMarkerHeader);
       if (token != null) {
@@ -133,32 +180,25 @@ class FlutterInspectorDioInterceptor extends Interceptor {
           ? DateTime.now().difference(startTime)
           : null;
       pending =
-          response.requestOptions.extra['_inspector_pending_entry']
+          response.requestOptions.extra.remove('_inspector_pending_entry')
               as NetworkEntry?;
 
-      final entry = NetworkEntry(
-        method: response.requestOptions.method,
-        url: response.requestOptions.uri.toString(),
+      final entry = _buildCompletedEntry(
+        pending: pending,
+        requestOptions: response.requestOptions,
         statusCode: response.statusCode,
         duration: duration,
-        requestHeaders: response.requestOptions.headers,
-        requestBody: _stringifyData(response.requestOptions.data),
-        requestBodyLength: _byteLength(response.requestOptions.data),
         responseHeaders: response.headers.map.map(
           (k, v) => MapEntry(k, v.join(',')),
         ),
-        responseBody: _stringifyData(response.data),
-        responseBodyLength: _byteLength(response.data),
-        responseImageBytes: _imageBytes(response.data),
-        isComplete: true,
+        responseData: response.data,
         timestamp: startTime,
-        sourceDio: sourceDio,
-        isReplay: response.requestOptions.extra['_inspector_is_replay'] == true,
       );
+      logNetworkCalled = true;
       _inspector.logNetwork(entry, replaces: pending);
     } on Object catch (e, st) {
       try {
-        if (pending != null) {
+        if (pending != null && !logNetworkCalled) {
           _inspector.logNetwork(
             pending.copyWith(
               statusCode: response.statusCode,
@@ -185,6 +225,7 @@ class FlutterInspectorDioInterceptor extends Interceptor {
     // Declared outside try so the recovery path reuses them instead of re-reading.
     NetworkEntry? pending;
     Duration? duration;
+    var logNetworkCalled = false;
     try {
       final token = err.requestOptions.headers.remove(kDioMarkerHeader);
       if (token != null) liveDioMarkers.remove(token);
@@ -194,34 +235,28 @@ class FlutterInspectorDioInterceptor extends Interceptor {
           ? DateTime.now().difference(startTime)
           : null;
       pending =
-          err.requestOptions.extra['_inspector_pending_entry'] as NetworkEntry?;
+          err.requestOptions.extra.remove('_inspector_pending_entry')
+              as NetworkEntry?;
 
-      final entry = NetworkEntry(
-        method: err.requestOptions.method,
-        url: err.requestOptions.uri.toString(),
+      final entry = _buildCompletedEntry(
+        pending: pending,
+        requestOptions: err.requestOptions,
         statusCode: err.response?.statusCode,
         duration: duration,
-        requestHeaders: err.requestOptions.headers,
-        requestBody: _stringifyData(err.requestOptions.data),
-        requestBodyLength: _byteLength(err.requestOptions.data),
         responseHeaders: err.response?.headers.map.map(
           (k, v) => MapEntry(k, v.join(',')),
         ),
-        responseBody: _stringifyData(err.response?.data),
-        responseBodyLength: _byteLength(err.response?.data),
-        responseImageBytes: _imageBytes(err.response?.data),
+        responseData: err.response?.data,
+        timestamp: startTime,
         error: err.toString(),
         errorType: err.type,
         errorStackTrace: err.stackTrace.toString(),
-        isComplete: true,
-        timestamp: startTime,
-        sourceDio: sourceDio,
-        isReplay: err.requestOptions.extra['_inspector_is_replay'] == true,
       );
+      logNetworkCalled = true;
       _inspector.logNetwork(entry, replaces: pending);
     } on Object catch (e, st) {
       try {
-        if (pending != null) {
+        if (pending != null && !logNetworkCalled) {
           _inspector.logNetwork(
             pending.copyWith(
               statusCode: err.response?.statusCode,

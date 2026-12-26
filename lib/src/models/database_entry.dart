@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'database_operation.dart';
+import 'entry_id.dart';
 import 'timestamped_entry.dart';
 
 /// An immutable record of a database operation, displayed in the Database tab.
@@ -14,7 +15,25 @@ class DatabaseEntry implements TimestampedEntry {
     this.affectedRows,
     this.activeRoute,
     DateTime? timestamp,
-  }) : timestamp = timestamp ?? DateTime.now();
+  }) : id = nextEntryId(TimelineSource.db),
+       timestamp = timestamp ?? DateTime.now();
+
+  const DatabaseEntry._({
+    required this.id,
+    required this.operation,
+    required this.tableName,
+    required this.timestamp,
+    this.data,
+    this.affectedRows,
+    this.activeRoute,
+  });
+
+  /// Process-local identifier assigned when this entry is created.
+  ///
+  /// The prefix is an internal routing detail — callers must not parse it.
+  /// Valid only within a single app lifecycle (resets across restarts).
+  /// Deliberately excluded from [operator ==] and [hashCode].
+  final String id;
 
   /// When the operation was recorded.
   @override
@@ -49,7 +68,8 @@ class DatabaseEntry implements TimestampedEntry {
     int? affectedRows,
     String? activeRoute,
   }) {
-    return DatabaseEntry(
+    return DatabaseEntry._(
+      id: id,
       timestamp: timestamp ?? this.timestamp,
       operation: operation ?? this.operation,
       tableName: tableName ?? this.tableName,

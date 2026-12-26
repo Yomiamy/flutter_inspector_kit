@@ -24,6 +24,7 @@ import 'inspector_registry.dart';
 import 'lifecycle_handler.dart';
 import 'performance_handler.dart';
 import 'uncaught_error_handler.dart';
+import 'vm_service_extensions.dart';
 import '../version.dart';
 
 /// The core entry point for the Flutter Inspector.
@@ -436,6 +437,7 @@ class FlutterInspector {
     }
     // Last: `this` escapes to the layer, so every field must be assigned first.
     if (captureHttpClient) installHttpClientCapture(this);
+    bindVmServiceExtensions(this);
   }
 
   /// Crash notifier. Assigned synchronously (before `init()` is awaited) so
@@ -507,15 +509,19 @@ class FlutterInspector {
   /// Mounts the FAB overlay onto the screen.
   void attach({required BuildContext context, bool visible = true}) {
     _overlayManager.attach(context: context, visible: visible);
+    bindVmServiceExtensions(this);
   }
 
   /// Removes the FAB overlay, the lifecycle observer when
   /// [captureLifecycleEvents] is enabled, and the performance callback when
-  /// [capturePerformance] is enabled.
+  /// [capturePerformance] is enabled. Also stops this instance from answering
+  /// the `ext.flutter_inspector.*` VM Service extensions until [attach] is
+  /// called again.
   void detach() {
     _overlayManager.detach();
     _lifecycleHandler.detach();
     _performanceHandler.detach();
+    unbindVmServiceExtensions(this);
   }
 
   /// Marks that a self-induced reassemble (e.g. toggling debug layout boundaries)
@@ -560,7 +566,8 @@ class FlutterInspector {
   ///
   /// Pass the entry returned for the pending request as [replaces] when
   /// logging its completed counterpart, so the pending entry is updated in
-  /// place instead of producing a duplicate list item.
+  /// place instead of producing a duplicate list item. Derive the completed
+  /// entry via `pending.copyWith(...)` to preserve the same [NetworkEntry.id].
   ///
   /// The route anchor is stamped here rather than at each interceptor hook, so
   /// the three hooks (`onRequest`/`onResponse`/`onError`) cannot drift apart.
