@@ -2,7 +2,7 @@
 
 > **狀態**：📝 **STAGE 0a 規格草案（待確認）**（2026-12-21）
 >
-> **來源**：[2026-12-07-features-brainstorm.md](../brainstorm/2026-12-07-features-brainstorm.md) §P46，重用 [2026-09-15-agent-analysis-bridge.md](2026-09-15-agent-analysis-bridge.md)（§P27）之 §4–§5 查詢語義與 Entry ID 設計。
+> **來源**：[2026-12-26-features-brainstorm.md](../brainstorm/2026-12-26-features-brainstorm.md) §P46，重用 [2026-09-15-agent-analysis-bridge.md](2026-09-15-agent-analysis-bridge.md)（§P27）之 §4–§5 查詢語義與 Entry ID 設計。
 >
 > **前身與分工**：
 > - `§P26`（Agent 交接提示）覆蓋「單筆事件 → 人工貼給 AI agent」。
