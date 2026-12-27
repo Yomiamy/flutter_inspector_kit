@@ -27,19 +27,33 @@ class DashboardModal extends StatelessWidget {
   /// Navigator (2), Database (3).
   final int initialIndex;
 
+  /// Builds the dialog route for the dashboard modal.
+  ///
+  /// Matches [showGeneralDialog]'s defaults (`barrierDismissible: false`,
+  /// `barrierColor: Color(0x80000000)`, `transitionDuration: 200ms`).
+  static RawDialogRoute<void> createRoute(
+    FlutterInspector inspector, {
+    int initialIndex = 0,
+  }) {
+    return RawDialogRoute<void>(
+      barrierDismissible: false,
+      settings: const RouteSettings(name: kInspectorDashboardRoute),
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return DashboardModal(inspector: inspector, initialIndex: initialIndex);
+      },
+    );
+  }
+
   /// Displays the dashboard modal.
   static void show(
     BuildContext context,
     FlutterInspector inspector, {
     int initialIndex = 0,
   }) {
-    showGeneralDialog(
-      context: context,
-      routeSettings: const RouteSettings(name: kInspectorDashboardRoute),
-      pageBuilder: (context, animation, secondaryAnimation) {
-        return DashboardModal(inspector: inspector, initialIndex: initialIndex);
-      },
-    );
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push<void>(createRoute(inspector, initialIndex: initialIndex));
   }
 
   @override
