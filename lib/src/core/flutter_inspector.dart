@@ -255,6 +255,7 @@ class FlutterInspector {
   final List<DatabaseBrowserSource> _customDatabaseSources = [];
   final List<KeyValueBrowserSource> _keyValueSources = [];
   late final InspectorOverlayManager _overlayManager;
+  WeakReference<Route<void>>? _activeDashboardRoute;
   final Set<TimestampedEntry> _bookmarkedEntries = <TimestampedEntry>{};
 
   /// Unmodifiable view of currently bookmarked entries.
@@ -626,6 +627,12 @@ class FlutterInspector {
     return stack.first.routeLabel;
   }
 
+  /// Whether the dashboard modal route is currently active on a navigator.
+  ///
+  /// Single internal source of truth shared between re-entry guarding and
+  /// future performance sampling (§P47).
+  bool get _isDashboardOpen => _activeDashboardRoute?.target?.isActive == true;
+
   /// Opens the full-screen dashboard modal.
   ///
   /// [initialIndex] selects the starting tab: Console (0), Network (1),
@@ -633,11 +640,15 @@ class FlutterInspector {
   /// the indices above never shift: Storage (when [keyValueSources] is not
   /// empty), then a custom tab (when one is provided).
   void openDashboard({int initialIndex = 0}) {
+    if (_isDashboardOpen) return;
     // navigatorKey is required, but its context is only mounted once the app
     // has built its Navigator — a call before first frame is still a no-op.
     final context = navigatorKey.currentContext;
     if (context == null) return;
-    DashboardModal.show(context, this, initialIndex: initialIndex);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DashboardModal.createRoute(this, initialIndex: initialIndex);
+    _activeDashboardRoute = WeakReference(route);
+    navigator.push<void>(route);
   }
 
   /// Clears all console logs.
