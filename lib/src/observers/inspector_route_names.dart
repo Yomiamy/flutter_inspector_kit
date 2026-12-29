@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../ui/theme/inspector_theme.dart';
+
 // Route names for the inspector's own UI. The observer filters on this
 // prefix so inspector navigation never lands in the host app's Navigator
 // history. Producers (dashboard UI) and the consumer (the observer) must
@@ -57,7 +59,10 @@ void pushInspectorRoute(
   Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
       settings: RouteSettings(name: name),
-      builder: builder,
+      builder: (_) => Theme(
+        data: InspectorTheme.dark,
+        child: Builder(builder: builder),
+      ),
     ),
   );
 }
