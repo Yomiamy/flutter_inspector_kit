@@ -375,6 +375,76 @@ void main() {
     );
 
     testWidgets(
+      'FlutterInspector.openDashboard preserves live MaterialApp theme updates '
+      'for customTab while keeping built-in tabs dark',
+      (tester) async {
+        final hostThemeNotifier = ValueNotifier<ThemeData>(
+          _Data.customLightHostTheme,
+        );
+        addTearDown(hostThemeNotifier.dispose);
+
+        final navigatorKey = GlobalKey<NavigatorState>();
+        final inspector = FlutterInspector(
+          navigatorKey: navigatorKey,
+          customTab: const Text(_Data.customBodyText),
+          customTabTitle: _Data.customTabTitle,
+        );
+
+        await tester.pumpWidget(
+          ValueListenableBuilder<ThemeData>(
+            valueListenable: hostThemeNotifier,
+            builder: (context, theme, _) => MaterialApp(
+              navigatorKey: navigatorKey,
+              theme: theme,
+              home: const Scaffold(body: SizedBox.shrink()),
+            ),
+          ),
+        );
+
+        void expectCustomTabTheme(ThemeData expected) {
+          final customTheme = Theme.of(
+            tester.element(find.text(_Data.customBodyText)),
+          );
+          expect(customTheme.brightness, expected.brightness);
+          expect(
+            customTheme.scaffoldBackgroundColor,
+            expected.scaffoldBackgroundColor,
+          );
+          expect(customTheme.colorScheme.primary, expected.colorScheme.primary);
+          final wrappingMaterial = tester.widget<Material>(
+            find
+                .ancestor(
+                  of: find.text(_Data.customBodyText),
+                  matching: find.byType(Material),
+                )
+                .first,
+          );
+          expect(wrappingMaterial.color, expected.scaffoldBackgroundColor);
+        }
+
+        inspector.openDashboard();
+        await tester.pumpAndSettle();
+
+        // Built-in tab must use InspectorTheme.dark under light host.
+        _expectInspectorDark(Theme.of(tester.element(find.byType(ConsoleTab))));
+
+        await tester.tap(find.text(_Data.customTabTitle));
+        await tester.pumpAndSettle();
+        expectCustomTabTheme(_Data.customLightHostTheme);
+
+        // Switch host MaterialApp theme while dashboard is open.
+        hostThemeNotifier.value = _Data.customDarkHostTheme;
+        await tester.pumpAndSettle();
+        expectCustomTabTheme(_Data.customDarkHostTheme);
+
+        // Built-in tab must remain InspectorTheme.dark after host theme switch.
+        await tester.tap(find.text('Console'));
+        await tester.pumpAndSettle();
+        _expectInspectorDark(Theme.of(tester.element(find.byType(ConsoleTab))));
+      },
+    );
+
+    testWidgets(
       'DashboardModal.show forwards a nested local Theme to customTab while '
       'keeping built-in tabs dark',
       (tester) async {
