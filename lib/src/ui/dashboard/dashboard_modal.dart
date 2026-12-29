@@ -6,6 +6,7 @@ import '../../core/flutter_inspector.dart';
 import '../../models/log_level.dart';
 import '../../observers/inspector_route_names.dart';
 import '../layout_inspect/layout_inspect_overlay.dart';
+import '../theme/theme.dart';
 import 'export_report_sheet.dart';
 import 'tabs/console_tab.dart';
 import 'tabs/database_tab.dart';
@@ -33,18 +34,77 @@ class DashboardModal extends StatelessWidget {
     FlutterInspector inspector, {
     int initialIndex = 0,
   }) {
+    final rootContext = Navigator.of(context, rootNavigator: true).context;
+    final localTheme = _hasLocalThemeBelowRoot(context, rootContext)
+        ? Theme.of(context)
+        : null;
+
     showGeneralDialog(
       context: context,
       routeSettings: const RouteSettings(name: kInspectorDashboardRoute),
-      pageBuilder: (context, animation, secondaryAnimation) {
-        return DashboardModal(inspector: inspector, initialIndex: initialIndex);
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        final modal = DashboardModal(
+          inspector: inspector,
+          initialIndex: initialIndex,
+        );
+        if (localTheme == null) return modal;
+        return Theme(data: localTheme, child: modal);
       },
     );
   }
 
+  /// Returns whether [context] has a local [Theme] ancestor below
+  /// [rootContext] (including the [Theme] produced by [AnimatedTheme]).
+  static bool _hasLocalThemeBelowRoot(
+    BuildContext context,
+    BuildContext rootContext,
+  ) {
+    if (identical(context, rootContext)) return false;
+    var found = false;
+    context.visitAncestorElements((ancestor) {
+      if (identical(ancestor, rootContext)) return false;
+      if (ancestor.widget is Theme) {
+        found = true;
+        return false;
+      }
+      return true;
+    });
+    return found;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final hasCustomTab = inspector.customTab != null;
+    final hostTheme = Theme.of(context);
+    return Theme(
+      data: InspectorTheme.dark,
+      child: _DashboardScaffold(
+        inspector: inspector,
+        initialIndex: initialIndex,
+        hostTheme: hostTheme,
+      ),
+    );
+  }
+}
+
+/// Inner scaffold mounted strictly under [InspectorTheme.dark] so its
+/// [BuildContext] — including modal sheets and dialogs opened from its
+/// subtree — always inherits the inspector theme, while [hostTheme] is
+/// restored exclusively for [FlutterInspector.customTab].
+class _DashboardScaffold extends StatelessWidget {
+  const _DashboardScaffold({
+    required this.inspector,
+    required this.initialIndex,
+    required this.hostTheme,
+  });
+
+  final FlutterInspector inspector;
+  final int initialIndex;
+  final ThemeData hostTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final customTab = inspector.customTab;
+    final hasCustomTab = customTab != null;
     // Storage is opt-in: without a registered source the tab would be empty.
     final hasStorageTab = inspector.keyValueSources.isNotEmpty;
     final tabCount = 4 + (hasStorageTab ? 1 : 0) + (hasCustomTab ? 1 : 0);
@@ -86,7 +146,14 @@ class DashboardModal extends StatelessWidget {
             DatabaseTab(inspector: inspector),
             // Keep this list in the same order as the tabs above.
             if (hasStorageTab) StorageTab(inspector: inspector),
-            if (hasCustomTab) inspector.customTab!,
+            if (customTab != null)
+              Theme(
+                data: hostTheme,
+                child: Material(
+                  color: hostTheme.scaffoldBackgroundColor,
+                  child: customTab,
+                ),
+              ),
           ],
         ),
       ),
@@ -168,6 +235,7 @@ class _DashboardTabBarState extends State<_DashboardTabBar> {
     return TabBar(
       isScrollable: true,
       tabAlignment: TabAlignment.start,
+      indicatorPadding: const EdgeInsets.symmetric(vertical: ThemeSize.space4),
       tabs: [
         Tab(
           child: _BadgeTabLabel(count: consoleErrorCount, label: 'Console'),
