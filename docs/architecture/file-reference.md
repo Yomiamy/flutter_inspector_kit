@@ -90,7 +90,7 @@
 
 | 檔案路徑 | 關鍵類別/列舉 | 單一職責 (Single Responsibility) |
 | :--- | :--- | :--- |
-| [`lib/src/ui/dashboard/dashboard_modal.dart`](../../lib/src/ui/dashboard/dashboard_modal.dart) | `DashboardModal` | 控制台全螢幕 Dialog 元件，包裝 TabBarView 結構。AppBar 含 `Inspect layout`（所有 build mode）與排版邊界切換（僅 `kDebugMode`）按鈕。 |
+| [`lib/src/ui/dashboard/dashboard_modal.dart`](../../lib/src/ui/dashboard/dashboard_modal.dart) | `DashboardModal` | 控制台全螢幕 Dialog 元件，包裝 TabBarView 結構，注入 `InspectorTheme.dark` 石墨深色主題並隔離 `customTab` 宿主主題。AppBar 含 `Inspect layout`（所有 build mode）與排版邊界切換（僅 `kDebugMode`）按鈕。 |
 | [`lib/src/ui/dashboard/tabs/console_tab.dart`](../../lib/src/ui/dashboard/tabs/console_tab.dart) | `ConsoleTab` | 顯示混合時序軸（Console, Network, Nav, DB 等多源時序歸併）並依類型分頁展示。 |
 | [`lib/src/ui/dashboard/tabs/console/log_detail_view.dart`](../../lib/src/ui/dashboard/tabs/console/log_detail_view.dart) | `LogDetailView` | 展示單條日誌詳細資訊與 Stack Trace 的卡片。 |
 | [`lib/src/ui/dashboard/tabs/console/navigator_detail_view.dart`](../../lib/src/ui/dashboard/tabs/console/navigator_detail_view.dart) | `NavigatorDetailView` | 展示單條導航事件的 General、Params（URL query）、Args 與 Raw Arguments（JSON 樹狀）。 |
@@ -115,8 +115,9 @@
 
 | 檔案路徑 | 關鍵類別/列舉 | 單一職責 (Single Responsibility) |
 | :--- | :--- | :--- |
-| [`lib/src/ui/theme/theme.dart`](../../lib/src/ui/theme/theme.dart) | - | **[新增]** Barrel 檔案，導出所有的主題樣式設計 Token。 |
-| [`lib/src/ui/theme/theme_color.dart`](../../lib/src/ui/theme/theme_color.dart) | `ThemeColor` | **[新增]** 定義配色與 HTTP status code 語意配色映射方法。 |
+| [`lib/src/ui/theme/inspector_theme.dart`](../../lib/src/ui/theme/inspector_theme.dart) | `InspectorTheme` | 建構並快取儀表板與詳情頁共用的石墨深色 `ThemeData`（`InspectorTheme.dark`，含 `ColorScheme` 與共用元件主題；內部型別，不從公開 barrel 匯出）。 |
+| [`lib/src/ui/theme/theme.dart`](../../lib/src/ui/theme/theme.dart) | - | 內部 Barrel 檔案，導出所有設計 Token 與 `InspectorTheme`。 |
+| [`lib/src/ui/theme/theme_color.dart`](../../lib/src/ui/theme/theme_color.dart) | `ThemeColor` | 定義石墨深色票（12 色與 `tintAlpha`）、舊語意色票與 HTTP status code 語意配色映射方法。 |
 | [`lib/src/ui/theme/theme_padding.dart`](../../lib/src/ui/theme/theme_padding.dart) | `ThemePadding` | **[新增]** 定義 EdgeInsets 邊距 Tokens（如 `paddingAll8`, `paddingAll12`, `paddingAll16`, `paddingH8`, `paddingH16V8`）。 |
 | [`lib/src/ui/theme/theme_size.dart`](../../lib/src/ui/theme/theme_size.dart) | `ThemeSize` | **[新增]** 統一收納尺寸 Token，包含間距 (`space*`)、邊框圓角 (`radius*`) 與元件固定寬高 (`size*`)，取代原先獨立的 `theme_spacing.dart` 與 `theme_radius.dart`。 |
 | [`lib/src/ui/theme/theme_textstyle.dart`](../../lib/src/ui/theme/theme_textstyle.dart) | `ThemeTextStyle`<br>`ThemeFontSize` | **[新增]** 定義文字字型與粗細 Tokens。並包含 `ThemeFontSize`（`fontSize10`, `fontSize11`, `fontSize12`）字體大小常數。 |
